@@ -18,3 +18,4 @@ Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o 
 | [0012](0012-testes-eval-e-seguranca-de-ia.md) | Testes por camada; eval offline no CI e ao vivo sob demanda; IA sem poder de decisão | Aceito |
 | [0013](0013-ci-supply-chain-logs-e-releases.md) | GitHub Actions com gates; supply chain; logs JSON com correlation id; releases SemVer | Aceito |
 | [0014](0014-deploy.md) | Demo pública no Render free, um container, SQLite recriado no boot | Aceito |
+| [0015](0015-extracoes-versionadas.md) | Campos extraídos em tabela `extractions` versionada e append-only | Aceito |
