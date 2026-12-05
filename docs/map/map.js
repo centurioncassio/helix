@@ -142,11 +142,11 @@ window.PROJECT_MAP = {
           "id": "worker",
           "title": "Processador",
           "tech": "Worker · estado como fila",
-          "status": "planned",
+          "status": "doing",
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Reivindicação atômica no banco, passos idempotentes, retry com backoff; esgotou → exceção.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12).",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004"
@@ -157,7 +157,7 @@ window.PROJECT_MAP = {
           ],
           "files": [
             "src/helix/application/worker.py",
-            "src/helix/application/process.py",
+            "src/helix/adapters/db/queue.py",
             "src/helix/domain/document.py"
           ]
         }
