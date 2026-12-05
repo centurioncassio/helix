@@ -1,0 +1,72 @@
+{
+  "expected_fields": {
+    "access_key": "41171096040698000148550010000000991056638393",
+    "duplicatas": [
+      {
+        "amount": "28.18",
+        "due_date": "2017-11-15",
+        "number": "001"
+      },
+      {
+        "amount": "28.18",
+        "due_date": "2017-12-15",
+        "number": "002"
+      },
+      {
+        "amount": "28.18",
+        "due_date": "2018-01-14",
+        "number": "003"
+      },
+      {
+        "amount": "28.18",
+        "due_date": "2018-02-13",
+        "number": "004"
+      },
+      {
+        "amount": "28.18",
+        "due_date": "2018-03-15",
+        "number": "005"
+      },
+      {
+        "amount": "28.18",
+        "due_date": "2018-04-14",
+        "number": "006"
+      },
+      {
+        "amount": "28.18",
+        "due_date": "2018-05-14",
+        "number": "007"
+      },
+      {
+        "amount": "28.16",
+        "due_date": "2018-06-13",
+        "number": "008"
+      }
+    ],
+    "issued_at": "2017-10-16T07:18:24",
+    "issuer_cnpj": "96040698000148",
+    "number": "99",
+    "order_reference": "bf858b59c72c1d5",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "225.42"
+  },
+  "file": "nfe/nfe_0098.xml",
+  "injected_errors": [],
+  "kind": "nfe",
+  "order_reference": "bf858b59c72c1d556a32320bf0c7a42f",
+  "source_order": {
+    "expected_value": "225.42",
+    "order_id": "bf858b59c72c1d556a32320bf0c7a42f",
+    "purchased_at": "2017-10-14T06:59:30",
+    "seller_id": "744dac408745240a2c2528fb1b6028f3"
+  },
+  "supplier": {
+    "bank_code": "902",
+    "bank_name": "Banco Meridiano (ficticio)",
+    "cnpj": "96040698000148",
+    "fictitious": true,
+    "name": "FORNECEDOR 744DAC40 (FICTICIO)",
+    "seller_id": "744dac408745240a2c2528fb1b6028f3"
+  }
+}

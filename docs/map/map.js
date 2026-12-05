@@ -69,7 +69,7 @@ window.PROJECT_MAP = {
           "id": "gerador",
           "title": "Gerador de documentos",
           "tech": "nfelib · brazilfiscalreport · Pillow",
-          "status": "planned",
+          "status": "doing",
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
@@ -83,14 +83,19 @@ window.PROJECT_MAP = {
             26
           ],
           "files": [
-            "src/helix/generator/"
+            "src/helix/generator/olist.py",
+            "src/helix/generator/identity.py",
+            "src/helix/generator/nfe.py",
+            "src/helix/generator/batch.py",
+            "src/helix/generator/__main__.py",
+            "tests/generator/"
           ]
         },
         {
           "id": "gabarito",
           "title": "Gabarito e erros injetados",
           "tech": "JSON por documento",
-          "status": "planned",
+          "status": "doing",
           "summary": "Guarda a resposta certa de cada documento",
           "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado e data incoerente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
@@ -104,7 +109,8 @@ window.PROJECT_MAP = {
             26
           ],
           "files": [
-            "data/demo/"
+            "data/demo/gabarito/",
+            "src/helix/generator/batch.py"
           ]
         }
       ]

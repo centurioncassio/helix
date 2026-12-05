@@ -1,0 +1,72 @@
+{
+  "expected_fields": {
+    "access_key": "41170456774741000184550010000000681954949716",
+    "duplicatas": [
+      {
+        "amount": "15.99",
+        "due_date": "2017-05-01",
+        "number": "001"
+      },
+      {
+        "amount": "15.99",
+        "due_date": "2017-05-31",
+        "number": "002"
+      },
+      {
+        "amount": "15.99",
+        "due_date": "2017-06-30",
+        "number": "003"
+      },
+      {
+        "amount": "15.99",
+        "due_date": "2017-07-30",
+        "number": "004"
+      },
+      {
+        "amount": "15.99",
+        "due_date": "2017-08-29",
+        "number": "005"
+      },
+      {
+        "amount": "15.99",
+        "due_date": "2017-09-28",
+        "number": "006"
+      },
+      {
+        "amount": "15.99",
+        "due_date": "2017-10-28",
+        "number": "007"
+      },
+      {
+        "amount": "15.97",
+        "due_date": "2017-11-27",
+        "number": "008"
+      }
+    ],
+    "issued_at": "2017-04-01T22:55:10",
+    "issuer_cnpj": "56774741000184",
+    "number": "68",
+    "order_reference": "a082f140d70dd20",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "127.90"
+  },
+  "file": "nfe/nfe_0067.xml",
+  "injected_errors": [],
+  "kind": "nfe",
+  "order_reference": "a082f140d70dd20b4e2d7538557b5946",
+  "source_order": {
+    "expected_value": "127.90",
+    "order_id": "a082f140d70dd20b4e2d7538557b5946",
+    "purchased_at": "2017-03-31T22:28:39",
+    "seller_id": "9add47bf45ce8e8c7db6b9cf670b1e09"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "56774741000184",
+    "fictitious": true,
+    "name": "FORNECEDOR 9ADD47BF (FICTICIO)",
+    "seller_id": "9add47bf45ce8e8c7db6b9cf670b1e09"
+  }
+}

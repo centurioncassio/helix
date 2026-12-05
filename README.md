@@ -7,6 +7,11 @@ Documentos de fornecedores (NF-e, boletos, escaneados) viram t√≠tulos a pagar co
 ## Como rodar
 Ser√° preenchido no M1 (fatia vertical). Stack: Python 3.14 + `uv` ([ADR-0003](docs/adr/0003-stack-base.md)).
 
+## Dados de demonstraÁ„o
+- Gerar o lote de NF-e (XML 4.00, validado no XSD oficial) com gabarito: `uv run python -m helix.generator` (semente fixa; mesma semente, mesmos bytes). SaÌda em `data/demo/`.
+- Base de pedidos: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), licenÁa **CC BY-NC-SA 4.0** (confirmada no Kaggle em 2026-12-05). Baixada por script em `data/raw/` (fora do git), com checagem SHA-256.
+- CNPJs, razıes sociais e bancos dos documentos s„o fictÌcios.
+
 ## Riscos aceitos
 - **Identidade simulada:** o usu√°rio √© enviado por cabe√ßalho, sem autentica√ß√£o real ([threats T9](docs/threats.md)).
 - **Dados fict√≠cios:** documentos gerados a partir dos pedidos Olist; nada real √© enviado √† IA ([threats T8](docs/threats.md)).
