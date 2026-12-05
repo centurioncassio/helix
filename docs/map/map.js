@@ -499,7 +499,8 @@ window.PROJECT_MAP = {
         ],
         "files": [
           "src/helix/domain/audit.py",
-          "src/helix/adapters/db/audit.py"
+          "src/helix/adapters/db/audit.py",
+          "src/helix/logging.py"
         ]
       },
       {

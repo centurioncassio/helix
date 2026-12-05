@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +24,7 @@ from helix.adapters.db.engine import make_engine
 from helix.adapters.db.models import ActionRow, DocumentRow
 from helix.application.approval import auto_decide_payable
 from helix.domain.document import DocumentState
+from helix.logging import JsonFormatter
 
 _ROOT = Path(__file__).resolve().parents[2]
 _HDR = {"X-Helix-User": "u-manager", "X-Helix-Role": "manager"}
@@ -244,3 +246,53 @@ def test_contract_against_committed_spec(app: FastAPI) -> None:
         checked += 1
     paths = json.loads(SPEC_PATH.read_text(encoding="utf-8"))["paths"]
     assert checked == sum(len(ops) for ops in paths.values())
+
+
+class _Capture(logging.Handler):
+    """Format at emit time, like the real handler, so the request id is still bound."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFormatter(JsonFormatter())
+        self.lines: list[dict[str, Any]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(json.loads(self.format(record)))
+
+
+def test_correlation_id_from_api_to_worker_logs(engine: Engine, tmp_path: Path) -> None:
+    from helix.application.worker import RetryPolicy, run_once
+
+    capture = _Capture()
+    logging.getLogger("helix").addHandler(capture)
+    logging.getLogger("helix").setLevel("INFO")
+    client = TestClient(create_app(engine, tmp_path / "store"))
+    xml = sorted((DEMO / "nfe").glob("*.xml"))[0].read_bytes()
+    r = client.post(
+        "/api/v1/documents",
+        files={"file": ("n.xml", xml, "application/xml")},
+        data={"kind": "nfe"},
+        headers={"X-Correlation-ID": "req-abc.123"},
+    )
+    assert r.status_code == 201
+    assert r.headers["X-Correlation-ID"] == "req-abc.123"
+    doc_id = r.json()["document_id"]
+    run_once(engine, "w1", lambda d, n: d.extraction_succeeded(n), AT, RetryPolicy())
+    logging.getLogger("helix").removeHandler(capture)
+    lines = capture.lines
+    assert {"http_request", "document_received"} <= {entry["event"] for entry in lines}
+    http_line = next(e for e in lines if e["event"] == "http_request")
+    received = next(e for e in lines if e["event"] == "document_received")
+    assert http_line["correlation_id"] == received["request_id"] == "req-abc.123"
+    assert received["correlation_id"] == doc_id
+    step = next(e for e in lines if e["event"] == "document_step")
+    assert step["correlation_id"] == doc_id
+    with Session(engine) as s:
+        assert doc_id in s.scalars(select(ActionRow.correlation_id)).all()
+
+
+def test_invalid_correlation_header_is_replaced(engine: Engine, tmp_path: Path) -> None:
+    client = TestClient(create_app(engine, tmp_path / "store"))
+    r = client.get("/api/v1/exceptions", headers={"X-Correlation-ID": "bad id\x7f;drop"})
+    assert r.headers["X-Correlation-ID"] != "bad id\x7f;drop"
+    assert len(r.headers["X-Correlation-ID"]) == 36
