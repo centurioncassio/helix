@@ -266,14 +266,6 @@
         "title": "ReasonIn",
         "type": "object"
       },
-      "Role": {
-        "enum": [
-          "analyst",
-          "manager"
-        ],
-        "title": "Role",
-        "type": "string"
-      },
       "UploadOut": {
         "properties": {
           "content_hash": {
@@ -350,6 +342,17 @@
               "application/problem+json": {}
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -457,6 +460,17 @@
             },
             "description": "Bad Request"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -542,25 +556,6 @@
           },
           {
             "in": "header",
-            "name": "X-Helix-User",
-            "required": true,
-            "schema": {
-              "maxLength": 64,
-              "minLength": 1,
-              "title": "X-Helix-User",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Helix-Role",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Role"
-            }
-          },
-          {
-            "in": "header",
             "name": "Idempotency-Key",
             "required": false,
             "schema": {
@@ -575,6 +570,17 @@
                 }
               ],
               "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Helix-User",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "X-Helix-User",
+              "type": "string"
             }
           }
         ],
@@ -609,6 +615,17 @@
               "application/problem+json": {}
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -709,6 +726,17 @@
               "application/problem+json": {}
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -828,6 +856,17 @@
             },
             "description": "Bad Request"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -934,6 +973,17 @@
             },
             "description": "Bad Request"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1019,25 +1069,6 @@
           },
           {
             "in": "header",
-            "name": "X-Helix-User",
-            "required": true,
-            "schema": {
-              "maxLength": 64,
-              "minLength": 1,
-              "title": "X-Helix-User",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Helix-Role",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Role"
-            }
-          },
-          {
-            "in": "header",
             "name": "Idempotency-Key",
             "required": false,
             "schema": {
@@ -1052,6 +1083,17 @@
                 }
               ],
               "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Helix-User",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "X-Helix-User",
+              "type": "string"
             }
           }
         ],
@@ -1076,6 +1118,17 @@
               "application/problem+json": {}
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -1162,25 +1215,6 @@
           },
           {
             "in": "header",
-            "name": "X-Helix-User",
-            "required": true,
-            "schema": {
-              "maxLength": 64,
-              "minLength": 1,
-              "title": "X-Helix-User",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Helix-Role",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Role"
-            }
-          },
-          {
-            "in": "header",
             "name": "Idempotency-Key",
             "required": false,
             "schema": {
@@ -1195,6 +1229,17 @@
                 }
               ],
               "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Helix-User",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "X-Helix-User",
+              "type": "string"
             }
           }
         ],
@@ -1229,6 +1274,17 @@
               "application/problem+json": {}
             },
             "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {

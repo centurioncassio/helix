@@ -147,6 +147,7 @@ class IdempotencyRow(Base):
 
     __tablename__ = "idempotency_keys"
 
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     scope: Mapped[str] = mapped_column(String(255))
     status: Mapped[int] = mapped_column(Integer)

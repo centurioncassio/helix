@@ -1,6 +1,7 @@
 import asyncio
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -8,7 +9,7 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
-from application.test_approval import _ready
+from application.test_approval import _clean_outcome, _ready
 from application.test_reconcile_nfe import AT, DEMO
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -19,13 +20,18 @@ from starlette.types import Message
 import helix.adapters.api.app as api
 from helix.adapters.api.app import MAX_UPLOAD_BODY, UploadSizeLimit, create_app
 from helix.adapters.api.openapi import SPEC_PATH, render
+from helix.adapters.api.users import DEMO_USERS
 from helix.adapters.db.engine import make_engine
-from helix.adapters.db.models import ActionRow, DocumentRow
-from helix.application.approval import auto_decide_payable
+from helix.adapters.db.models import ActionRow, DocumentRow, PayableRow
+from helix.application.approval import auto_decide_payable, persist_payables
+from helix.application.human_actions import approve_payable
+from helix.application.reconcile_nfe import NfeOutcome
 from helix.domain.document import DocumentState
+from helix.domain.errors import InvariantViolationError
+from helix.domain.payable import Payable, PayableState
 
 _ROOT = Path(__file__).resolve().parents[2]
-_HDR = {"X-Helix-User": "u-manager", "X-Helix-Role": "manager"}
+_HDR = {"X-Helix-User": "u-manager"}
 
 
 @pytest.fixture
@@ -200,7 +206,8 @@ def test_refuse_requires_reason_and_user(client: TestClient, engine: Engine) -> 
 
 def test_domain_rule_violation_is_422(client: TestClient, engine: Engine) -> None:
     pid = _awaiting(engine)
-    analyst = {"X-Helix-User": "u-analyst", "X-Helix-Role": "analyst"}
+    # T9: a role sent by the client is ignored; the registry says u-analyst-1 is an analyst.
+    analyst = {"X-Helix-User": "u-analyst-1", "X-Helix-Role": "manager"}
     body = _is_problem(client.post(f"/api/v1/payables/{pid}/approve", headers=analyst), 422)
     assert body["code"] == "invariant-violation"
 
@@ -244,3 +251,65 @@ def test_contract_against_committed_spec(app: FastAPI) -> None:
         checked += 1
     paths = json.loads(SPEC_PATH.read_text(encoding="utf-8"))["paths"]
     assert checked == sum(len(ops) for ops in paths.values())
+
+
+def test_unknown_user_is_401(client: TestClient, engine: Engine) -> None:
+    pid = _awaiting(engine)
+    r = client.post(f"/api/v1/payables/{pid}/approve", headers={"X-Helix-User": "intruso"})
+    assert _is_problem(r, 401)["code"] == "unknown-user"
+    assert client.get(f"/api/v1/payables/{pid}").json()["state"] == "awaiting_approval"
+
+
+def test_idempotency_key_is_scoped_per_user(client: TestClient, engine: Engine) -> None:
+    pid = _awaiting(engine)
+    reason = {"reason": "valor"}
+    manager = {"X-Helix-User": "u-manager", "Idempotency-Key": "k-1"}
+    analyst = {"X-Helix-User": "u-analyst-1", "Idempotency-Key": "k-1"}
+    assert client.post(f"/api/v1/payables/{pid}/refuse", headers=manager, json=reason).is_success
+    # Same key, other user: runs on its own (payable already refused), no replay of the stored 200.
+    r = client.post(f"/api/v1/payables/{pid}/refuse", headers=analyst, json=reason)
+    assert _is_problem(r, 409)["code"] == "illegal-transition"
+
+
+def test_reject_without_reason_is_refused_i10(client: TestClient, engine: Engine) -> None:
+    doc_id = _upload(client, _xml()).json()["document_id"]
+    with Session(engine) as s, s.begin():
+        s.get_one(DocumentRow, doc_id).state = DocumentState.EXCEPTION.value
+    for body in ({"reason": ""}, {}):
+        r = client.post(f"/api/v1/documents/{doc_id}/reject", headers=_HDR, json=body)
+        _is_problem(r, 422)
+    assert client.get(f"/api/v1/documents/{doc_id}").json()["state"] == "exception"
+
+
+def _corrected_by(engine: Engine, user_id: str, amount: Decimal) -> str:
+    """NF-e in exception corrected by `user_id`, reconciled; its payable awaits a human."""
+    outcome, _ = _clean_outcome()
+    exception = replace(outcome.document, state=DocumentState.EXCEPTION)
+    fix = exception.correct(DEMO_USERS[user_id], {"total": "0"}, {"total": "1"}, AT).entity
+    reconciled = fix.validation_passed(AT).entity.reconciled(AT).entity
+    first = outcome.payables[0]
+    born = Payable.from_installment(
+        first.id,
+        reconciled,
+        first.supplier_cnpj,
+        first.order_id,
+        replace(first.installment, amount=amount),
+        AT,
+    )
+    persist_payables(engine, NfeOutcome(reconciled, (born.entity,), (born.action,)))
+    with Session(engine) as s, s.begin():  # boleto matching is #20: force READY as _ready does
+        s.get_one(PayableRow, first.id).state = PayableState.READY.value
+    limit = Decimal("1000.00")
+    assert auto_decide_payable(engine, first.id, limit, AT).state is PayableState.AWAITING_APPROVAL
+    return first.id
+
+
+def test_manager_cannot_approve_what_they_corrected_i9(client: TestClient, engine: Engine) -> None:
+    pid = _corrected_by(engine, "u-manager", Decimal("50.00"))
+    manager = DEMO_USERS["u-manager"]
+    with pytest.raises(InvariantViolationError, match="I9"):
+        approve_payable(engine, pid, manager, Decimal("1000.00"), AT)
+    r = client.post(f"/api/v1/payables/{pid}/approve", headers=_HDR)
+    assert _is_problem(r, 422)["code"] == "invariant-violation"
+    ok = client.post(f"/api/v1/payables/{pid}/approve", headers={"X-Helix-User": "u-analyst-2"})
+    assert ok.status_code == 200 and ok.json()["state"] == "approved"
