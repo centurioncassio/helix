@@ -7,7 +7,7 @@ window.PROJECT_MAP = {
     {
       "id": "M0",
       "title": "Fundação",
-      "closed": 0,
+      "closed": 5,
       "total": 5
     },
     {
