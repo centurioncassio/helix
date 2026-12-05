@@ -174,11 +174,11 @@ window.PROJECT_MAP = {
           "id": "parser_xml",
           "title": "Leitor de NF-e (XML)",
           "tech": "Parser determinístico",
-          "status": "planned",
+          "status": "done",
           "summary": "Lê a NF-e em XML sem usar IA",
           "what": "Extrai CNPJ, número, chave de acesso, datas, itens e total do XML da NF-e.",
           "why": "Onde existe dado estruturado, IA só adicionaria custo e erro.",
-          "how": "Bindings NF-e 4.00 do nfelib; testado também contra XMLs de exemplo externos ao gerador.",
+          "how": "lxml travado (sem DTD, entidades nem rede; DOCTYPE recusado; limite de 1 MB) e depois bindings NF-e 4.00 do nfelib; 105/105 iguais ao gabarito do lote demo.",
           "adrs": [
             "0008"
           ],
@@ -186,7 +186,8 @@ window.PROJECT_MAP = {
             11
           ],
           "files": [
-            "src/helix/adapters/extraction/nfe_xml.py"
+            "src/helix/adapters/extraction/nfe_xml.py",
+            "tests/adapters/test_nfe_xml.py"
           ]
         },
         {
