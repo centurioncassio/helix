@@ -1,0 +1,21 @@
+name: Bug
+description: Comportamento incorreto
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Esperado vs. observado
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Como reproduzir
+      description: Comandos ou passos mínimos.
+    validations:
+      required: true
+  - type: textarea
+    id: causa
+    attributes:
+      label: Causa raiz (se conhecida)
