@@ -6,11 +6,17 @@ since NF-e never needs one. Only a DTD-free tree reaches the nfelib bindings.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from lxml import etree
 from nfelib.nfe.bindings.v4_0.nfe_v4_00 import Nfe
+
+from helix.domain.document import Finding
+from helix.domain.errors import InvariantViolationError
+from helix.domain.matching import Installment
+from helix.domain.rules.nfe import ERROR, InvoiceFields
 
 NFE_NS = "http://www.portalfiscal.inf.br/nfe"
 MAX_XML_BYTES = 1_000_000
@@ -37,6 +43,7 @@ class NfeFields:
     access_key: str
     issued_at: datetime
     total: Decimal
+    items_total: Decimal
     order_reference: str | None
     duplicatas: tuple[Duplicata, ...]
 
@@ -71,6 +78,30 @@ def _nfe_element(data: bytes) -> etree._Element:
     raise UnsafeXmlError(f"not an NF-e document: root {root.tag!r}")
 
 
+def _dec(value: str | None) -> Decimal:
+    return Decimal(value) if value else Decimal(0)
+
+
+def _items_total(inf: Any) -> Decimal:
+    """Sum of item values plus header-only taxes, the composition of vNF (MOC 7.0, W16)."""
+    items = sum(
+        (
+            _dec(d.prod.vProd)
+            + _dec(d.prod.vFrete)
+            + _dec(d.prod.vSeg)
+            + _dec(d.prod.vOutro)
+            - _dec(d.prod.vDesc)
+            for d in inf.det
+        ),
+        Decimal(0),
+    )
+    tot = inf.total.ICMSTot
+    taxes = sum(
+        (_dec(v) for v in (tot.vST, tot.vFCPST, tot.vII, tot.vIPI, tot.vIPIDevol)), Decimal(0)
+    )
+    return items + taxes
+
+
 def read_nfe(data: bytes) -> NfeFields:
     """Extract the payable-relevant NF-e fields from raw XML bytes."""
     element = _nfe_element(data)
@@ -86,8 +117,39 @@ def read_nfe(data: bytes) -> NfeFields:
         access_key=inf.Id.removeprefix("NFe"),
         issued_at=datetime.fromisoformat(inf.ide.dhEmi),
         total=Decimal(inf.total.ICMSTot.vNF),
+        items_total=_items_total(inf),
         order_reference=order_refs[0] if order_refs else None,
         duplicatas=tuple(
             Duplicata(number=d.nDup, due_date=d.dVenc, amount=Decimal(d.vDup)) for d in dups
         ),
+    )
+
+
+def to_invoice(fields: NfeFields) -> tuple[InvoiceFields | None, tuple[Finding, ...]]:
+    """Convert extracted strings to domain types; an unparseable field becomes an R08 finding."""
+    findings: list[Finding] = []
+    installments: list[Installment] = []
+    for dup in fields.duplicatas:
+        try:
+            installments.append(
+                Installment(dup.number, date.fromisoformat(dup.due_date), dup.amount)
+            )
+        except (ValueError, InvariantViolationError) as exc:
+            findings.append(Finding("R08", ERROR, f"duplicata {dup.number!r} malformed: {exc}"))
+    if findings:
+        return None, tuple(findings)
+    return (
+        InvoiceFields(
+            issuer_cnpj=fields.issuer_cnpj,
+            recipient_cnpj=fields.recipient_cnpj,
+            number=fields.number,
+            series=fields.series,
+            access_key=fields.access_key,
+            issued_at=fields.issued_at,
+            total=fields.total,
+            items_total=fields.items_total,
+            order_reference=fields.order_reference,
+            installments=tuple(installments),
+        ),
+        (),
     )
