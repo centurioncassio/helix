@@ -236,7 +236,7 @@ window.PROJECT_MAP = {
           "id": "regras",
           "title": "Regras de validação",
           "tech": "Código determinístico",
-          "status": "planned",
+          "status": "doing",
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Valida dígito do CNPJ, da chave de acesso e da linha digitável, soma dos itens e coerência das datas.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
@@ -250,7 +250,8 @@ window.PROJECT_MAP = {
             23
           ],
           "files": [
-            "src/helix/domain/rules/"
+            "src/helix/domain/rules/check_digits.py",
+            "tests/test_check_digits.py"
           ]
         },
         {
