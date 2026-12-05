@@ -1,0 +1,9 @@
+# Architecture Decision Records
+
+Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o [0000-template.md](0000-template.md).
+
+| ADR | Decisão | Status |
+|---|---|---|
+| [0001](0001-processo-de-engenharia.md) | Processo enxuto com GitHub Issues + Projects | Aceito |
+| [0002](0002-fluxo-git.md) | Um PR por issue, squash merge | Aceito |
+| [0003](0003-stack-base.md) | Python 3.14 + uv + ruff + mypy --strict + pytest | Aceito |

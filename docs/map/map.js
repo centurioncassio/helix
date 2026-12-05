@@ -151,7 +151,7 @@ window.PROJECT_MAP = {
         "what": "Visão do produto, decisões registradas (ADRs), regras para os agentes e entregas em marcos.",
         "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
         "how": "Um PR por issue, com evidência medida; merge pelo agente com CI verde e revisor independente.",
-        "adrs": [], "issues": [], "files": ["docs/vision.md", "docs/map/"]
+        "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/map/", "docs/adr/"]
       },
       {
         "id": "auditoria", "title": "Trilha de auditoria", "tech": "Log por documento", "status": "planned",
@@ -229,7 +229,12 @@ window.PROJECT_MAP = {
         { "h": "Como saber se deu certo", "items": ["Acurácia de extração por campo vs. gabarito.", "Precisão e recall nos erros injetados.", "% automação vs. % exceção.", "Perfil portfólio + auditoria e segregação de funções; metas em docs/vision.md."] },
         { "h": "Fora do escopo", "items": ["CNAB e pagamento real; login real; NFS-e; SEFAZ; e-mail; multiempresa."] }
       ]
-    }
+    },
+    { "id": "decisoes", "kind": "adrs", "title": "Decisões tomadas", "source": "docs/adr/README.md", "intro": "Cada decisão de arquitetura, em uma linha, com o motivo e onde ela aparece no mapa." }
   ],
-  "adrs": {}
+  "adrs": {
+    "0001": { "file": "0001-processo-de-engenharia.md", "title": "Processo de engenharia", "decision": "Trabalho em GitHub Issues por marco; decisões em ADRs; fatia ponta a ponta primeiro.", "why": "Processo rastreável sem burocracia, e projeto apresentável desde cedo." },
+    "0002": { "file": "0002-fluxo-git.md", "title": "Fluxo Git", "decision": "Toda mudança nasce de uma issue e entra na main só por PR, com squash.", "why": "O erro do agente para no PR; a main fica sempre funcionando." },
+    "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." }
+  }
 };
