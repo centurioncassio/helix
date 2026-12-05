@@ -16,8 +16,8 @@ from helix.domain.document import (
 )
 from helix.domain.transition import Transition
 
-# States the worker still has a step for; EXCEPTION waits for a human, the rest are terminal.
-PENDING_STATES = (DocumentState.RECEIVED, DocumentState.EXTRACTED, DocumentState.VALIDATED)
+# Only RECEIVED has a retry/exhaustion path in the domain (extraction_failed, I12).
+PENDING_STATES = (DocumentState.RECEIVED,)
 
 
 class LeaseLostError(Exception):

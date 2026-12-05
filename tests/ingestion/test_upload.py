@@ -160,6 +160,8 @@ def test_safe_original_name_strips_paths_and_control_chars() -> None:
         b"<HTML><script>x</script></HTML>",
         b'<?xml version="1.0"?>\n<!-- c --><svg xmlns="http://www.w3.org/2000/svg"/>',
         b"<svg:svg xmlns:svg='http://www.w3.org/2000/svg'/>",
+        b"<!-- <a> --><html><body/></html>",
+        b"<?pi <a> ?><svg/>",
     ],
 )
 def test_html_and_svg_are_refused_before_the_reader(content: bytes) -> None:

@@ -34,6 +34,7 @@ _UTF8_BOM = b"\xef\xbb\xbf"
 _XML_START = re.compile(rb"<(\?xml[\s?]|[A-Za-z_])")
 # First element name, skipping the prolog, comments and DOCTYPE (which start with "<?" or "<!").
 _FIRST_ELEMENT = re.compile(rb"<(?:[A-Za-z_][\w.\-]*:)?([A-Za-z_][\w.\-]*)")
+_COMMENT_OR_PI = re.compile(rb"<!--.*?(?:-->|$)|<\?.*?(?:\?>|$)", re.S)
 _MARKUP_NOT_XML = frozenset({b"html", b"svg"})
 _UNSAFE_NAME_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
@@ -71,7 +72,7 @@ def detect_format(content: bytes) -> DocumentFormat:
         return DocumentFormat.IMAGE
     head = content.removeprefix(_UTF8_BOM).lstrip(b" \t\r\n")
     if _XML_START.match(head):
-        root = _FIRST_ELEMENT.search(head[:4096])
+        root = _FIRST_ELEMENT.search(_COMMENT_OR_PI.sub(b"", head[:4096]))
         if root is None or root.group(1).lower() not in _MARKUP_NOT_XML:
             return DocumentFormat.XML
     raise IngestionRejectedError(

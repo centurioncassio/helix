@@ -43,8 +43,8 @@ def run_once(
     retry_at: datetime | None = None
     try:
         transition = step(doc, now)
-    except StepFailedError as exc:
-        transition = doc.extraction_failed(policy.max_attempts, str(exc), now)
+    except Exception as exc:  # any step failure counts as an attempt (I12), never a silent loop
+        transition = doc.extraction_failed(policy.max_attempts, f"{type(exc).__name__}: {exc}", now)
         if transition.entity.state is doc.state:
             retry_at = now + policy.delay(transition.entity.attempts)
     commit_transition(engine, worker_id, doc, transition, retry_at)

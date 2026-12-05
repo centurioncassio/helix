@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.engine import make_engine
@@ -148,3 +148,30 @@ def test_worker_that_lost_its_lease_cannot_write(engine: Engine) -> None:
     with pytest.raises(LeaseLostError):
         commit_transition(engine, "w1", stale, stale.extraction_succeeded(T0), None)
     assert _row(engine, "doc-0000").lease_owner == "w2"
+
+
+def _crashes(doc: Document, at: datetime) -> Transition[Document]:
+    raise RuntimeError("unexpected bug")
+
+
+def test_unexpected_exception_counts_attempts_and_ends_in_exception(engine: Engine) -> None:
+    _seed(engine, 1)
+    now = T0
+    states = []
+    for _ in range(3):
+        doc = run_once(engine, "w1", _crashes, now, POLICY)
+        assert doc is not None
+        states.append((doc.state.value, doc.attempts))
+        now += timedelta(minutes=10)
+    assert states == [("received", 1), ("received", 2), ("exception", 3)]
+    assert _row(engine, "doc-0000").findings[0]["reason"] == "RuntimeError: unexpected bug"
+    assert run_once(engine, "w1", _crashes, now, POLICY) is None
+
+
+@pytest.mark.parametrize("state", ["extracted", "validated", "exception", "reconciled"])
+def test_only_received_documents_are_claimed(engine: Engine, state: str) -> None:
+    _seed(engine, 1)
+    with Session(engine) as s:
+        s.execute(update(DocumentRow).values(state=state))
+        s.commit()
+    assert claim(engine, "w1", T0, POLICY.lease) is None
