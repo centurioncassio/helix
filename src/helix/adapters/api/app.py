@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, File, Form, Header, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from helix.adapters.api.users import find_user
 from helix.adapters.db.documents import (
     StaleDocumentError,
     list_document_rows,
@@ -28,7 +29,7 @@ from helix.adapters.db.payables import StalePayableError, list_payables, load_pa
 from helix.adapters.ingestion.upload import MAX_BYTES, IngestionRejectedError, ingest_upload
 from helix.application.approval import approval_limit
 from helix.application.human_actions import approve_payable, refuse_payable, reject_document
-from helix.domain.audit import Role, User
+from helix.domain.audit import User
 from helix.domain.document import DocumentKind, DocumentState
 from helix.domain.errors import IllegalTransitionError, InvariantViolationError
 from helix.domain.payable import Payable, PayableState
@@ -98,7 +99,7 @@ class ReasonIn(BaseModel):
 
 _PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem, "content": {PROBLEM_JSON: {}}}
-    for status in (400, 404, 409, 413, 415, 422, 500)
+    for status in (400, 401, 404, 409, 413, 415, 422, 500)
 }
 
 
@@ -229,10 +230,6 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _user(user_id: str, role: Role) -> User:
-    return User(id=user_id, name=user_id, role=role)
-
-
 def _document_out(row: DocumentRow) -> DocumentOut:
     return DocumentOut(
         id=row.id,
@@ -262,6 +259,10 @@ def _payable_out(p: Payable) -> PayableOut:
     )
 
 
+class _UnknownUserError(Exception):
+    pass
+
+
 class _NotFoundError(Exception):
     def __init__(self, what: str) -> None:
         self.what = what
@@ -269,13 +270,14 @@ class _NotFoundError(Exception):
 
 def _idempotent(
     engine: Engine,
+    user: User,
     key: str | None,
     scope: str,
     run: Callable[[], BaseModel],
 ) -> JSONResponse:
-    """Replay the stored response for a known key; a key reused on another action is refused."""
+    """Replay the user's stored response for a known key; reuse on another action is refused."""
     if key is not None:
-        stored = find_response(engine, key)
+        stored = find_response(engine, user.id, key)
         if stored is not None:
             if stored.scope != scope:
                 return _problem(
@@ -289,12 +291,22 @@ def _idempotent(
     body = run().model_dump(mode="json")
     if key is None:
         return JSONResponse(body)
-    stored = save_response(engine, key, scope, 200, body, _now())
+    stored = save_response(engine, user.id, key, scope, 200, body, _now())
     return JSONResponse(stored.body, status_code=stored.status)
 
 
 UserId = Annotated[str, Header(alias="X-Helix-User", min_length=1, max_length=64)]
-UserRole = Annotated[Role, Header(alias="X-Helix-Role")]
+
+
+def _current_user(user_id: UserId) -> User:
+    """T9: the role is looked up in the user registry; the client only says who it is."""
+    user = find_user(user_id)
+    if user is None:
+        raise _UnknownUserError
+    return user
+
+
+CurrentUser = Annotated[User, Depends(_current_user)]
 IdempotencyKey = Annotated[
     str | None, Header(alias="Idempotency-Key", min_length=1, max_length=128)
 ]
@@ -325,6 +337,12 @@ def create_app(
     @app.exception_handler(IngestionRejectedError)
     async def _ingestion(request: Request, exc: IngestionRejectedError) -> Response:
         return _problem(exc.status, exc.code, exc.title, exc.detail, request.url.path)
+
+    @app.exception_handler(_UnknownUserError)
+    async def _unknown_user(request: Request, exc: _UnknownUserError) -> Response:
+        return _problem(
+            401, "unknown-user", "Usuário desconhecido", "X-Helix-User", request.url.path
+        )
 
     @app.exception_handler(_NotFoundError)
     async def _not_found(request: Request, exc: _NotFoundError) -> Response:
@@ -404,13 +422,12 @@ def create_app(
     def reject(
         document_id: str,
         body: ReasonIn,
-        user_id: UserId,
-        role: UserRole,
+        user: CurrentUser,
         idempotency_key: IdempotencyKey = None,
     ) -> JSONResponse:
         def run() -> DocumentOut:
             try:
-                reject_document(engine, document_id, _user(user_id, role), body.reason, _now())
+                reject_document(engine, document_id, user, body.reason, _now())
             except LookupError as exc:
                 raise _NotFoundError(f"document {document_id}") from exc
             row = load_document_row(engine, document_id)
@@ -418,7 +435,7 @@ def create_app(
                 raise _NotFoundError(f"document {document_id}")
             return _document_out(row)
 
-        return _idempotent(engine, idempotency_key, f"reject:{document_id}", run)
+        return _idempotent(engine, user, idempotency_key, f"reject:{document_id}", run)
 
     @app.get(f"{PREFIX}/payables")
     def schedule(state: PayableState | None = None) -> list[PayableOut]:
@@ -435,36 +452,32 @@ def create_app(
     @app.post(f"{PREFIX}/payables/{{payable_id}}/approve", response_model=PayableOut)
     def approve(
         payable_id: str,
-        user_id: UserId,
-        role: UserRole,
+        user: CurrentUser,
         idempotency_key: IdempotencyKey = None,
     ) -> JSONResponse:
         def run() -> PayableOut:
             try:
-                p = approve_payable(
-                    engine, payable_id, _user(user_id, role), limit_provider(), _now()
-                )
+                p = approve_payable(engine, payable_id, user, limit_provider(), _now())
             except LookupError as exc:
                 raise _NotFoundError(f"payable {payable_id}") from exc
             return _payable_out(p)
 
-        return _idempotent(engine, idempotency_key, f"approve:{payable_id}", run)
+        return _idempotent(engine, user, idempotency_key, f"approve:{payable_id}", run)
 
     @app.post(f"{PREFIX}/payables/{{payable_id}}/refuse", response_model=PayableOut)
     def refuse(
         payable_id: str,
         body: ReasonIn,
-        user_id: UserId,
-        role: UserRole,
+        user: CurrentUser,
         idempotency_key: IdempotencyKey = None,
     ) -> JSONResponse:
         def run() -> PayableOut:
             try:
-                p = refuse_payable(engine, payable_id, _user(user_id, role), body.reason, _now())
+                p = refuse_payable(engine, payable_id, user, body.reason, _now())
             except LookupError as exc:
                 raise _NotFoundError(f"payable {payable_id}") from exc
             return _payable_out(p)
 
-        return _idempotent(engine, idempotency_key, f"refuse:{payable_id}", run)
+        return _idempotent(engine, user, idempotency_key, f"refuse:{payable_id}", run)
 
     return app
