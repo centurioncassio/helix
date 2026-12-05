@@ -1,11 +1,12 @@
 """Relational schema: Olist suppliers and orders (C01 input) and the append-only action trail."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     TypeDecorator,
+    UniqueConstraint,
 )
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -120,3 +122,21 @@ class DocumentRow(Base):
     lease_owner: Mapped[str | None] = mapped_column(String(64))
     lease_until: Mapped[datetime | None] = mapped_column(DateTime())
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime())
+
+
+class PayableRow(Base):
+    """One payable per NF-e installment (I3, I4); state machine in docs/domain.md."""
+
+    __tablename__ = "payables"
+    __table_args__ = (UniqueConstraint("nfe_id", "installment_number"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    nfe_id: Mapped[str] = mapped_column(String(36), index=True)
+    supplier_cnpj: Mapped[str] = mapped_column(String(14))
+    order_id: Mapped[str] = mapped_column(String(32))
+    installment_number: Mapped[str] = mapped_column(String(16))
+    due_date: Mapped[date] = mapped_column(Date())
+    amount: Mapped[Decimal] = mapped_column(Money)
+    state: Mapped[str] = mapped_column(String(32))
+    boleto_id: Mapped[str | None] = mapped_column(String(36))
+    corrected_by: Mapped[list[str]] = mapped_column(JSON, default=list)
