@@ -146,11 +146,11 @@ window.PROJECT_MAP = {
           "id": "worker",
           "title": "Processador",
           "tech": "Worker · estado como fila",
-          "status": "done",
+          "status": "doing",
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Pendente: processo/loop do worker (entrypoint) que rode o passo continuamente.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004"

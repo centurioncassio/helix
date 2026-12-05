@@ -18,6 +18,10 @@ class StalePayableError(Exception):
     """The payable is no longer in the state the transition started from."""
 
 
+class ConflictingPayableError(Exception):
+    """The installment is already stored with different data: never silently discarded."""
+
+
 def _to_row(p: Payable) -> PayableRow:
     return PayableRow(
         id=p.id,
@@ -47,16 +51,39 @@ def _to_domain(r: PayableRow) -> Payable:
 
 
 def insert_payable(session: Session, payable: Payable, birth: Action, correlation_id: str) -> bool:
-    """Insert a payable and its birth action; an installment already stored is left untouched.
+    """Insert a payable and its birth action; the same installment stored again is a no-op.
 
-    Idempotent on (nfe_id, installment_number) and on id, so reprocessing never duplicates.
+    Idempotent on (nfe_id, installment_number), so reprocessing never duplicates; a stored
+    installment that differs from this one is a real conflict and raises.
     """
     values = {c.key: getattr(_to_row(payable), c.key) for c in PayableRow.__table__.columns}
-    stmt = insert(PayableRow).values(**values).on_conflict_do_nothing()
-    if session.execute(stmt).rowcount != 1:  # type: ignore[attr-defined]  # CursorResult
-        return False
-    record_action(session, birth, correlation_id=correlation_id)
-    return True
+    stmt = (
+        insert(PayableRow)
+        .values(**values)
+        .on_conflict_do_nothing(index_elements=[PayableRow.nfe_id, PayableRow.installment_number])
+    )
+    if session.execute(stmt).rowcount == 1:  # type: ignore[attr-defined]  # CursorResult
+        record_action(session, birth, correlation_id=correlation_id)
+        return True
+    stored = session.scalars(
+        select(PayableRow).where(
+            PayableRow.nfe_id == payable.nfe_id,
+            PayableRow.installment_number == payable.installment.number,
+        )
+    ).one()
+    same = (stored.id, stored.supplier_cnpj, stored.order_id, stored.due_date, stored.amount) == (
+        payable.id,
+        payable.supplier_cnpj,
+        payable.order_id,
+        payable.installment.due_date,
+        payable.installment.amount,
+    )
+    if not same:
+        raise ConflictingPayableError(
+            f"payable {stored.id}: installment {payable.installment.number} of NF-e "
+            f"{payable.nfe_id} already stored with different data"
+        )
+    return False
 
 
 def save_payables(engine: Engine, births: Sequence[tuple[Payable, Action]]) -> int:
