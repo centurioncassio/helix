@@ -51,6 +51,15 @@ window.PROJECT_MAP = {
           "why": "Idempotência: reenviar um documento não pode gerar pagamento duplicado.",
           "how": "Hash do conteúdo do arquivo como chave; detalhes nas decisões.",
           "adrs": [], "issues": [], "files": []
+        },
+        {
+          "id": "worker", "title": "Processador", "tech": "Worker · estado como fila", "status": "planned",
+          "summary": "Leva cada documento ao próximo passo, com retry",
+          "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
+          "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
+          "how": "Reivindicação atômica no banco, passos idempotentes, retry com backoff; esgotou → exceção.",
+          "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
+          "adrs": ["0004"], "issues": [], "files": []
         }
       ]
     },
@@ -182,8 +191,9 @@ window.PROJECT_MAP = {
   "links": [
     { "from": "gerador", "to": "ingestao", "label": "documentos de demonstração" },
     { "from": "gerador", "to": "gabarito" },
-    { "from": "ingestao", "to": "parser_xml", "label": "XML" },
-    { "from": "ingestao", "to": "extrator_ia", "label": "PDF / imagem" },
+    { "from": "ingestao", "to": "worker", "label": "documento recebido" },
+    { "from": "worker", "to": "parser_xml", "label": "XML" },
+    { "from": "worker", "to": "extrator_ia", "label": "PDF / imagem" },
     { "from": "parser_xml", "to": "regras", "label": "campos" },
     { "from": "extrator_ia", "to": "regras", "label": "campos validados por schema" },
     { "from": "regras", "to": "conciliacao" },
@@ -235,6 +245,7 @@ window.PROJECT_MAP = {
   "adrs": {
     "0001": { "file": "0001-processo-de-engenharia.md", "title": "Processo de engenharia", "decision": "Trabalho em GitHub Issues por marco; decisões em ADRs; fatia ponta a ponta primeiro.", "why": "Processo rastreável sem burocracia, e projeto apresentável desde cedo." },
     "0002": { "file": "0002-fluxo-git.md", "title": "Fluxo Git", "decision": "Toda mudança nasce de uma issue e entra na main só por PR, com squash.", "why": "O erro do agente para no PR; a main fica sempre funcionando." },
-    "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." }
+    "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." },
+    "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." }
   }
 };
