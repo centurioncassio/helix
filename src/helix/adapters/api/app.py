@@ -1,5 +1,6 @@
 """HTTP API v1 (ADR-0011): the only door to the rules; errors as RFC 9457 Problem Details."""
 
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -9,6 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine
@@ -32,6 +34,15 @@ from helix.domain.audit import User
 from helix.domain.document import DocumentKind, DocumentState
 from helix.domain.errors import IllegalTransitionError, InvariantViolationError
 from helix.domain.payable import Payable, PayableState
+from helix.logging import (
+    CORRELATION_HEADER,
+    configure_logging,
+    log_event,
+    request_id_var,
+    valid_correlation_id,
+)
+
+logger = logging.getLogger("helix.api")
 
 PREFIX = "/api/v1"
 PROBLEM_JSON = "application/problem+json"
@@ -173,6 +184,55 @@ class UploadSizeLimit:
             await too_large(scope, receive, send)
 
 
+class CorrelationId:
+    """Accept a valid `X-Correlation-ID` or mint one; bind it to the logs and echo it back."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        incoming = next(
+            (
+                v.decode("latin-1")
+                for k, v in scope["headers"]
+                if k == CORRELATION_HEADER.lower().encode()
+            ),
+            None,
+        )
+        request_id = (
+            incoming
+            if incoming is not None and valid_correlation_id(incoming)
+            else str(uuid.uuid4())
+        )
+        token = request_id_var.set(request_id)
+        status = 500
+
+        async def send_with_id(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                message.setdefault("headers", []).append(
+                    (CORRELATION_HEADER.lower().encode(), request_id.encode())
+                )
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            log_event(
+                logger,
+                "http_request",
+                request_id,
+                method=scope["method"],
+                path=scope["path"],
+                status=status,
+            )
+            request_id_var.reset(token)
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -271,6 +331,26 @@ def create_app(
         responses=_PROBLEM_RESPONSES,
     )
     app.add_middleware(UploadSizeLimit)
+    app.add_middleware(CorrelationId)
+    configure_logging()
+
+    def openapi_with_correlation_header() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            schema = get_openapi(
+                title=app.title, version=app.version, routes=app.routes, summary=app.summary
+            )
+            header = {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {"type": "string"},
+            }
+            for operations in schema["paths"].values():
+                for operation in operations.values():
+                    for response in operation["responses"].values():
+                        response.setdefault("headers", {})[CORRELATION_HEADER] = header
+            app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = openapi_with_correlation_header  # type: ignore[method-assign]  # FastAPI's documented customization hook
 
     def handler(
         status: int, code: str, title: str
@@ -344,7 +424,6 @@ def create_app(
                 file.filename or "",
                 kind,
                 _now(),
-                correlation_id=str(uuid.uuid4()),
             )
         if result.resent:
             response.status_code = 200

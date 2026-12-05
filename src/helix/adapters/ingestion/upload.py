@@ -5,6 +5,7 @@ The watched folder is cut (risk R4): upload is the only entry point.
 
 import hashlib
 import io
+import logging
 import os
 import re
 import uuid
@@ -22,6 +23,9 @@ from sqlalchemy.orm import Session
 from helix.adapters.db.audit import record_action
 from helix.adapters.db.models import DocumentRow
 from helix.domain.document import Document, DocumentFormat, DocumentKind, kind_accepts_format
+from helix.logging import log_event
+
+logger = logging.getLogger("helix.ingestion")
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 20
@@ -116,7 +120,6 @@ def ingest_upload(
     original_name: str,
     kind: DocumentKind,
     at: datetime,
-    correlation_id: str,
 ) -> IngestionResult:
     """Validate, store by SHA-256 and register a RECEIVED document; resend returns the original."""
     if len(content) > MAX_BYTES:
@@ -165,13 +168,14 @@ def ingest_upload(
                 )
             )
             session.flush()
-            record_action(session, transition.action, correlation_id)
+            record_action(session, transition.action, doc.id)
             session.flush()
     except IntegrityError:
         winner = _find(session, content_hash)
         if winner is None:
             raise
         return IngestionResult(winner, content_hash, resent=True)
+    log_event(logger, "document_received", doc.id, kind=kind.value, format=fmt.value)
     return IngestionResult(doc.id, content_hash, resent=False)
 
 

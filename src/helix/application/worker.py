@@ -1,6 +1,5 @@
 """Worker: claim a document, run its next step, persist the result (ADR-0004, I12)."""
 
-import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,6 +10,7 @@ from sqlalchemy import Engine
 from helix.adapters.db.queue import claim, commit_transition
 from helix.domain.document import Document
 from helix.domain.transition import Transition
+from helix.logging import log_event
 
 logger = logging.getLogger("helix.worker")
 
@@ -48,16 +48,13 @@ def run_once(
         if transition.entity.state is doc.state:
             retry_at = now + policy.delay(transition.entity.attempts)
     commit_transition(engine, worker_id, doc, transition, retry_at)
-    logger.info(
-        json.dumps(
-            {
-                "event": "document_step",
-                "correlation_id": doc.id,
-                "worker_id": worker_id,
-                "from_state": doc.state.value,
-                "to_state": transition.entity.state.value,
-                "attempts": transition.entity.attempts,
-            }
-        )
+    log_event(
+        logger,
+        "document_step",
+        doc.id,
+        worker_id=worker_id,
+        from_state=doc.state.value,
+        to_state=transition.entity.state.value,
+        attempts=transition.entity.attempts,
     )
     return transition.entity

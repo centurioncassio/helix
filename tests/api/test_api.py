@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from collections.abc import Iterator
 from dataclasses import replace
 from decimal import Decimal
@@ -29,6 +30,7 @@ from helix.application.reconcile_nfe import NfeOutcome
 from helix.domain.document import DocumentState
 from helix.domain.errors import InvariantViolationError
 from helix.domain.payable import Payable, PayableState
+from helix.logging import JsonFormatter
 
 _ROOT = Path(__file__).resolve().parents[2]
 _HDR = {"X-Helix-User": "u-manager"}
@@ -253,6 +255,55 @@ def test_contract_against_committed_spec(app: FastAPI) -> None:
     assert checked == sum(len(ops) for ops in paths.values())
 
 
+class _Capture(logging.Handler):
+    """Format at emit time, like the real handler, so the request id is still bound."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFormatter(JsonFormatter())
+        self.lines: list[dict[str, Any]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.lines.append(json.loads(self.format(record)))
+
+
+def test_correlation_id_from_api_to_worker_logs(engine: Engine, tmp_path: Path) -> None:
+    from helix.application.worker import RetryPolicy, run_once
+
+    client = TestClient(create_app(engine, tmp_path / "store"))
+    capture = _Capture()
+    logging.getLogger("helix").addHandler(capture)
+    xml = sorted((DEMO / "nfe").glob("*.xml"))[0].read_bytes()
+    r = client.post(
+        "/api/v1/documents",
+        files={"file": ("n.xml", xml, "application/xml")},
+        data={"kind": "nfe"},
+        headers={"X-Correlation-ID": "req-abc.123"},
+    )
+    assert r.status_code == 201
+    assert r.headers["X-Correlation-ID"] == "req-abc.123"
+    doc_id = r.json()["document_id"]
+    run_once(engine, "w1", lambda d, n: d.extraction_succeeded(n), AT, RetryPolicy())
+    logging.getLogger("helix").removeHandler(capture)
+    lines = capture.lines
+    assert {"http_request", "document_received"} <= {entry["event"] for entry in lines}
+    http_line = next(e for e in lines if e["event"] == "http_request")
+    received = next(e for e in lines if e["event"] == "document_received")
+    assert http_line["correlation_id"] == received["request_id"] == "req-abc.123"
+    assert received["correlation_id"] == doc_id
+    step = next(e for e in lines if e["event"] == "document_step")
+    assert step["correlation_id"] == doc_id
+    with Session(engine) as s:
+        assert doc_id in s.scalars(select(ActionRow.correlation_id)).all()
+
+
+def test_invalid_correlation_header_is_replaced(engine: Engine, tmp_path: Path) -> None:
+    client = TestClient(create_app(engine, tmp_path / "store"))
+    r = client.get("/api/v1/exceptions", headers={"X-Correlation-ID": "bad id\x7f;drop"})
+    assert r.headers["X-Correlation-ID"] != "bad id\x7f;drop"
+    assert len(r.headers["X-Correlation-ID"]) == 36
+
+
 def test_unknown_user_is_401(client: TestClient, engine: Engine) -> None:
     pid = _awaiting(engine)
     r = client.post(f"/api/v1/payables/{pid}/approve", headers={"X-Helix-User": "intruso"})
@@ -313,3 +364,17 @@ def test_manager_cannot_approve_what_they_corrected_i9(client: TestClient, engin
     assert _is_problem(r, 422)["code"] == "invariant-violation"
     ok = client.post(f"/api/v1/payables/{pid}/approve", headers={"X-Helix-User": "u-analyst-2"})
     assert ok.status_code == 200 and ok.json()["state"] == "approved"
+
+
+def test_app_startup_emits_json_line_on_stdout(
+    engine: Engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = TestClient(create_app(engine, tmp_path / "store"))
+    client.get("/api/v1/exceptions", headers={"X-Correlation-ID": "stdout-1"})
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "http_request" in ln)
+    entry = json.loads(line)
+    assert (entry["event"], entry["correlation_id"], entry["status"]) == (
+        "http_request",
+        "stdout-1",
+        200,
+    )

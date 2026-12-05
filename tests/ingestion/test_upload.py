@@ -49,7 +49,7 @@ def engine(tmp_path: Path) -> Iterator[Engine]:
 
 def _ingest(engine: Engine, store: Path, content: bytes, name: str = "nota.xml") -> str:
     with Session(engine) as session, session.begin():
-        result = ingest_upload(session, store, content, name, DocumentKind.NFE, _AT, "req-1")
+        result = ingest_upload(session, store, content, name, DocumentKind.NFE, _AT)
     return result.document_id
 
 
@@ -62,7 +62,7 @@ def test_resend_creates_no_new_document(engine: Engine, tmp_path: Path) -> None:
     store = tmp_path / "store"
     first = _ingest(engine, store, _XML)
     with Session(engine) as session, session.begin():
-        again = ingest_upload(session, store, _XML, "outro.xml", DocumentKind.NFE, _AT, "req-2")
+        again = ingest_upload(session, store, _XML, "outro.xml", DocumentKind.NFE, _AT)
     assert again.resent and again.document_id == first
     assert _count(engine) == 1
     with Session(engine) as session:
@@ -173,7 +173,7 @@ def test_html_and_svg_are_refused_before_the_reader(content: bytes) -> None:
 def test_boleto_declared_as_xml_is_refused(engine: Engine, tmp_path: Path) -> None:
     with Session(engine) as session, pytest.raises(IngestionRejectedError) as err:
         upload.ingest_upload(
-            session, tmp_path, _XML, "b.xml", DocumentKind.BOLETO, datetime.now(UTC), "c1"
+            session, tmp_path, _XML, "b.xml", DocumentKind.BOLETO, datetime.now(UTC)
         )
     assert err.value.code == "kind-format-mismatch"
     assert _count(engine) == 0
