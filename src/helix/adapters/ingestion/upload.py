@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from helix.adapters.db.audit import record_action
 from helix.adapters.db.models import DocumentRow
-from helix.domain.document import Document, DocumentFormat, DocumentKind
+from helix.domain.document import Document, DocumentFormat, DocumentKind, kind_accepts_format
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 20
@@ -32,6 +32,10 @@ _PNG = b"\x89PNG\r\n\x1a\n"
 _JPEG = b"\xff\xd8\xff"
 _UTF8_BOM = b"\xef\xbb\xbf"
 _XML_START = re.compile(rb"<(\?xml[\s?]|[A-Za-z_])")
+# First element name, skipping the prolog, comments and DOCTYPE (which start with "<?" or "<!").
+_FIRST_ELEMENT = re.compile(rb"<(?:[A-Za-z_][\w.\-]*:)?([A-Za-z_][\w.\-]*)")
+_COMMENT_OR_PI = re.compile(rb"<!--.*?(?:-->|$)|<\?.*?(?:\?>|$)", re.S)
+_MARKUP_NOT_XML = frozenset({b"html", b"svg"})
 _UNSAFE_NAME_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -68,7 +72,9 @@ def detect_format(content: bytes) -> DocumentFormat:
         return DocumentFormat.IMAGE
     head = content.removeprefix(_UTF8_BOM).lstrip(b" \t\r\n")
     if _XML_START.match(head):
-        return DocumentFormat.XML
+        root = _FIRST_ELEMENT.search(_COMMENT_OR_PI.sub(b"", head[:4096]))
+        if root is None or root.group(1).lower() not in _MARKUP_NOT_XML:
+            return DocumentFormat.XML
     raise IngestionRejectedError(
         415, "unsupported-media-type", "Tipo de arquivo não aceito", "Aceitos: XML, PDF, PNG, JPEG."
     )
@@ -118,6 +124,13 @@ def ingest_upload(
             413, "payload-too-large", "Arquivo grande demais", f"Máximo de {MAX_BYTES} bytes."
         )
     fmt = detect_format(content)
+    if not kind_accepts_format(kind, fmt):
+        raise IngestionRejectedError(
+            415,
+            "kind-format-mismatch",
+            "Tipo de documento incompatível com o arquivo",
+            f"Documento {kind.value} não é aceito no formato {fmt.value}.",
+        )
     if fmt is DocumentFormat.PDF:
         _check_pdf_pages(content)
     content_hash = hashlib.sha256(content).hexdigest()

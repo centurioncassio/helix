@@ -102,7 +102,7 @@ class ActionRow(Base):
 
 
 class DocumentRow(Base):
-    """A received file (I1): the content hash is unique, so a resend never becomes a new row."""
+    """A received file (I1) and its worker lease (ADR-0004/0006): the table is the work queue."""
 
     __tablename__ = "documents"
 
@@ -115,3 +115,8 @@ class DocumentRow(Base):
     state: Mapped[str] = mapped_column(String(32))
     attempts: Mapped[int] = mapped_column(Integer)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    findings: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list)
+    corrected_by: Mapped[list[str]] = mapped_column(JSON, default=list)
+    lease_owner: Mapped[str | None] = mapped_column(String(64))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime())
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime())

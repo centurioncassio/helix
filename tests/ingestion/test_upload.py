@@ -151,3 +151,29 @@ def test_unknown_content_is_refused(content: bytes) -> None:
 def test_safe_original_name_strips_paths_and_control_chars() -> None:
     assert safe_original_name("..\\..\\a\x00b.xml") == "ab.xml"
     assert len(safe_original_name("a" * 1000)) == 255
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"<!DOCTYPE html><html><body/></html>",
+        b"<HTML><script>x</script></HTML>",
+        b'<?xml version="1.0"?>\n<!-- c --><svg xmlns="http://www.w3.org/2000/svg"/>',
+        b"<svg:svg xmlns:svg='http://www.w3.org/2000/svg'/>",
+        b"<!-- <a> --><html><body/></html>",
+        b"<?pi <a> ?><svg/>",
+    ],
+)
+def test_html_and_svg_are_refused_before_the_reader(content: bytes) -> None:
+    with pytest.raises(IngestionRejectedError) as err:
+        detect_format(content)
+    assert err.value.status == 415
+
+
+def test_boleto_declared_as_xml_is_refused(engine: Engine, tmp_path: Path) -> None:
+    with Session(engine) as session, pytest.raises(IngestionRejectedError) as err:
+        upload.ingest_upload(
+            session, tmp_path, _XML, "b.xml", DocumentKind.BOLETO, datetime.now(UTC), "c1"
+        )
+    assert err.value.code == "kind-format-mismatch"
+    assert _count(engine) == 0

@@ -1,0 +1,112 @@
+"""Document queue on SQLite: atomic lease claim and lease-fenced state writes (ADR-0004/0006)."""
+
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import Connection, Engine, or_, select, update
+from sqlalchemy.orm import Session
+
+from helix.adapters.db.audit import record_action
+from helix.adapters.db.models import DocumentRow
+from helix.domain.document import (
+    Document,
+    DocumentFormat,
+    DocumentKind,
+    DocumentState,
+    Finding,
+)
+from helix.domain.transition import Transition
+
+# Only RECEIVED has a retry/exhaustion path in the domain (extraction_failed, I12).
+PENDING_STATES = (DocumentState.RECEIVED,)
+
+
+class LeaseLostError(Exception):
+    """The worker no longer holds the lease: another worker may own the document now."""
+
+
+def _utc(at: datetime) -> datetime:
+    if at.tzinfo is None:
+        raise ValueError("timestamps must be timezone-aware")
+    return at.astimezone(UTC).replace(tzinfo=None)
+
+
+def _begin_immediate(conn: Connection) -> None:
+    # Take the write lock up front so concurrent claims serialize instead of racing on a snapshot.
+    conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+
+def claim(engine: Engine, worker_id: str, now: datetime, lease: timedelta) -> Document | None:
+    """Lease the next due document to `worker_id` in one UPDATE … RETURNING, or return None."""
+    t = DocumentRow
+    due = (
+        select(t.id)
+        .where(
+            t.state.in_([s.value for s in PENDING_STATES]),
+            or_(t.lease_until.is_(None), t.lease_until <= _utc(now)),
+            or_(t.next_attempt_at.is_(None), t.next_attempt_at <= _utc(now)),
+        )
+        .order_by(t.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    stmt = (
+        update(DocumentRow)
+        .where(t.id == due)
+        .values(lease_owner=worker_id, lease_until=_utc(now + lease))
+        .returning(*DocumentRow.__table__.c)
+    )
+    with engine.connect() as conn:
+        _begin_immediate(conn)
+        row = conn.execute(stmt).mappings().first()
+        conn.commit()
+    if row is None:
+        return None
+    return Document(
+        id=row["id"],
+        kind=DocumentKind(row["kind"]),
+        format=DocumentFormat(row["format"]),
+        content_hash=row["content_hash"],
+        state=DocumentState(row["state"]),
+        attempts=row["attempts"],
+        findings=tuple(Finding(**f) for f in row["findings"]),
+        corrected_by=frozenset(row["corrected_by"]),
+    )
+
+
+def commit_transition(
+    engine: Engine,
+    worker_id: str,
+    source: Document,
+    transition: Transition[Document],
+    next_attempt_at: datetime | None,
+) -> None:
+    """Write the new state and its action in one transaction, only while holding the lease.
+
+    The state guard makes the write idempotent: replaying it after success changes nothing.
+    """
+    doc = transition.entity
+    t = DocumentRow
+    stmt = (
+        update(DocumentRow)
+        .where(t.id == doc.id, t.lease_owner == worker_id, t.state == source.state.value)
+        .values(
+            state=doc.state.value,
+            attempts=doc.attempts,
+            findings=[
+                {"code": f.code, "severity": f.severity, "reason": f.reason} for f in doc.findings
+            ],
+            corrected_by=sorted(doc.corrected_by),
+            lease_owner=None,
+            lease_until=None,
+            next_attempt_at=None if next_attempt_at is None else _utc(next_attempt_at),
+        )
+    )
+    with engine.connect() as conn:
+        _begin_immediate(conn)
+        if conn.execute(stmt).rowcount != 1:
+            conn.rollback()
+            raise LeaseLostError(f"document {doc.id}: lease lost by {worker_id}")
+        with Session(bind=conn) as session:
+            record_action(session, transition.action, correlation_id=doc.id)
+            session.flush()
+        conn.commit()

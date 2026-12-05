@@ -47,6 +47,12 @@ DOCUMENT_TRANSITIONS: frozenset[tuple[DocumentState, DocumentState]] = frozenset
     }
 )
 
+# A boleto never exists as XML (ADR-0008); an NF-e comes as XML or as a DANFE (PDF/image).
+ACCEPTED_FORMATS: dict[DocumentKind, frozenset[DocumentFormat]] = {
+    DocumentKind.NFE: frozenset(DocumentFormat),
+    DocumentKind.BOLETO: frozenset({DocumentFormat.PDF, DocumentFormat.IMAGE}),
+}
+
 EXTRACTION_FAILED = "EXTRACTION_FAILED"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
@@ -54,6 +60,11 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 def ensure_document_transition(source: DocumentState, target: DocumentState) -> None:
     if (source, target) not in DOCUMENT_TRANSITIONS:
         raise IllegalTransitionError(f"document: {source} -> {target}")
+
+
+def kind_accepts_format(kind: DocumentKind, format: DocumentFormat) -> bool:
+    """The declared kind must be consistent with the format detected from the content."""
+    return format in ACCEPTED_FORMATS[kind]
 
 
 def is_resend(content_hash: str, known_hashes: AbstractSet[str]) -> bool:
