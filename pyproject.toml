@@ -5,9 +5,11 @@ description = "Supplier documents become verified payables; only exceptions reac
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.20.1",
     "lxml>=6.2.1",
     "nfelib>=3.3.2",
     "python-stdnum>=2.2",
+    "sqlalchemy>=2",
 ]
 
 [dependency-groups]

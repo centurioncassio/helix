@@ -1,0 +1,101 @@
+"""Relational schema: Olist suppliers and orders (C01 input) and the append-only action trail."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    MetaData,
+    String,
+    Text,
+    TypeDecorator,
+)
+from sqlalchemy.engine import Dialect
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Money(TypeDecorator[Decimal]):
+    """Exact Decimal stored as text: SQLite has no native decimal type (money is never float)."""
+
+    impl = String(32)
+    cache_ok = True
+
+    def process_bind_param(self, value: Decimal | None, dialect: Dialect) -> str | None:
+        return None if value is None else str(value)
+
+    def process_result_value(self, value: Any, dialect: Dialect) -> Decimal | None:
+        return None if value is None else Decimal(value)
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(
+        naming_convention={
+            "pk": "pk_%(table_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "ix": "ix_%(table_name)s_%(column_0_name)s",
+        }
+    )
+
+
+class SupplierRow(Base):
+    __tablename__ = "suppliers"
+
+    seller_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    cnpj: Mapped[str] = mapped_column(String(14), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    state: Mapped[str] = mapped_column(String(2))
+    bank_code: Mapped[str] = mapped_column(String(3))
+    bank_name: Mapped[str] = mapped_column(String(80))
+
+
+class OrderRow(Base):
+    """One Olist order as fulfilled by one supplier."""
+
+    __tablename__ = "orders"
+
+    order_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    seller_id: Mapped[str] = mapped_column(ForeignKey("suppliers.seller_id"), primary_key=True)
+    purchased_at: Mapped[datetime] = mapped_column(DateTime())
+    installments: Mapped[int] = mapped_column(Integer)
+    expected_value: Mapped[Decimal] = mapped_column(Money)
+
+
+class OrderItemRow(Base):
+    __tablename__ = "order_items"
+    __table_args__ = (
+        ForeignKeyConstraint(["order_id", "seller_id"], ["orders.order_id", "orders.seller_id"]),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    order_id: Mapped[str] = mapped_column(String(32))
+    seller_id: Mapped[str] = mapped_column(String(32))
+    product_id: Mapped[str] = mapped_column(String(32))
+    category: Mapped[str] = mapped_column(String(80))
+    price: Mapped[Decimal] = mapped_column(Money)
+    freight: Mapped[Decimal] = mapped_column(Money)
+
+
+class ActionRow(Base):
+    """Audit trail (I11, T10): insert-only; a database trigger refuses UPDATE and DELETE."""
+
+    __tablename__ = "actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entity: Mapped[str] = mapped_column(String(16))
+    entity_id: Mapped[str] = mapped_column(String(64), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    from_state: Mapped[str | None] = mapped_column(String(32))
+    to_state: Mapped[str] = mapped_column(String(32))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    user_id: Mapped[str | None] = mapped_column(String(64))
+    user_role: Mapped[str | None] = mapped_column(String(16))
+    reason: Mapped[str | None] = mapped_column(Text)
+    before: Mapped[dict[str, Any]] = mapped_column(JSON)
+    after: Mapped[dict[str, Any]] = mapped_column(JSON)
+    correlation_id: Mapped[str] = mapped_column(String(64))
