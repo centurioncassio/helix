@@ -24,20 +24,20 @@ window.PROJECT_MAP = {
       "learn": "Como não usamos notas reais, o próprio projeto gera os documentos a partir dos pedidos Olist e injeta erros de propósito. Cada documento sai com um gabarito (o que é o certo), que é a base para medir a IA e as regras.",
       "components": [
         {
-          "id": "gerador", "title": "Gerador de documentos", "tech": "A definir (ADR)", "status": "planned",
+          "id": "gerador", "title": "Gerador de documentos", "tech": "nfelib · brazilfiscalreport · Pillow", "status": "planned",
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
-          "how": "A definir nas decisões do passo 4.",
-          "adrs": [], "issues": [], "files": []
+          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML; boleto FEBRABAN próprio em 3 estilos; escaneado com Pillow; semente fixa.",
+          "adrs": ["0007"], "issues": [], "files": []
         },
         {
           "id": "gabarito", "title": "Gabarito e erros injetados", "tech": "JSON por documento", "status": "planned",
           "summary": "Guarda a resposta certa de cada documento",
           "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado e data incoerente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
-          "how": "A definir nas decisões do passo 4.",
-          "adrs": [], "issues": [], "files": []
+          "how": "JSON por documento com campos esperados e erros injetados; gerado com a mesma semente dos documentos.",
+          "adrs": ["0007"], "issues": [], "files": []
         }
       ]
     },
@@ -257,6 +257,7 @@ window.PROJECT_MAP = {
     "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." },
     "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." },
     "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." },
-    "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." }
+    "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." },
+    "0007": { "file": "0007-geracao-de-documentos.md", "title": "Geração de documentos", "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.", "why": "Fidelidade ao padrão real dá credibilidade às métricas." }
   }
 };
