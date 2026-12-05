@@ -258,6 +258,7 @@ window.PROJECT_MAP = {
           ],
           "files": [
             "src/helix/domain/rules/check_digits.py",
+            "src/helix/domain/rules/nfe.py",
             "tests/test_check_digits.py"
           ]
         },
@@ -282,7 +283,9 @@ window.PROJECT_MAP = {
           ],
           "files": [
             "src/helix/domain/matching.py",
-            "src/helix/domain/money.py"
+            "src/helix/domain/money.py",
+            "src/helix/application/reconcile_nfe.py",
+            "tests/application/test_reconcile_nfe.py"
           ]
         }
       ]

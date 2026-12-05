@@ -6,11 +6,16 @@ since NF-e never needs one. Only a DTD-free tree reaches the nfelib bindings.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from lxml import etree
 from nfelib.nfe.bindings.v4_0.nfe_v4_00 import Nfe
+
+from helix.domain.document import Finding
+from helix.domain.errors import InvariantViolationError
+from helix.domain.matching import Installment
+from helix.domain.rules.nfe import ERROR, InvoiceFields
 
 NFE_NS = "http://www.portalfiscal.inf.br/nfe"
 MAX_XML_BYTES = 1_000_000
@@ -90,4 +95,33 @@ def read_nfe(data: bytes) -> NfeFields:
         duplicatas=tuple(
             Duplicata(number=d.nDup, due_date=d.dVenc, amount=Decimal(d.vDup)) for d in dups
         ),
+    )
+
+
+def to_invoice(fields: NfeFields) -> tuple[InvoiceFields | None, tuple[Finding, ...]]:
+    """Convert extracted strings to domain types; an unparseable field becomes an R08 finding."""
+    findings: list[Finding] = []
+    installments: list[Installment] = []
+    for dup in fields.duplicatas:
+        try:
+            installments.append(
+                Installment(dup.number, date.fromisoformat(dup.due_date), dup.amount)
+            )
+        except (ValueError, InvariantViolationError) as exc:
+            findings.append(Finding("R08", ERROR, f"duplicata {dup.number!r} malformed: {exc}"))
+    if findings:
+        return None, tuple(findings)
+    return (
+        InvoiceFields(
+            issuer_cnpj=fields.issuer_cnpj,
+            recipient_cnpj=fields.recipient_cnpj,
+            number=fields.number,
+            series=fields.series,
+            access_key=fields.access_key,
+            issued_at=fields.issued_at,
+            total=fields.total,
+            order_reference=fields.order_reference,
+            installments=tuple(installments),
+        ),
+        (),
     )

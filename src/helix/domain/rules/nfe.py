@@ -1,0 +1,176 @@
+"""NF-e validation (R01-R03, R06-R08) and order reconciliation (C01, C03) rules (ADR-0009).
+
+Every rule is a pure function returning findings; an empty result means the rule passed.
+"""
+
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+from helix.domain.document import Finding
+from helix.domain.matching import Installment, installments_match_total
+from helix.domain.money import ZERO_TOLERANCE, within_tolerance
+from helix.domain.rules.check_digits import is_valid_cnpj, is_valid_nfe_key
+
+ERROR = "error"
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceFields:
+    """NF-e fields after the boundary conversion (dates parsed, money as Decimal)."""
+
+    issuer_cnpj: str
+    recipient_cnpj: str
+    number: str
+    series: str
+    access_key: str
+    issued_at: datetime
+    total: Decimal
+    order_reference: str | None
+    installments: tuple[Installment, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Order:
+    """A purchase order the NF-e must match (C01)."""
+
+    order_id: str
+    supplier_cnpj: str
+    purchased_at: datetime
+    expected_value: Decimal
+
+
+def _finding(code: str, reason: str) -> Finding:
+    return Finding(code, ERROR, reason)
+
+
+def check_cnpjs(fields: InvoiceFields) -> tuple[Finding, ...]:
+    """R01: issuer and recipient CNPJ check digits."""
+    return tuple(
+        _finding("R01", f"{name} CNPJ {value!r} has invalid check digits")
+        for name, value in (("issuer", fields.issuer_cnpj), ("recipient", fields.recipient_cnpj))
+        if not is_valid_cnpj(value)
+    )
+
+
+def check_access_key(fields: InvoiceFields) -> tuple[Finding, ...]:
+    """R02: 44 digits with a valid check digit."""
+    if is_valid_nfe_key(fields.access_key):
+        return ()
+    return (_finding("R02", f"access key {fields.access_key!r} is invalid"),)
+
+
+def check_key_fields(fields: InvoiceFields) -> tuple[Finding, ...]:
+    """R03: extracted fields equal the ones encoded in the access key."""
+    key = fields.access_key
+    if len(key) != 44:
+        return ()  # R02 already reports a malformed key
+    encoded = {
+        "issued_at (AAMM)": (key[2:6], f"{fields.issued_at:%y%m}"),
+        "issuer_cnpj": (key[6:20], fields.issuer_cnpj),
+        "series": (key[22:25], fields.series.zfill(3)),
+        "number": (key[25:34], fields.number.zfill(9)),
+    }
+    return tuple(
+        _finding("R03", f"{name} {extracted!r} differs from the access key {in_key!r}")
+        for name, (in_key, extracted) in encoded.items()
+        if in_key != extracted
+    )
+
+
+def check_installments_total(
+    fields: InvoiceFields, tolerance: Decimal = ZERO_TOLERANCE
+) -> tuple[Finding, ...]:
+    """R06 / I4: the sum of the installments equals the NF-e total."""
+    if not fields.installments or installments_match_total(
+        fields.installments, fields.total, tolerance
+    ):
+        return ()
+    return (_finding("R06", "sum of installments differs from the NF-e total (I4)"),)
+
+
+def check_due_dates(fields: InvoiceFields) -> tuple[Finding, ...]:
+    """R07: every due date is on or after the issue date."""
+    issued = fields.issued_at.date()
+    return tuple(
+        _finding("R07", f"installment {i.number} due {i.due_date} before issue {issued}")
+        for i in fields.installments
+        if i.due_date < issued
+    )
+
+
+def check_issue_after_purchase(fields: InvoiceFields, order: Order) -> tuple[Finding, ...]:
+    """R07: the NF-e is issued on or after the order purchase."""
+    if fields.issued_at.replace(tzinfo=None) >= order.purchased_at.replace(tzinfo=None):
+        return ()
+    return (
+        _finding(
+            "R07",
+            f"issued {fields.issued_at:%Y-%m-%d} before purchase {order.purchased_at:%Y-%m-%d}",
+        ),
+    )
+
+
+def check_required(fields: InvoiceFields) -> tuple[Finding, ...]:
+    """R08: mandatory fields present and in schema format."""
+    problems = []
+    if not fields.number.isdigit():
+        problems.append("number")
+    if not fields.series.isdigit():
+        problems.append("series")
+    if not fields.order_reference:
+        problems.append("order_reference")
+    return tuple(_finding("R08", f"{name} missing or malformed") for name in problems)
+
+
+def validate_invoice(
+    fields: InvoiceFields, tolerance: Decimal = ZERO_TOLERANCE
+) -> tuple[Finding, ...]:
+    """Validation rules that depend only on the NF-e itself."""
+    return (
+        check_required(fields)
+        + check_cnpjs(fields)
+        + check_access_key(fields)
+        + check_key_fields(fields)
+        + check_installments_total(fields, tolerance)
+        + check_due_dates(fields)
+    )
+
+
+def check_duplicate(
+    fields: InvoiceFields, registered_keys: AbstractSet[str]
+) -> tuple[Finding, ...]:
+    """C03: the access key is already registered."""
+    if fields.access_key in registered_keys:
+        return (_finding("C03", f"access key {fields.access_key} already registered"),)
+    return ()
+
+
+def check_order(
+    fields: InvoiceFields, order: Order | None, tolerance: Decimal = ZERO_TOLERANCE
+) -> tuple[Finding, ...]:
+    """C01: order exists, its supplier is the issuer and the total equals the expected value."""
+    if order is None:
+        return (_finding("C01", f"order {fields.order_reference!r} not found"),)
+    findings = []
+    if order.supplier_cnpj != fields.issuer_cnpj:
+        findings.append(_finding("C01", "issuer differs from the order supplier"))
+    if not within_tolerance(fields.total, order.expected_value, tolerance):
+        findings.append(
+            _finding("C01", f"total {fields.total} differs from expected {order.expected_value}")
+        )
+    return tuple(findings)
+
+
+def reconcile_invoice(
+    fields: InvoiceFields,
+    order: Order | None,
+    registered_keys: AbstractSet[str],
+    tolerance: Decimal = ZERO_TOLERANCE,
+) -> tuple[Finding, ...]:
+    """Reconciliation against the order and the registered NF-e (C01, C03, R07 purchase date)."""
+    findings = check_duplicate(fields, registered_keys) + check_order(fields, order, tolerance)
+    if order is not None:
+        findings += check_issue_after_purchase(fields, order)
+    return findings
