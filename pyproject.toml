@@ -6,9 +6,11 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "fastapi>=0.165.2",
     "lxml>=6.2.1",
     "nfelib>=3.3.2",
     "pypdf>=7.2.0",
+    "python-multipart>=0.0.34",
     "python-stdnum>=2.2",
     "sqlalchemy>=2",
     "tzdata>=2026.6",
@@ -16,12 +18,14 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "hypothesis>=6.170.29",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "schemathesis>=4.35.0",
 ]
 
 [build-system]

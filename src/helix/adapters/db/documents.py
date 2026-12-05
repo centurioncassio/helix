@@ -1,0 +1,68 @@
+"""Document reads and state-guarded human transitions (no worker lease involved)."""
+
+from sqlalchemy import Engine, select, update
+from sqlalchemy.orm import Session
+
+from helix.adapters.db.audit import record_action
+from helix.adapters.db.models import DocumentRow
+from helix.domain.document import Document, DocumentFormat, DocumentKind, DocumentState, Finding
+from helix.domain.transition import Transition
+
+
+class StaleDocumentError(Exception):
+    """The document is no longer in the state the transition started from."""
+
+
+def _to_domain(r: DocumentRow) -> Document:
+    return Document(
+        id=r.id,
+        kind=DocumentKind(r.kind),
+        format=DocumentFormat(r.format),
+        content_hash=r.content_hash,
+        state=DocumentState(r.state),
+        attempts=r.attempts,
+        findings=tuple(Finding(**f) for f in r.findings),
+        corrected_by=frozenset(r.corrected_by),
+    )
+
+
+def load_document_row(engine: Engine, document_id: str) -> DocumentRow | None:
+    with Session(engine, expire_on_commit=False) as session:
+        return session.get(DocumentRow, document_id)
+
+
+def load_document(engine: Engine, document_id: str) -> Document | None:
+    row = load_document_row(engine, document_id)
+    return None if row is None else _to_domain(row)
+
+
+def list_document_rows(engine: Engine, state: DocumentState) -> list[DocumentRow]:
+    with Session(engine, expire_on_commit=False) as session:
+        stmt = (
+            select(DocumentRow)
+            .where(DocumentRow.state == state.value)
+            .order_by(DocumentRow.received_at, DocumentRow.id)
+        )
+        return list(session.scalars(stmt))
+
+
+def commit_document_transition(
+    engine: Engine, source: Document, transition: Transition[Document]
+) -> None:
+    """Write the new state and its action atomically, only if the state is still `source`'s."""
+    doc = transition.entity
+    stmt = (
+        update(DocumentRow)
+        .where(DocumentRow.id == doc.id, DocumentRow.state == source.state.value)
+        .values(
+            state=doc.state.value,
+            findings=[
+                {"code": f.code, "severity": f.severity, "reason": f.reason} for f in doc.findings
+            ],
+            corrected_by=sorted(doc.corrected_by),
+        )
+    )
+    with Session(engine) as session, session.begin():
+        if session.execute(stmt).rowcount != 1:  # type: ignore[attr-defined]  # CursorResult
+            raise StaleDocumentError(f"document {doc.id}: not in state {source.state}")
+        record_action(session, transition.action, correlation_id=doc.id)
