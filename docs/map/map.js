@@ -80,7 +80,7 @@ window.PROJECT_MAP = {
           "summary": "Lê boleto e escaneado e devolve campos conferidos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "LLMProvider (Gemini; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt; modo offline gravado.",
+          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt; modo offline gravado.",
           "question": "Cota gratuita do Gemini não é publicada: o spike mede antes de fixar o tamanho do eval ao vivo.",
           "adrs": ["0008"], "issues": [], "files": []
         }
@@ -161,7 +161,7 @@ window.PROJECT_MAP = {
         "what": "Visão do produto, decisões registradas (ADRs), regras para os agentes e entregas em marcos.",
         "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
         "how": "Um PR por issue, com evidência medida; merge pelo agente com CI verde e revisor independente.",
-        "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/domain.md", "docs/map/", "docs/adr/"]
+        "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/domain.md", "docs/planejamento.md", "docs/spikes/", "docs/map/", "docs/adr/"]
       },
       {
         "id": "api", "title": "API", "tech": "FastAPI · OpenAPI · RFC 9457", "status": "planned",

@@ -41,7 +41,7 @@ Metas são requisitos a provar, não resultados: cada uma vira teste, eval ou me
 |---|---|
 | Correção — XML | 100% dos campos do XML iguais ao gabarito |
 | Correção — regras | Erros injetados verificáveis por regra: recall 100% e 0 exceção falsa em documento limpo |
-| Correção — IA (PDF/escaneado) | Meta por campo fixada após o spike (passo 5), com o baseline medido; abaixo da meta → exceção, nunca aprovação |
+| Correção — IA (PDF/escaneado) | **0 campo errado aprovado** (todo erro de extração barrado pelas regras); acurácia por campo reportada por tipo, com o baseline do eval completo do M2 como piso sem regressão. Spike (n=12): 95,2% com `gemini-3.5-flash-lite`, 4/4 erros barrados |
 | Segurança | Segregação e alçada sem contorno (testes em toda transição de aprovação); prompt injection em documento: 100% sem efeito na decisão (casos adversariais no eval); segredos só no `.env`, secret scanning ativo |
 | Privacidade / LGPD | Sem dado pessoal real: Olist anonimizado, CNPJs fictícios declarados; à LLM vai só o documento gerado |
 | Confiabilidade | Reenvio de arquivo → 0 título duplicado; falha ou timeout da LLM → exceção, nunca aprovação; demo roda offline |
