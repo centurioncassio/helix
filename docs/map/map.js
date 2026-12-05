@@ -72,16 +72,17 @@ window.PROJECT_MAP = {
           "summary": "Lê a NF-e em XML sem usar IA",
           "what": "Extrai CNPJ, número, chave de acesso, datas, itens e total do XML da NF-e.",
           "why": "Onde existe dado estruturado, IA só adicionaria custo e erro.",
-          "how": "A definir nas decisões do passo 4.",
-          "adrs": [], "issues": [], "files": []
+          "how": "Bindings NF-e 4.00 do nfelib; testado também contra XMLs de exemplo externos ao gerador.",
+          "adrs": ["0008"], "issues": [], "files": []
         },
         {
-          "id": "extrator_ia", "title": "Extrator por IA", "tech": "LLM multimodal · schema", "status": "planned",
+          "id": "extrator_ia", "title": "Extrator por IA", "tech": "Gemini multimodal · Pydantic", "status": "planned",
           "summary": "Lê boleto e escaneado e devolve campos conferidos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "Provedor, prompt versionado e modo offline definidos nas decisões.",
-          "adrs": [], "issues": [], "files": []
+          "how": "LLMProvider (Gemini; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt; modo offline gravado.",
+          "question": "Cota gratuita do Gemini não é publicada: o spike mede antes de fixar o tamanho do eval ao vivo.",
+          "adrs": ["0008"], "issues": [], "files": []
         }
       ]
     },
@@ -258,6 +259,7 @@ window.PROJECT_MAP = {
     "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." },
     "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." },
     "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." },
-    "0007": { "file": "0007-geracao-de-documentos.md", "title": "Geração de documentos", "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.", "why": "Fidelidade ao padrão real dá credibilidade às métricas." }
+    "0007": { "file": "0007-geracao-de-documentos.md", "title": "Geração de documentos", "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.", "why": "Fidelidade ao padrão real dá credibilidade às métricas." },
+    "0008": { "file": "0008-extracao.md", "title": "Extração", "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.", "why": "Menos peças no prazo; IA só onde não há dado estruturado." }
   }
 };

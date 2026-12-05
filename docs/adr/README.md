@@ -11,3 +11,4 @@ Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o 
 | [0005](0005-conciliacao-tres-vias.md) | Conciliação em três vias; domínio em docs/domain.md | Aceito |
 | [0006](0006-banco-e-migracoes.md) | SQLite (WAL) + SQLAlchemy 2 + Alembic | Aceito |
 | [0007](0007-geracao-de-documentos.md) | Documentos no padrão oficial: nfelib + DANFE + boleto FEBRABAN próprio | Aceito |
+| [0008](0008-extracao.md) | XML via nfelib; PDF/imagem via Gemini multimodal com padrão LLMProvider | Aceito |
