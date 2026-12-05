@@ -163,6 +163,15 @@ window.PROJECT_MAP = {
         "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/domain.md", "docs/map/", "docs/adr/"]
       },
       {
+        "id": "banco", "title": "Banco de dados", "tech": "SQLite · SQLAlchemy · Alembic", "status": "planned",
+        "summary": "Guarda documentos, títulos, fila e auditoria",
+        "what": "Banco transacional único do sistema, com o esquema versionado por migrações.",
+        "why": "Zero instalação e testes rápidos; o caminho para Postgres fica aberto.",
+        "how": "SQLite em WAL; SQLAlchemy 2; Alembic; reivindicação do worker com UPDATE … RETURNING isolada num adaptador.",
+        "question": "SQLite em vez de Postgres: suficiente para o lote de demonstração, não para volume alto.",
+        "adrs": ["0006"], "issues": [], "files": []
+      },
+      {
         "id": "auditoria", "title": "Trilha de auditoria", "tech": "Log por documento", "status": "planned",
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
@@ -247,6 +256,7 @@ window.PROJECT_MAP = {
     "0002": { "file": "0002-fluxo-git.md", "title": "Fluxo Git", "decision": "Toda mudança nasce de uma issue e entra na main só por PR, com squash.", "why": "O erro do agente para no PR; a main fica sempre funcionando." },
     "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." },
     "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." },
-    "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." }
+    "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." },
+    "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." }
   }
 };

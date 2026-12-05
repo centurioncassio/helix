@@ -9,3 +9,4 @@ Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o 
 | [0003](0003-stack-base.md) | Python 3.14 + uv + ruff + mypy --strict + pytest | Aceito |
 | [0004](0004-arquitetura-e-processamento.md) | Monólito modular; API + worker; estado do documento como fila | Aceito |
 | [0005](0005-conciliacao-tres-vias.md) | Conciliação em três vias; domínio em docs/domain.md | Aceito |
+| [0006](0006-banco-e-migracoes.md) | SQLite (WAL) + SQLAlchemy 2 + Alembic | Aceito |
