@@ -327,11 +327,11 @@ window.PROJECT_MAP = {
           "id": "papeis",
           "title": "Papéis e alçada",
           "tech": "Login simulado",
-          "status": "planned",
+          "status": "done",
           "summary": "Analista e gestor, com limite e segregação",
           "what": "Analista aprova até o limite; gestor aprova acima e nunca o que ele mesmo corrigiu.",
           "why": "Controle real de contas a pagar, provado por teste.",
-          "how": "Invariantes I7–I9 no domínio; usuário simulado enviado à API em cada chamada; teste chama a API sem a UI.",
+          "how": "Invariantes I7–I9 no domínio; a API recebe só X-Helix-User e busca o papel no cadastro da demo (2 analistas, 1 gestor; desconhecido = 401); Idempotency-Key escopada por usuário; teste chama a API sem a UI.",
           "adrs": [
             "0005",
             "0010",
@@ -341,7 +341,9 @@ window.PROJECT_MAP = {
             15
           ],
           "files": [
-            "src/helix/domain/approval.py"
+            "src/helix/domain/payable.py",
+            "src/helix/adapters/api/users.py",
+            "src/helix/adapters/api/app.py"
           ]
         }
       ]
@@ -445,7 +447,7 @@ window.PROJECT_MAP = {
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam correção de documento, exportação e erp-sim.",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam correção de documento, exportação e erp-sim.",
         "adrs": [
           "0011"
         ],
