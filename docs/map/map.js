@@ -448,7 +448,7 @@ window.PROJECT_MAP = {
         "id": "banco",
         "title": "Banco de dados",
         "tech": "SQLite · SQLAlchemy · Alembic",
-        "status": "planned",
+        "status": "doing",
         "summary": "Guarda documentos, títulos, fila e auditoria",
         "what": "Banco transacional único do sistema, com o esquema versionado por migrações.",
         "why": "Zero instalação e testes rápidos; o caminho para Postgres fica aberto.",
@@ -462,7 +462,8 @@ window.PROJECT_MAP = {
         ],
         "files": [
           "src/helix/adapters/db/",
-          "migrations/"
+          "migrations/",
+          "alembic.ini"
         ]
       },
       {
@@ -473,7 +474,7 @@ window.PROJECT_MAP = {
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
         "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
-        "how": "Tabela de Ações só de inserção (I11); logs JSON com correlation_id ligando log, ação e chamada de LLM.",
+        "how": "Tabela actions só de inserção (I11), com trigger que recusa UPDATE/DELETE (T10); logs JSON com correlation_id ligando log, ação e chamada de LLM.",
         "adrs": [
           "0005",
           "0013"
@@ -484,7 +485,8 @@ window.PROJECT_MAP = {
           17
         ],
         "files": [
-          "src/helix/domain/audit.py"
+          "src/helix/domain/audit.py",
+          "src/helix/adapters/db/audit.py"
         ]
       },
       {

@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import io
+import shutil
 import urllib.request
 import zipfile
 from collections import defaultdict
@@ -55,7 +56,10 @@ def download_olist(target: Path = DEFAULT_ZIP) -> Path:
     """Download the dataset once and verify its SHA-256; a mismatch deletes the file and raises."""
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(OLIST_URL, target)  # fixed https URL
+        # Kaggle answers 404 to urllib's default User-Agent.
+        request = urllib.request.Request(OLIST_URL, headers={"User-Agent": "helix"})
+        with urllib.request.urlopen(request) as response, target.open("wb") as out:  # noqa: S310 - fixed https URL
+            shutil.copyfileobj(response, out)
     actual = sha256_of(target)
     if actual != OLIST_SHA256:
         target.unlink()
