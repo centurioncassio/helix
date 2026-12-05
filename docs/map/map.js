@@ -99,10 +99,10 @@ window.PROJECT_MAP = {
         {
           "id": "conciliacao", "title": "Conciliação com o pedido", "tech": "Regras de casamento", "status": "planned",
           "summary": "Casa o documento com o pedido e o fornecedor certos",
-          "what": "Casa NF-e e boleto com o pedido por número, fornecedor, valor (com tolerância) e data.",
+          "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Tolerância e critérios definidos nas decisões.",
-          "adrs": [], "issues": [], "files": []
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; tolerâncias na decisão #7.",
+          "adrs": ["0005"], "issues": [], "files": []
         }
       ]
     },
@@ -136,8 +136,8 @@ window.PROJECT_MAP = {
           "summary": "Documento aprovado vira título com vencimento",
           "what": "Cria o título (vencimento, valor, fornecedor, pedido) e o mostra na agenda.",
           "why": "Fecha o ciclo do documento até o pagamento agendado.",
-          "how": "A definir nas decisões do passo 4.",
-          "adrs": [], "issues": [], "files": []
+          "how": "Um título por duplicata; estados em docs/domain.md (AGUARDANDO_BOLETO → PRONTO → APROVADO → EXPORTADO).",
+          "adrs": ["0005"], "issues": [], "files": []
         },
         {
           "id": "exportacao", "title": "Exportação para o ERP", "tech": "CSV · API simulada", "status": "planned",
@@ -160,7 +160,7 @@ window.PROJECT_MAP = {
         "what": "Visão do produto, decisões registradas (ADRs), regras para os agentes e entregas em marcos.",
         "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
         "how": "Um PR por issue, com evidência medida; merge pelo agente com CI verde e revisor independente.",
-        "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/map/", "docs/adr/"]
+        "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/domain.md", "docs/map/", "docs/adr/"]
       },
       {
         "id": "auditoria", "title": "Trilha de auditoria", "tech": "Log por documento", "status": "planned",
@@ -246,6 +246,7 @@ window.PROJECT_MAP = {
     "0001": { "file": "0001-processo-de-engenharia.md", "title": "Processo de engenharia", "decision": "Trabalho em GitHub Issues por marco; decisões em ADRs; fatia ponta a ponta primeiro.", "why": "Processo rastreável sem burocracia, e projeto apresentável desde cedo." },
     "0002": { "file": "0002-fluxo-git.md", "title": "Fluxo Git", "decision": "Toda mudança nasce de uma issue e entra na main só por PR, com squash.", "why": "O erro do agente para no PR; a main fica sempre funcionando." },
     "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." },
-    "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." }
+    "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." },
+    "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." }
   }
 };
