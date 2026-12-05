@@ -185,8 +185,8 @@ window.PROJECT_MAP = {
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
         "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
-        "how": "A definir nas decisões do passo 4.",
-        "adrs": [], "issues": [], "files": []
+        "how": "Tabela de Ações só de inserção (I11); logs JSON com correlation_id ligando log, ação e chamada de LLM.",
+        "adrs": ["0005", "0013"], "issues": [], "files": []
       },
       {
         "id": "eval", "title": "Medição de acerto", "tech": "Eval vs. gabarito", "status": "planned",
@@ -201,8 +201,8 @@ window.PROJECT_MAP = {
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
-        "how": ".github/workflows/ci.yml com os gates do ADR de stack e `python docs/map/check_map.py`.",
-        "adrs": [], "issues": [], "files": []
+        "how": ".github/workflows/ci.yml: ruff, mypy, pytest, eval offline, check_map, diff do OpenAPI, build + smoke da imagem; Actions por SHA, uv sync --locked, Dependabot, gitleaks.",
+        "adrs": ["0003", "0013"], "issues": [], "files": []
       }
     ]
   },
@@ -274,6 +274,7 @@ window.PROJECT_MAP = {
     "0009": { "file": "0009-regras-e-confianca.md", "title": "Regras e confiança", "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.", "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada." },
     "0010": { "file": "0010-interface.md", "title": "Interface", "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.", "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção." },
     "0011": { "file": "0011-contrato-da-api.md", "title": "Contrato da API", "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.", "why": "Contrato revisável sem duplicação; padrão que um integrador espera." },
-    "0012": { "file": "0012-testes-eval-e-seguranca-de-ia.md", "title": "Testes, eval e segurança de IA", "decision": "Técnica de teste por camada; eval offline como portão do CI e ao vivo sob demanda; IA sem poder de decisão.", "why": "Regressão barrada sem gastar cota; injection neutralizada pela arquitetura." }
+    "0012": { "file": "0012-testes-eval-e-seguranca-de-ia.md", "title": "Testes, eval e segurança de IA", "decision": "Técnica de teste por camada; eval offline como portão do CI e ao vivo sob demanda; IA sem poder de decisão.", "why": "Regressão barrada sem gastar cota; injection neutralizada pela arquitetura." },
+    "0013": { "file": "0013-ci-supply-chain-logs-e-releases.md", "title": "CI, supply chain, logs e releases", "decision": "GitHub Actions com todos os gates; Actions por SHA e lockfile; logs JSON com correlation id; tag SemVer por milestone.", "why": "Padrão de mercado, barato e visível para quem avalia." }
   }
 };
