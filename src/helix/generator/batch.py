@@ -1,15 +1,16 @@
-"""Seeded NF-e batch with injected errors and one ground-truth JSON per document (ADR-0007)."""
+"""Seeded NF-e and boleto batch with injected errors and one ground truth per file (ADR-0007)."""
 
 import hashlib
 import json
 import random
 from dataclasses import dataclass, replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from helix.generator.boleto import BoletoSpec, render_boleto
 from helix.generator.identity import VERTEX_CNPJ, supplier_for
 from helix.generator.nfe import NfeResult, NfeSpec, render_nfe, validate_against_xsd
 from helix.generator.olist import SupplierOrder
@@ -26,6 +27,8 @@ class InjectedError(StrEnum):
     UNKNOWN_ORDER = "pedido_inexistente"
     DUPLICATE = "duplicado"
     INCOHERENT_DATE = "data_incoerente"
+    BOLETO_VALUE_MISMATCH = "boleto_valor_divergente"
+    BOLETO_DUE_MISMATCH = "boleto_vencimento_divergente"
 
 
 _RULES = {
@@ -34,12 +37,20 @@ _RULES = {
     InjectedError.UNKNOWN_ORDER: "C01",
     InjectedError.DUPLICATE: "C03",
     InjectedError.INCOHERENT_DATE: "R07",
+    InjectedError.BOLETO_VALUE_MISMATCH: "C02",
+    InjectedError.BOLETO_DUE_MISMATCH: "C02",
 }
 _SLOT_ERRORS = {
     0: InjectedError.VALUE_MISMATCH,
     1: InjectedError.INVALID_CNPJ,
     2: InjectedError.UNKNOWN_ORDER,
     3: InjectedError.INCOHERENT_DATE,
+}
+
+_BOLETO_CYCLE = 10
+_BOLETO_SLOT_ERRORS = {
+    3: InjectedError.BOLETO_VALUE_MISMATCH,
+    7: InjectedError.BOLETO_DUE_MISMATCH,
 }
 
 
@@ -141,11 +152,64 @@ def _dump(data: dict[str, Any]) -> bytes:
     return (json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
+def _boletos(
+    spec: NfeSpec, result: NfeResult, nfe_file: str, counter: int, rng: random.Random
+) -> list[GeneratedFile]:
+    """One boleto per duplicata of a clean NF-e; every 10th boleto slots 3 and 7 diverge (C02)."""
+    files: list[GeneratedFile] = []
+    for offset, (number, due_text, amount) in enumerate(result.duplicatas):
+        index = counter + offset
+        error = _BOLETO_SLOT_ERRORS.get(index % _BOLETO_CYCLE)
+        due = date.fromisoformat(due_text)
+        printed_amount, printed_due = amount, due
+        if error is InjectedError.BOLETO_VALUE_MISMATCH:
+            printed_amount = amount + Decimal(rng.randint(1, 5000)) / 100
+        elif error is InjectedError.BOLETO_DUE_MISMATCH:
+            printed_due = due + timedelta(days=rng.randint(1, 15))
+        boleto = BoletoSpec(
+            supplier=spec.supplier,
+            amount=printed_amount,
+            due_date=printed_due,
+            document_date=spec.issued_at.date(),
+            document_number=f"{spec.number}/{number}",
+            order_id=spec.order.order_id,
+            free_field=f"{rng.randrange(10**25):025d}",
+        )
+        rendered = render_boleto(boleto)
+        name = f"boleto_{index:04d}"
+        truth = {
+            "file": f"boleto/{name}.pdf",
+            "kind": "boleto",
+            "expected_fields": {
+                "digitable_line": rendered.digitable_line,
+                "beneficiary_cnpj": spec.supplier.cnpj,
+                "amount": f"{printed_amount:.2f}",
+                "due_date": printed_due.isoformat(),
+                "document_number": boleto.document_number,
+                "order_id": boleto.order_id,
+            },
+            "duplicata": {
+                "nfe_file": nfe_file,
+                "number": number,
+                "amount": f"{amount:.2f}",
+                "due_date": due_text,
+            },
+            "expected_outcome": "exception" if error else "matched",
+            "injected_errors": [{"kind": error.value, "rule": _RULES[error]}] if error else [],
+        }
+        files.append(GeneratedFile(f"boleto/{name}.pdf", rendered.pdf))
+        files.append(GeneratedFile(f"gabarito/{name}.json", _dump(truth)))
+    return files
+
+
 def generate_batch(
     orders: list[SupplierOrder], seed: int = DEFAULT_SEED, count: int = DEFAULT_COUNT
 ) -> list[GeneratedFile]:
     """Files for `count` NF-e (plus resends); same inputs and seed always give the same bytes."""
     rng = random.Random(seed)  # noqa: S311  # reproducible data generation, not security
+    # Own stream, so adding boletos never changes the NF-e bytes of a given seed.
+    boleto_rng = random.Random(f"{seed}:boleto")  # noqa: S311  # reproducible data, not security
+    boleto_count = 0
     known_refs = frozenset(_order_ref(o.order_id) for o in orders)
     chosen = rng.sample(orders, count)
     files: list[GeneratedFile] = []
@@ -166,6 +230,10 @@ def generate_batch(
                 _dump(_truth(f"nfe/{name}.xml", spec, result, errors, extra)),
             )
         )
+        if not errors:
+            boletos = _boletos(spec, result, f"nfe/{name}.xml", boleto_count, boleto_rng)
+            boleto_count += len(boletos) // 2
+            files.extend(boletos)
         if index % _CYCLE == _DUPLICATE_SLOT:
             dup = f"nfe_{index:04d}_reenvio"
             truth = _truth(f"nfe/{dup}.xml", spec, result, [InjectedError.DUPLICATE], extra)

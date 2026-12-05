@@ -1,0 +1,43 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 947 >>
+stream
+BT /F1 12 Tf 40 800 Td (Banco Horizonte \(ficticio\) | 903-9 | 90398.29214 34041.560045 56794.659146 9 75830000004042) Tj ET
+BT /F1 9 Tf 40 770 Td (Local de pagamento: pagavel em qualquer banco ate o vencimento) Tj ET
+BT /F1 9 Tf 40 750 Td (Beneficiario: FORNECEDOR 72C5DA29 \(FICTICIO\)) Tj ET
+BT /F1 9 Tf 40 735 Td (CNPJ do beneficiario: 67.569.295/0001-92) Tj ET
+BT /F1 9 Tf 40 715 Td (Vencimento: 12/07/2018) Tj ET
+BT /F1 9 Tf 40 700 Td (Valor do documento: R$ 40.42) Tj ET
+BT /F1 9 Tf 40 685 Td (Data do documento: 12/06/2018) Tj ET
+BT /F1 9 Tf 40 670 Td (Numero do documento: 32/001) Tj ET
+BT /F1 9 Tf 40 655 Td (Pedido: c8c18df5a0fc2bd0c67d168dad34eeb6) Tj ET
+BT /F1 9 Tf 40 635 Td (Pagador: VERTEX STORE \(FICTICIO\) | CNPJ 99.999.999/0001-91) Tj ET
+BT /F1 9 Tf 40 600 Td (Documento ficticio, gerado para demonstracao \(Helix\).) Tj ET
+BT /F1 10 Tf 40 560 Td (Linha digitavel: 90398.29214 34041.560045 56794.659146 9 75830000004042) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1335
+%%EOF

@@ -73,7 +73,7 @@ window.PROJECT_MAP = {
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
-          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML; boleto FEBRABAN próprio em 3 estilos; escaneado com Pillow; semente fixa.",
+          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML; boleto FEBRABAN em PDF nativo escrito à mão (1 estilo hoje, mais 2 na #18), um por duplicata de NF-e limpa; escaneado com Pillow; semente fixa.",
           "adrs": [
             "0007"
           ],
@@ -86,6 +86,7 @@ window.PROJECT_MAP = {
             "src/helix/generator/olist.py",
             "src/helix/generator/identity.py",
             "src/helix/generator/nfe.py",
+            "src/helix/generator/boleto.py",
             "src/helix/generator/batch.py",
             "src/helix/generator/__main__.py",
             "tests/generator/"
@@ -97,7 +98,7 @@ window.PROJECT_MAP = {
           "tech": "JSON por documento",
           "status": "doing",
           "summary": "Guarda a resposta certa de cada documento",
-          "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado e data incoerente, e registra o esperado.",
+          "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado, data incoerente e boleto com valor ou vencimento divergente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
           "how": "JSON por documento com campos esperados e erros injetados; gerado com a mesma semente dos documentos.",
           "adrs": [
@@ -197,7 +198,7 @@ window.PROJECT_MAP = {
           "id": "leitor_boleto",
           "title": "Leitor de boleto (PDF nativo)",
           "tech": "Camada de texto do PDF · DV",
-          "status": "planned",
+          "status": "done",
           "summary": "Lê o boleto em PDF nativo sem usar IA",
           "what": "Extrai linha digitável e CNPJ do beneficiário do texto do PDF; valor e vencimento saem da própria linha.",
           "why": "Fecha o M1 com título pronto sem IA; a IA fica só para o escaneado.",
@@ -210,7 +211,8 @@ window.PROJECT_MAP = {
             26
           ],
           "files": [
-            "src/helix/adapters/extraction/boleto_pdf.py"
+            "src/helix/adapters/extraction/boleto_pdf.py",
+            "tests/adapters/test_boleto_pdf.py"
           ]
         },
         {
@@ -288,7 +290,9 @@ window.PROJECT_MAP = {
             "src/helix/domain/matching.py",
             "src/helix/domain/money.py",
             "src/helix/application/reconcile_nfe.py",
-            "tests/application/test_reconcile_nfe.py"
+            "src/helix/application/reconcile_boleto.py",
+            "tests/application/test_reconcile_nfe.py",
+            "tests/application/test_reconcile_boleto.py"
           ]
         }
       ]

@@ -99,3 +99,17 @@ def test_suppliers_are_fictitious_and_valid_by_digit(supplier_orders: list[Suppl
     assert isinstance(supplier, dict)
     assert supplier["fictitious"] is True
     assert is_valid_cnpj(supplier["cnpj"])
+
+
+def test_one_boleto_per_duplicata_of_each_clean_nfe(supplier_orders: list[SupplierOrder]) -> None:
+    files = _files(supplier_orders)
+    clean = [
+        json.loads(c)
+        for n, c in files.items()
+        if n.startswith("gabarito/nfe_") and not json.loads(c)["injected_errors"]
+    ]
+    boletos = [json.loads(c) for n, c in files.items() if n.startswith("gabarito/boleto_")]
+    assert len(boletos) == sum(len(t["expected_fields"]["duplicatas"]) for t in clean)
+    assert all(f"{t['file']}" in files for t in boletos)
+    assert all(files[t["file"]].startswith(b"%PDF-") for t in boletos)
+    assert {e["rule"] for t in boletos for e in t["injected_errors"]} == {"C02"}
