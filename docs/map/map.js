@@ -8,7 +8,7 @@ window.PROJECT_MAP = {
       "id": "M0",
       "title": "Fundação",
       "closed": 0,
-      "total": 4
+      "total": 5
     },
     {
       "id": "M1",
@@ -498,11 +498,11 @@ window.PROJECT_MAP = {
         "id": "ci",
         "title": "Portão automático",
         "tech": "GitHub Actions",
-        "status": "planned",
+        "status": "doing",
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
-        "how": ".github/workflows/ci.yml: ruff, mypy, pytest, eval offline, check_map, diff do OpenAPI, build + smoke da imagem; Actions por SHA, uv sync --locked, Dependabot, gitleaks.",
+        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, eval offline, check_map, diff do OpenAPI, build + smoke da imagem; Actions por SHA, uv sync --locked, Dependabot, gitleaks.",
         "adrs": [
           "0003",
           "0013"
@@ -512,9 +512,9 @@ window.PROJECT_MAP = {
           2
         ],
         "files": [
-          ".github/workflows/",
           "pyproject.toml",
-          ".pre-commit-config.yaml"
+          ".pre-commit-config.yaml",
+          "uv.lock"
         ]
       },
       {

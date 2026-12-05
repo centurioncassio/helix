@@ -87,6 +87,11 @@ Feche com uma pergunta fechada: "A (recomendado) / B / C?". Decidido: vira ADR e
 - Texto em linguagem simples; jargão só nos campos técnicos. `summary` até ~60 caracteres; `what` e `why` com 1 a 2 frases.
 - Todo ADR aceito entra em `adrs`, com decisão e porquê em 1 linha cada.
 - Pergunta do responsável sobre um componente: responda pelo mapa e pelos ADRs. Se muda uma decisão, vá para §5; se é trabalho, abra issue ligada ao componente.
+## 8b. Economia de tokens
+- Uma conversa = uma unidade de trabalho (uma issue, um passo, uma revisão). O estado vive no repo (issues, mapa, docs), não no chat.
+- Unidade fechou, ou o contexto está pesado sem ganho (saídas grandes que não servem mais, troca de assunto)? Diga na hora e entregue o prompt pronto da nova conversa, apontando para arquivos, nunca colando conteúdo.
+- Subagente recebe só objetivo, arquivos, critério de saída e formato do relato (≤ 10 linhas). Opus: decisão, causa raiz, revisão. Sonnet: implementação já especificada, código movido. Haiku/Explore: busca só leitura. Esforço baixo por padrão; subir só com motivo escrito.
+- Leia trechos, filtre saídas, teste só a área ao iterar; suíte completa uma vez antes do PR.
 
 ## 9. Comunicação com o responsável
 - Itens curtos, um fato por linha, sem parágrafo, cerca de 12 linhas.
