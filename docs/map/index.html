@@ -160,12 +160,12 @@
     M.docs.map((d) => `<button class="chip" data-doc="${d.id}">${esc(d.title)}</button>`).join("");
 
   // Map: phases → layers → cards.
-  const phases = [...M.phases, { id: "fundacao", title: foundation.title, when: "Sempre", summary: foundation.summary }];
+  const phases = [{ id: "fundacao", title: foundation.title, when: "Sempre", summary: foundation.summary }, ...M.phases];
   let layerNo = 0;
   $("map").innerHTML = phases.map((ph, i) => {
     const ls = layers.filter((l) => l.phase === ph.id);
     return `<section class="phase${ph.id === "fundacao" ? " foundation" : ""}">
-      <div class="ph"><span class="n">${ph.id === "fundacao" ? "BASE" : "FASE " + (i + 1)}</span><h2>${esc(ph.title)}</h2>
+      <div class="ph"><span class="n">${ph.id === "fundacao" ? "BASE" : "FASE " + i}</span><h2>${esc(ph.title)}</h2>
         <span class="when">· ${esc(ph.when)}</span><p>${esc(ph.summary)}</p></div>
       ${ls.map((l) => `<div class="layer">
         <div class="lhead" data-layer="${l.id}">
@@ -335,7 +335,7 @@
     state = { mode: "home" };
     mark(() => ({}));
     $("detail").innerHTML = `<h2>Como ler este mapa</h2>
-      <p>O projeto tem <b>${M.phases.length} fases</b>, de cima para baixo: ${M.phases.map((p) => esc(p.title.toLowerCase())).join(", ")}. A ${esc(M.foundation.title.toLowerCase())}, no fim, vale para todas.</p>
+      <p>O projeto tem <b>${M.phases.length} fases</b>, de cima para baixo: ${M.phases.map((p) => esc(p.title.toLowerCase())).join(", ")}. A ${esc(M.foundation.title.toLowerCase())}, no topo, vem antes e vale para todas.</p>
       <p style="margin-top:8px">Clique numa <b>etapa</b> (coluna da esquerda) para entender o papel dela, ou num <b>cartão</b> para ver o que faz, por que e com o que se liga.</p>
       <h5>Entender o projeto</h5>
       <div class="flows">${M.docs.map((d) => `<button class="flowbtn" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join("")}</div>
