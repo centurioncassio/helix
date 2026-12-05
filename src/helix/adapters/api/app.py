@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine
@@ -33,7 +34,13 @@ from helix.domain.audit import User
 from helix.domain.document import DocumentKind, DocumentState
 from helix.domain.errors import IllegalTransitionError, InvariantViolationError
 from helix.domain.payable import Payable, PayableState
-from helix.logging import CORRELATION_HEADER, log_event, request_id_var, valid_correlation_id
+from helix.logging import (
+    CORRELATION_HEADER,
+    configure_logging,
+    log_event,
+    request_id_var,
+    valid_correlation_id,
+)
 
 logger = logging.getLogger("helix.api")
 
@@ -325,6 +332,25 @@ def create_app(
     )
     app.add_middleware(UploadSizeLimit)
     app.add_middleware(CorrelationId)
+    configure_logging()
+
+    def openapi_with_correlation_header() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            schema = get_openapi(
+                title=app.title, version=app.version, routes=app.routes, summary=app.summary
+            )
+            header = {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {"type": "string"},
+            }
+            for operations in schema["paths"].values():
+                for operation in operations.values():
+                    for response in operation["responses"].values():
+                        response.setdefault("headers", {})[CORRELATION_HEADER] = header
+            app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = openapi_with_correlation_header  # type: ignore[method-assign]  # FastAPI's documented customization hook
 
     def handler(
         status: int, code: str, title: str

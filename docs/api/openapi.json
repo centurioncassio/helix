@@ -320,7 +320,15 @@
                 }
               }
             },
-            "description": "Reenvio: documento original"
+            "description": "Reenvio: documento original",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "201": {
             "content": {
@@ -330,7 +338,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -341,7 +357,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -352,7 +376,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -363,7 +395,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -374,7 +414,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -385,7 +433,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -396,7 +452,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -407,7 +471,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -418,7 +490,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Upload Document"
@@ -447,7 +527,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -458,7 +546,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -469,7 +565,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -480,7 +584,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -491,7 +603,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -502,7 +622,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -513,7 +641,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -524,7 +660,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -535,7 +679,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Get Document"
@@ -603,7 +755,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -614,7 +774,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -625,7 +793,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -636,7 +812,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -647,7 +831,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -658,7 +850,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -669,7 +869,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -680,7 +888,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -691,7 +907,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Reject"
@@ -714,7 +938,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -725,7 +957,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -736,7 +976,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -747,7 +995,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -758,7 +1014,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -769,7 +1033,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -780,7 +1052,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -791,7 +1071,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -802,7 +1090,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "List Exceptions"
@@ -843,7 +1139,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -854,7 +1158,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -865,7 +1177,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -876,7 +1196,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -887,7 +1215,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -898,7 +1234,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -909,7 +1253,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -920,7 +1272,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -931,7 +1291,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Schedule"
@@ -960,7 +1328,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -971,7 +1347,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -982,7 +1366,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -993,7 +1385,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -1004,7 +1404,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -1015,7 +1423,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -1026,7 +1442,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -1037,7 +1461,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -1048,7 +1480,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Get Payable"
@@ -1106,7 +1546,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -1117,7 +1565,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -1128,7 +1584,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -1139,7 +1603,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -1150,7 +1622,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -1161,7 +1641,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -1172,7 +1660,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -1183,7 +1679,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -1194,7 +1698,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Approve"
@@ -1262,7 +1774,15 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "400": {
             "content": {
@@ -1273,7 +1793,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Bad Request"
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -1284,7 +1812,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unauthorized"
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "404": {
             "content": {
@@ -1295,7 +1831,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Not Found"
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "409": {
             "content": {
@@ -1306,7 +1850,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Conflict"
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "413": {
             "content": {
@@ -1317,7 +1869,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Content Too Large"
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -1328,7 +1888,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unsupported Media Type"
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -1339,7 +1907,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Unprocessable Content"
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "500": {
             "content": {
@@ -1350,7 +1926,15 @@
               },
               "application/problem+json": {}
             },
-            "description": "Internal Server Error"
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "summary": "Refuse"

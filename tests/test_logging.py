@@ -30,3 +30,10 @@ def test_correlation_id_validation() -> None:
     assert not valid_correlation_id("a b")
     assert not valid_correlation_id("x" * 65)
     assert not valid_correlation_id(None)
+
+
+def test_redaction_matches_names_exactly_not_substrings() -> None:
+    out = _emit(idempotency_key="k-1", content_type="application/xml", api_key="x")
+    assert out["idempotency_key"] == "k-1"
+    assert out["content_type"] == "application/xml"
+    assert out["api_key"] == "[REDACTED]"

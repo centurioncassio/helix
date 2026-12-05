@@ -11,7 +11,24 @@ from typing import Any
 REDACTED = "[REDACTED]"
 CORRELATION_HEADER = "X-Correlation-ID"
 _VALID_CORRELATION_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
-_SENSITIVE_KEY = re.compile(r"key|secret|token|password|authorization|credential|content", re.I)
+_SENSITIVE_KEYS = frozenset(
+    {
+        "api_key",
+        "apikey",
+        "x-api-key",
+        "gemini_api_key",
+        "secret",
+        "client_secret",
+        "token",
+        "access_token",
+        "refresh_token",
+        "password",
+        "authorization",
+        "credential",
+        "credentials",
+        "content",
+    }
+)
 _SECRET_VALUE = re.compile(r"AIza[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z_-]{16,}|Bearer\s+\S+")
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -24,7 +41,8 @@ def valid_correlation_id(value: str | None) -> bool:
 def _redact(value: Any) -> Any:
     if isinstance(value, dict):
         return {
-            k: REDACTED if _SENSITIVE_KEY.search(str(k)) else _redact(v) for k, v in value.items()
+            k: REDACTED if str(k).lower() in _SENSITIVE_KEYS else _redact(v)
+            for k, v in value.items()
         }
     if isinstance(value, list | tuple):
         return [_redact(v) for v in value]

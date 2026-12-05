@@ -270,10 +270,9 @@ class _Capture(logging.Handler):
 def test_correlation_id_from_api_to_worker_logs(engine: Engine, tmp_path: Path) -> None:
     from helix.application.worker import RetryPolicy, run_once
 
+    client = TestClient(create_app(engine, tmp_path / "store"))
     capture = _Capture()
     logging.getLogger("helix").addHandler(capture)
-    logging.getLogger("helix").setLevel("INFO")
-    client = TestClient(create_app(engine, tmp_path / "store"))
     xml = sorted((DEMO / "nfe").glob("*.xml"))[0].read_bytes()
     r = client.post(
         "/api/v1/documents",
@@ -365,3 +364,17 @@ def test_manager_cannot_approve_what_they_corrected_i9(client: TestClient, engin
     assert _is_problem(r, 422)["code"] == "invariant-violation"
     ok = client.post(f"/api/v1/payables/{pid}/approve", headers={"X-Helix-User": "u-analyst-2"})
     assert ok.status_code == 200 and ok.json()["state"] == "approved"
+
+
+def test_app_startup_emits_json_line_on_stdout(
+    engine: Engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = TestClient(create_app(engine, tmp_path / "store"))
+    client.get("/api/v1/exceptions", headers={"X-Correlation-ID": "stdout-1"})
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "http_request" in ln)
+    entry = json.loads(line)
+    assert (entry["event"], entry["correlation_id"], entry["status"]) == (
+        "http_request",
+        "stdout-1",
+        200,
+    )
