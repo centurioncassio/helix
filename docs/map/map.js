@@ -204,6 +204,16 @@ window.PROJECT_MAP = {
         "how": ".github/workflows/ci.yml: ruff, mypy, pytest, eval offline, check_map, diff do OpenAPI, build + smoke da imagem; Actions por SHA, uv sync --locked, Dependabot, gitleaks.",
         "adrs": ["0003", "0013"], "issues": [], "files": []
       }
+,
+      {
+        "id": "deploy", "title": "Demo pública", "tech": "Render free · Docker", "status": "planned",
+        "summary": "Qualquer avaliador usa o Helix pelo navegador",
+        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado.",
+        "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
+        "how": "Dockerfile com supervisor de processos; Streamlit público, API e worker em localhost; SQLite recriado no boot; LLM offline.",
+        "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
+        "adrs": ["0014"], "issues": [], "files": []
+      }
     ]
   },
   "links": [
@@ -275,6 +285,7 @@ window.PROJECT_MAP = {
     "0010": { "file": "0010-interface.md", "title": "Interface", "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.", "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção." },
     "0011": { "file": "0011-contrato-da-api.md", "title": "Contrato da API", "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.", "why": "Contrato revisável sem duplicação; padrão que um integrador espera." },
     "0012": { "file": "0012-testes-eval-e-seguranca-de-ia.md", "title": "Testes, eval e segurança de IA", "decision": "Técnica de teste por camada; eval offline como portão do CI e ao vivo sob demanda; IA sem poder de decisão.", "why": "Regressão barrada sem gastar cota; injection neutralizada pela arquitetura." },
-    "0013": { "file": "0013-ci-supply-chain-logs-e-releases.md", "title": "CI, supply chain, logs e releases", "decision": "GitHub Actions com todos os gates; Actions por SHA e lockfile; logs JSON com correlation id; tag SemVer por milestone.", "why": "Padrão de mercado, barato e visível para quem avalia." }
+    "0013": { "file": "0013-ci-supply-chain-logs-e-releases.md", "title": "CI, supply chain, logs e releases", "decision": "GitHub Actions com todos os gates; Actions por SHA e lockfile; logs JSON com correlation id; tag SemVer por milestone.", "why": "Padrão de mercado, barato e visível para quem avalia." },
+    "0014": { "file": "0014-deploy.md", "title": "Deploy", "decision": "Render free com um container; SQLite recriado no boot; LLM offline.", "why": "Única opção gratuita que roda o sistema inteiro com URL pública estável." }
   }
 };
