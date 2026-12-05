@@ -1,0 +1,30 @@
+name: Decisão (decision request)
+description: Decisão que o responsável técnico precisa tomar
+labels: ["type:decision"]
+body:
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: O problema, em até 3 linhas, sem jargão ou com o jargão explicado.
+    validations:
+      required: true
+  - type: textarea
+    id: opcoes
+    attributes:
+      label: Opções
+      description: A / B (/ C), cada uma com 1 linha de prós e contras.
+    validations:
+      required: true
+  - type: textarea
+    id: recomendacao
+    attributes:
+      label: Recomendação
+      description: A opção e o porquê, em 1 linha.
+    validations:
+      required: true
+  - type: textarea
+    id: impacto
+    attributes:
+      label: Impacto
+      description: O que muda no projeto, conforme a escolha.

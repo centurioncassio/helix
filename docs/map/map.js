@@ -407,7 +407,9 @@ window.PROJECT_MAP = {
           "docs/planejamento.md",
           "docs/spikes/",
           "docs/map/",
-          "docs/adr/"
+          "docs/adr/",
+          ".github/ISSUE_TEMPLATE/",
+          ".github/pull_request_template.md"
         ]
       },
       {
