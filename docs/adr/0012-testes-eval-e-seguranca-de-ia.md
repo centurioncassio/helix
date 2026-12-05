@@ -45,3 +45,7 @@ Cobertura reportada; piso de 90% só no módulo de domínio.
 ## Consequências
 - O gerador produz também os documentos adversariais e seu gabarito.
 - O eval ao vivo vira parte da Definition of Done de qualquer PR que mude prompt ou modelo.
+
+## Adendo (2026-12-05) — piso do eval (pré-mortem)
+- Critério único para a meta de IA no CI: **0 campo errado aprovado** (sempre) e acurácia por campo ≥ baseline do eval completo do M2 (#21), sem regressão. O spike (n=12) é só referência até o #21 medir o baseline.
+- Mutação (#23) está na lista de corte (`corte:se-atrasar`); se cortada, o recall 100% das regras segue provado pelo eval.

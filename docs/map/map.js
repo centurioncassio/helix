@@ -14,7 +14,7 @@ window.PROJECT_MAP = {
       "id": "M1",
       "title": "Fatia vertical",
       "closed": 0,
-      "total": 13
+      "total": 15
     },
     {
       "id": "M2",
@@ -79,7 +79,8 @@ window.PROJECT_MAP = {
           ],
           "issues": [
             7,
-            18
+            18,
+            26
           ],
           "files": [
             "src/helix/generator/"
@@ -99,7 +100,8 @@ window.PROJECT_MAP = {
           ],
           "issues": [
             7,
-            18
+            18,
+            26
           ],
           "files": [
             "data/demo/"
@@ -144,10 +146,13 @@ window.PROJECT_MAP = {
             "0004"
           ],
           "issues": [
-            10
+            10,
+            27
           ],
           "files": [
-            "src/helix/application/worker.py"
+            "src/helix/application/worker.py",
+            "src/helix/application/process.py",
+            "src/helix/domain/document.py"
           ]
         }
       ]
@@ -176,6 +181,26 @@ window.PROJECT_MAP = {
           ],
           "files": [
             "src/helix/adapters/extraction/nfe_xml.py"
+          ]
+        },
+        {
+          "id": "leitor_boleto",
+          "title": "Leitor de boleto (PDF nativo)",
+          "tech": "Camada de texto do PDF · DV",
+          "status": "planned",
+          "summary": "Lê o boleto em PDF nativo sem usar IA",
+          "what": "Extrai linha digitável e CNPJ do beneficiário do texto do PDF; valor e vencimento saem da própria linha.",
+          "why": "Fecha o M1 com título pronto sem IA; a IA fica só para o escaneado.",
+          "how": "Texto do PDF + dígito verificador da linha digitável (ADR-0009); adendo do ADR-0008.",
+          "adrs": [
+            "0008",
+            "0009"
+          ],
+          "issues": [
+            26
+          ],
+          "files": [
+            "src/helix/adapters/extraction/boleto_pdf.py"
           ]
         },
         {
@@ -242,9 +267,9 @@ window.PROJECT_MAP = {
             "0009"
           ],
           "issues": [
-            5,
             12,
-            20
+            20,
+            26
           ],
           "files": [
             "src/helix/domain/matching.py"
@@ -325,8 +350,7 @@ window.PROJECT_MAP = {
             16
           ],
           "files": [
-            "src/helix/domain/payable.py",
-            "src/helix/domain/document.py"
+            "src/helix/domain/payable.py"
           ]
         },
         {
@@ -591,13 +615,23 @@ window.PROJECT_MAP = {
     {
       "from": "gabarito",
       "to": "eval"
+    },
+    {
+      "from": "worker",
+      "to": "leitor_boleto",
+      "label": "boleto PDF nativo"
+    },
+    {
+      "from": "leitor_boleto",
+      "to": "regras",
+      "label": "campos"
     }
   ],
   "flows": [
     {
       "id": "xml_direto",
       "title": "Uma NF-e que bate com o pedido",
-      "intro": "Um fornecedor envia o XML da NF-e de um pedido, com tudo certo.",
+      "intro": "Um fornecedor envia o XML da NF-e e o boleto em PDF de um pedido, com tudo certo.",
       "steps": [
         {
           "at": "ingestao",
@@ -616,8 +650,12 @@ window.PROJECT_MAP = {
           "text": "Pedido, fornecedor e valor batem com a base."
         },
         {
+          "at": "leitor_boleto",
+          "text": "O boleto em PDF é lido por código; o dígito confirma valor e vencimento."
+        },
+        {
           "at": "titulos",
-          "text": "O título entra na agenda com o vencimento do boleto."
+          "text": "Boleto casa com a duplicata: o título fica pronto na agenda."
         }
       ]
     },

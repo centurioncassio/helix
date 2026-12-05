@@ -29,7 +29,6 @@ A Vertex Store opera em dropshipping: cada pedido é atendido por um fornecedor 
 | Rastreabilidade | Todo título a pagar tem a trilha completa até o arquivo de origem |
 | Reprodutível | Roda do zero com um comando, seguindo só o README |
 
-Metas numéricas de cada critério: definidas no passo 2 (requisitos de qualidade).
 
 ## Perfil do projeto
 **Portfólio**, com dois itens do perfil corporativo adotados porque são o próprio produto: trilha de auditoria e segregação de funções. Demais itens corporativos (SLO, runbook, backup, OIDC) ficam fora.
@@ -58,7 +57,7 @@ Metas são requisitos a provar, não resultados: cada uma vira teste, eval ou me
 | R1 | Acurácia do LLM multimodal gratuito em boleto escaneado é desconhecida | Spike (passo 5) mede o baseline por campo antes de fixar a meta |
 | R2 | Cota do free tier não comporta rodar o eval sobre centenas de documentos | Spike mede a cota real; cache + eval offline com respostas gravadas |
 | R3 | Documento gerado pouco fiel (layout NF-e, dígitos do boleto) é percebido por avaliador brasileiro | Seguir o leiaute oficial da NF-e e o padrão FEBRABAN; validar o XML contra o XSD oficial, se disponível |
-| R4 | Prazo de ~1 semana com mais peças que o Lumen | Fatia M1 só com XML (sem IA); lista de corte explícita no backlog |
+| R4 | Prazo de ~1 semana com mais peças que o Lumen | Fatia M1 sem IA (NF-e XML + boleto PDF nativo); lista de corte = issues com label `corte:se-atrasar` |
 | R5 | Eval inflado: gerador e extrator feitos pelo mesmo agente, documentos "fáceis demais" | Eval com variação de layout, ruído e rotação; números separados por tipo de documento |
 | R6 | Prompt injection embutida num PDF influencia o resultado | IA só extrai; regras decidem; casos adversariais no eval |
 | R7 | Interface escolhida não suporta bem fluxo com papéis e estado | Decisão de interface considera papéis e fila antes de escolher |

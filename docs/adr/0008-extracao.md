@@ -35,3 +35,7 @@ XML de NF-e é estruturado; boleto e documento escaneado só existem como PDF ou
 - **Principal:** `gemini-3.5-flash-lite`; **alternativa por configuração:** `gemini-3.8-flash`.
 - Medido no [spike](../spikes/2026-12-05-extracao-gemini.md) (12 documentos): flash-lite 80/84 campos, mediana 1,8 s, 0 falha; 3.8-flash 75/75, mediana 46,6 s, 1 × 503.
 - Os 4 erros do flash-lite foram todos barrados pelas regras do ADR-0009 (0 aprovado): a velocidade vale mais que a diferença de acurácia, que vira exceção, não pagamento errado.
+
+## Adendo (2026-12-05) — boleto em PDF nativo no M1 (pré-mortem)
+- Boleto em **PDF nativo** (com camada de texto) é lido por código: linha digitável e CNPJ do beneficiário extraídos do texto e confirmados pelo DV (ADR-0009). A IA fica para boleto e DANFE **escaneados**.
+- Motivo: fecha a fatia do M1 com título PRONTO (I5) sem IA, e segue o princípio deste ADR — IA só onde não há dado estruturado.

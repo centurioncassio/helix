@@ -15,7 +15,7 @@ Handoff entre sessões. Quem continuar lê este arquivo primeiro, depois `docs/v
 Fase 1 (fundação M0) pode correr junto com 6–7: `AGENTS.md` (template da skill, §11 com os gates do ADR-0003/0013), `CLAUDE.md` com `@AGENTS.md`, `.gitattributes`, templates e labels do GitHub (`scripts/bootstrap_github.sh`), CI provado (vermelho com quebra proposital, verde após reverter).
 
 ## Próximo passo
-**Passo 8 — pré-mortem.** Revisor independente (Opus, contexto zerado) lê vision, domain, ADRs, threats, mapa e issues #1–#25; acha lacunas → corrigir ou registrar risco aceito → aprovação do responsável → começa #1 (fluxo ADR-0002).
+**Passo 8 — pré-mortem rodado (2026-12-05):** 3 altos e 8 médios corrigidos (M1 fecha com boleto PDF nativo, #26; orquestração #27; seed Olist no #8; dependências e critérios; adendos ADR-0008/0012; lista de corte = label `corte:se-atrasar`). Baixos em aberto: adversariais no escopo do #18; página de upload da demo (#16 vs. T13). Falta: aprovação do responsável → começa #4 e #1 (fluxo ADR-0002).
 
 ## Pendências registradas
 | Item | Quando |
