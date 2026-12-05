@@ -18,23 +18,32 @@ class StoredResponse:
     body: dict[str, Any]
 
 
-def find_response(engine: Engine, key: str) -> StoredResponse | None:
+def find_response(engine: Engine, user_id: str, key: str) -> StoredResponse | None:
+    """Keys are scoped per user: another user's identical key is a different entry."""
     with Session(engine) as session:
-        row = session.get(IdempotencyRow, key)
+        row = session.get(IdempotencyRow, (user_id, key))
         return None if row is None else StoredResponse(row.scope, row.status, row.body)
 
 
 def save_response(
-    engine: Engine, key: str, scope: str, status: int, body: dict[str, Any], at: datetime
+    engine: Engine,
+    user_id: str,
+    key: str,
+    scope: str,
+    status: int,
+    body: dict[str, Any],
+    at: datetime,
 ) -> StoredResponse:
     """Keep the response; if another request stored the key first, return that one instead."""
     try:
         with Session(engine) as session, session.begin():
             session.add(
-                IdempotencyRow(key=key, scope=scope, status=status, body=body, created_at=at)
+                IdempotencyRow(
+                    user_id=user_id, key=key, scope=scope, status=status, body=body, created_at=at
+                )
             )
     except IntegrityError:
-        winner = find_response(engine, key)
+        winner = find_response(engine, user_id, key)
         if winner is None:
             raise
         return winner

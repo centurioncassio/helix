@@ -13,5 +13,5 @@ Será preenchido no M1 (fatia vertical). Stack: Python 3.14 + `uv` ([ADR-0003](d
 - CNPJs, razões sociais e bancos dos documentos são fictícios.
 
 ## Riscos aceitos
-- **Identidade simulada:** o usuário é enviado por cabeçalho, sem autenticação real ([threats T9](docs/threats.md)).
+- **Identidade simulada:** o usuário é enviado no cabeçalho `X-Helix-User`, sem autenticação real ([threats T9](docs/threats.md)). O papel vem do cadastro da demo, nunca do cliente: `u-analyst-1` e `u-analyst-2` (analistas, aprovam até a alçada L de `HELIX_APPROVAL_LIMIT`, 1000.00 na demo) e `u-manager` (gestor). Usuário fora do cadastro recebe 401.
 - **Dados fictícios:** documentos gerados a partir dos pedidos Olist; nada real é enviado à IA ([threats T8](docs/threats.md)).
