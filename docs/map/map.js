@@ -112,20 +112,20 @@ window.PROJECT_MAP = {
       "learn": "Segregação de funções é um controle financeiro clássico: quem corrige um documento não pode ser quem libera o pagamento dele. Aqui o analista trata exceções até um limite de valor, e o gestor aprova acima disso.",
       "components": [
         {
-          "id": "fila", "title": "Fila de exceções", "tech": "Interface interna", "status": "planned",
+          "id": "fila", "title": "Fila de exceções", "tech": "Streamlit", "status": "planned",
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Interface definida nas decisões.",
-          "adrs": [], "issues": [], "files": []
+          "how": "Página Streamlit que só mostra e envia; toda ação é chamada à API.",
+          "adrs": ["0010"], "issues": [], "files": []
         },
         {
           "id": "papeis", "title": "Papéis e alçada", "tech": "Login simulado", "status": "planned",
           "summary": "Analista e gestor, com limite e segregação",
           "what": "Analista aprova até o limite; gestor aprova acima e nunca o que ele mesmo corrigiu.",
           "why": "Controle real de contas a pagar, provado por teste.",
-          "how": "A definir nas decisões do passo 4.",
-          "adrs": [], "issues": [], "files": []
+          "how": "Invariantes I7–I9 no domínio; usuário simulado enviado à API em cada chamada; teste chama a API sem a UI.",
+          "adrs": ["0005", "0010", "0011"], "issues": [], "files": []
         }
       ]
     },
@@ -145,8 +145,8 @@ window.PROJECT_MAP = {
           "summary": "Entrega os títulos ao sistema contábil",
           "what": "Exporta os títulos em CSV e por uma API de ERP simulada.",
           "why": "Mostra a integração que uma empresa real precisaria.",
-          "how": "Contrato definido nas decisões.",
-          "adrs": [], "issues": [], "files": []
+          "how": "CSV e endpoint erp-sim com Idempotency-Key; contrato em docs/api/openapi.json.",
+          "adrs": ["0011"], "issues": [], "files": []
         }
       ]
     }
@@ -162,6 +162,14 @@ window.PROJECT_MAP = {
         "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
         "how": "Um PR por issue, com evidência medida; merge pelo agente com CI verde e revisor independente.",
         "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/domain.md", "docs/map/", "docs/adr/"]
+      },
+      {
+        "id": "api", "title": "API", "tech": "FastAPI · OpenAPI · RFC 9457", "status": "planned",
+        "summary": "Única porta para as regras do sistema",
+        "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
+        "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
+        "how": "Code-first, /api/v1, spec versionado com diff no CI, Problem Details, upload idempotente por hash, Idempotency-Key nas ações.",
+        "adrs": ["0011"], "issues": [], "files": []
       },
       {
         "id": "banco", "title": "Banco de dados", "tech": "SQLite · SQLAlchemy · Alembic", "status": "planned",
@@ -212,6 +220,8 @@ window.PROJECT_MAP = {
     { "from": "fila", "to": "papeis" },
     { "from": "papeis", "to": "titulos", "label": "aprovado" },
     { "from": "titulos", "to": "exportacao" },
+    { "from": "fila", "to": "api", "label": "ações do analista e do gestor" },
+    { "from": "api", "to": "ingestao", "label": "upload" },
     { "from": "gabarito", "to": "eval" }
   ],
   "flows": [
@@ -261,6 +271,8 @@ window.PROJECT_MAP = {
     "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." },
     "0007": { "file": "0007-geracao-de-documentos.md", "title": "Geração de documentos", "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.", "why": "Fidelidade ao padrão real dá credibilidade às métricas." },
     "0008": { "file": "0008-extracao.md", "title": "Extração", "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.", "why": "Menos peças no prazo; IA só onde não há dado estruturado." },
-    "0009": { "file": "0009-regras-e-confianca.md", "title": "Regras e confiança", "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.", "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada." }
+    "0009": { "file": "0009-regras-e-confianca.md", "title": "Regras e confiança", "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.", "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada." },
+    "0010": { "file": "0010-interface.md", "title": "Interface", "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.", "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção." },
+    "0011": { "file": "0011-contrato-da-api.md", "title": "Contrato da API", "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.", "why": "Contrato revisável sem duplicação; padrão que um integrador espera." }
   }
 };

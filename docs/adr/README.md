@@ -13,3 +13,5 @@ Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o 
 | [0007](0007-geracao-de-documentos.md) | Documentos no padrão oficial: nfelib + DANFE + boleto FEBRABAN próprio | Aceito |
 | [0008](0008-extracao.md) | XML via nfelib; PDF/imagem via Gemini multimodal com padrão LLMProvider | Aceito |
 | [0009](0009-regras-e-confianca.md) | Confiança = autoconsistência determinística; tolerância de valor zero | Aceito |
+| [0010](0010-interface.md) | Streamlit como cliente fino da API | Aceito |
+| [0011](0011-contrato-da-api.md) | FastAPI code-first; OpenAPI versionado; RFC 9457; idempotência | Aceito |
