@@ -478,7 +478,8 @@ window.PROJECT_MAP = {
         "how": "SQLite em WAL; SQLAlchemy 2; Alembic; reivindicação do worker com UPDATE … RETURNING isolada num adaptador.",
         "question": "SQLite em vez de Postgres: suficiente para o lote de demonstração, não para volume alto.",
         "adrs": [
-          "0006"
+          "0006",
+          "0015"
         ],
         "issues": [
           8
@@ -904,6 +905,12 @@ window.PROJECT_MAP = {
       "title": "Deploy",
       "decision": "Render free com um container; SQLite recriado no boot; LLM offline.",
       "why": "Única opção gratuita que roda o sistema inteiro com URL pública estável."
+    },
+    "0015": {
+      "file": "0015-extracoes-versionadas.md",
+      "title": "Extrações versionadas",
+      "decision": "Campos extraídos em tabela extractions append-only, uma versão por correção.",
+      "why": "Guarda histórico e origem de cada valor e permite corrigir sem reler o arquivo."
     }
   }
 };
