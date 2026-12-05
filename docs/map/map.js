@@ -1,0 +1,235 @@
+window.PROJECT_MAP = {
+  "project": "Helix",
+  "tagline": "Documentos de fornecedores viram títulos a pagar conferidos; só as exceções chegam ao financeiro",
+  "updated": "2026-12-05",
+  "repo": "",
+  "milestones": [
+    { "id": "M0", "title": "Fundação", "closed": 0, "total": 0 },
+    { "id": "M1", "title": "Fatia vertical", "closed": 0, "total": 0 },
+    { "id": "M2", "title": "Completo", "closed": 0, "total": 0 },
+    { "id": "M3", "title": "Vitrine", "closed": 0, "total": 0 }
+  ],
+  "coverage": {
+    "include": [],
+    "exclude": ["**/__init__.py"]
+  },
+  "phases": [
+    { "id": "preparar", "title": "Gerar os documentos de demonstração", "when": "Uma vez; resultado versionado", "summary": "Dos pedidos Olist até NF-e, boletos e escaneados com gabarito" },
+    { "id": "processar", "title": "Processar a caixa de entrada", "when": "A cada documento que chega", "summary": "Do arquivo recebido até o documento conferido contra o pedido" },
+    { "id": "decidir", "title": "Decidir e agendar o pagamento", "when": "Quando há exceção ou documento aprovado", "summary": "Da exceção tratada até o título na agenda de pagamentos" }
+  ],
+  "layers": [
+    {
+      "id": "geracao", "phase": "preparar", "title": "Criar documentos com erros conhecidos", "tech": "Gerador de documentos",
+      "learn": "Como não usamos notas reais, o próprio projeto gera os documentos a partir dos pedidos Olist e injeta erros de propósito. Cada documento sai com um gabarito (o que é o certo), que é a base para medir a IA e as regras.",
+      "components": [
+        {
+          "id": "gerador", "title": "Gerador de documentos", "tech": "A definir (ADR)", "status": "planned",
+          "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
+          "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
+          "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
+          "how": "A definir nas decisões do passo 4.",
+          "adrs": [], "issues": [], "files": []
+        },
+        {
+          "id": "gabarito", "title": "Gabarito e erros injetados", "tech": "JSON por documento", "status": "planned",
+          "summary": "Guarda a resposta certa de cada documento",
+          "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado e data incoerente, e registra o esperado.",
+          "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
+          "how": "A definir nas decisões do passo 4.",
+          "adrs": [], "issues": [], "files": []
+        }
+      ]
+    },
+    {
+      "id": "entrada", "phase": "processar", "title": "Receber o documento", "tech": "Ingestão",
+      "components": [
+        {
+          "id": "ingestao", "title": "Caixa de entrada", "tech": "Pasta monitorada · upload via API", "status": "planned",
+          "summary": "Recebe arquivos e descarta duplicados",
+          "what": "Aceita XML, PDF e imagem por pasta monitorada ou upload; o mesmo arquivo nunca entra duas vezes.",
+          "why": "Idempotência: reenviar um documento não pode gerar pagamento duplicado.",
+          "how": "Hash do conteúdo do arquivo como chave; detalhes nas decisões.",
+          "adrs": [], "issues": [], "files": []
+        }
+      ]
+    },
+    {
+      "id": "extracao", "phase": "processar", "title": "Ler os dados do documento", "tech": "Extração",
+      "learn": "A NF-e já nasce em XML estruturado, então é lida por código, sem IA. Boleto e documento escaneado só existem como PDF ou imagem: aí uma IA que lê imagem (LLM multimodal) extrai os campos, e um schema confere o formato da resposta.",
+      "components": [
+        {
+          "id": "parser_xml", "title": "Leitor de NF-e (XML)", "tech": "Parser determinístico", "status": "planned",
+          "summary": "Lê a NF-e em XML sem usar IA",
+          "what": "Extrai CNPJ, número, chave de acesso, datas, itens e total do XML da NF-e.",
+          "why": "Onde existe dado estruturado, IA só adicionaria custo e erro.",
+          "how": "A definir nas decisões do passo 4.",
+          "adrs": [], "issues": [], "files": []
+        },
+        {
+          "id": "extrator_ia", "title": "Extrator por IA", "tech": "LLM multimodal · schema", "status": "planned",
+          "summary": "Lê boleto e escaneado e devolve campos conferidos",
+          "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
+          "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
+          "how": "Provedor, prompt versionado e modo offline definidos nas decisões.",
+          "adrs": [], "issues": [], "files": []
+        }
+      ]
+    },
+    {
+      "id": "conferencia", "phase": "processar", "title": "Conferir o documento", "tech": "Regras · conciliação",
+      "components": [
+        {
+          "id": "regras", "title": "Regras de validação", "tech": "Código determinístico", "status": "planned",
+          "summary": "Confere dígitos, somas, datas e campos obrigatórios",
+          "what": "Valida dígito do CNPJ, da chave de acesso e da linha digitável, soma dos itens e coerência das datas.",
+          "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
+          "how": "A definir nas decisões do passo 4.",
+          "adrs": [], "issues": [], "files": []
+        },
+        {
+          "id": "conciliacao", "title": "Conciliação com o pedido", "tech": "Regras de casamento", "status": "planned",
+          "summary": "Casa o documento com o pedido e o fornecedor certos",
+          "what": "Casa NF-e e boleto com o pedido por número, fornecedor, valor (com tolerância) e data.",
+          "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
+          "how": "Tolerância e critérios definidos nas decisões.",
+          "adrs": [], "issues": [], "files": []
+        }
+      ]
+    },
+    {
+      "id": "decisao", "phase": "decidir", "title": "Tratar exceções", "tech": "Fila · papéis",
+      "learn": "Segregação de funções é um controle financeiro clássico: quem corrige um documento não pode ser quem libera o pagamento dele. Aqui o analista trata exceções até um limite de valor, e o gestor aprova acima disso.",
+      "components": [
+        {
+          "id": "fila", "title": "Fila de exceções", "tech": "Interface interna", "status": "planned",
+          "summary": "Mostra só o que precisa de humano, com o motivo",
+          "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
+          "why": "O humano gasta tempo só onde a máquina não pode decidir.",
+          "how": "Interface definida nas decisões.",
+          "adrs": [], "issues": [], "files": []
+        },
+        {
+          "id": "papeis", "title": "Papéis e alçada", "tech": "Login simulado", "status": "planned",
+          "summary": "Analista e gestor, com limite e segregação",
+          "what": "Analista aprova até o limite; gestor aprova acima e nunca o que ele mesmo corrigiu.",
+          "why": "Controle real de contas a pagar, provado por teste.",
+          "how": "A definir nas decisões do passo 4.",
+          "adrs": [], "issues": [], "files": []
+        }
+      ]
+    },
+    {
+      "id": "saida", "phase": "decidir", "title": "Agendar o pagamento", "tech": "Títulos a pagar",
+      "components": [
+        {
+          "id": "titulos", "title": "Agenda de pagamentos", "tech": "Títulos a pagar", "status": "planned",
+          "summary": "Documento aprovado vira título com vencimento",
+          "what": "Cria o título (vencimento, valor, fornecedor, pedido) e o mostra na agenda.",
+          "why": "Fecha o ciclo do documento até o pagamento agendado.",
+          "how": "A definir nas decisões do passo 4.",
+          "adrs": [], "issues": [], "files": []
+        },
+        {
+          "id": "exportacao", "title": "Exportação para o ERP", "tech": "CSV · API simulada", "status": "planned",
+          "summary": "Entrega os títulos ao sistema contábil",
+          "what": "Exporta os títulos em CSV e por uma API de ERP simulada.",
+          "why": "Mostra a integração que uma empresa real precisaria.",
+          "how": "Contrato definido nas decisões.",
+          "adrs": [], "issues": [], "files": []
+        }
+      ]
+    }
+  ],
+  "foundation": {
+    "id": "fundacao", "title": "Base do projeto", "tech": "Fundação",
+    "summary": "Vale para todas as fases: como o trabalho é decidido, verificado e medido.",
+    "components": [
+      {
+        "id": "process", "title": "Processo", "tech": "ADRs · Issues · PRs", "status": "doing",
+        "summary": "Toda decisão registrada; toda mudança revisada",
+        "what": "Visão do produto, decisões registradas (ADRs), regras para os agentes e entregas em marcos.",
+        "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
+        "how": "Um PR por issue, com evidência medida; merge pelo agente com CI verde e revisor independente.",
+        "adrs": [], "issues": [], "files": ["docs/vision.md", "docs/map/"]
+      },
+      {
+        "id": "auditoria", "title": "Trilha de auditoria", "tech": "Log por documento", "status": "planned",
+        "summary": "Registra cada passo do documento e quem agiu",
+        "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
+        "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
+        "how": "A definir nas decisões do passo 4.",
+        "adrs": [], "issues": [], "files": []
+      },
+      {
+        "id": "eval", "title": "Medição de acerto", "tech": "Eval vs. gabarito", "status": "planned",
+        "summary": "Mede extração e detecção de erros com números",
+        "what": "Compara extração e detecções com o gabarito: acurácia por campo, precisão e recall, % automação.",
+        "why": "Qualidade da IA medida, nunca afirmada.",
+        "how": "A definir nas decisões do passo 4.",
+        "adrs": [], "issues": [], "files": []
+      },
+      {
+        "id": "ci", "title": "Portão automático", "tech": "GitHub Actions", "status": "planned",
+        "summary": "Barra código fora do padrão antes de entrar",
+        "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
+        "why": "O mesmo critério para todos, humano ou agente.",
+        "how": ".github/workflows/ci.yml com os gates do ADR de stack e `python docs/map/check_map.py`.",
+        "adrs": [], "issues": [], "files": []
+      }
+    ]
+  },
+  "links": [
+    { "from": "gerador", "to": "ingestao", "label": "documentos de demonstração" },
+    { "from": "gerador", "to": "gabarito" },
+    { "from": "ingestao", "to": "parser_xml", "label": "XML" },
+    { "from": "ingestao", "to": "extrator_ia", "label": "PDF / imagem" },
+    { "from": "parser_xml", "to": "regras", "label": "campos" },
+    { "from": "extrator_ia", "to": "regras", "label": "campos validados por schema" },
+    { "from": "regras", "to": "conciliacao" },
+    { "from": "conciliacao", "to": "titulos", "label": "bateu" },
+    { "from": "conciliacao", "to": "fila", "label": "exceção" },
+    { "from": "fila", "to": "papeis" },
+    { "from": "papeis", "to": "titulos", "label": "aprovado" },
+    { "from": "titulos", "to": "exportacao" },
+    { "from": "gabarito", "to": "eval" }
+  ],
+  "flows": [
+    {
+      "id": "xml_direto", "title": "Uma NF-e que bate com o pedido",
+      "intro": "Um fornecedor envia o XML da NF-e de um pedido, com tudo certo.",
+      "steps": [
+        { "at": "ingestao", "text": "O XML cai na pasta; o hash confirma que é novo." },
+        { "at": "parser_xml", "text": "O leitor extrai CNPJ, chave, itens e total, sem IA." },
+        { "at": "regras", "text": "Dígitos, soma dos itens e datas conferem." },
+        { "at": "conciliacao", "text": "Pedido, fornecedor e valor batem com a base." },
+        { "at": "titulos", "text": "O título entra na agenda com o vencimento do boleto." }
+      ]
+    },
+    {
+      "id": "boleto_excecao", "title": "Um boleto escaneado com valor divergente",
+      "intro": "Chega a foto de um boleto cujo valor não bate com o pedido.",
+      "steps": [
+        { "at": "ingestao", "text": "A imagem entra pela API de upload." },
+        { "at": "extrator_ia", "text": "A IA extrai linha digitável, valor e vencimento; o schema confere o formato." },
+        { "at": "regras", "text": "O dígito da linha digitável confere." },
+        { "at": "conciliacao", "text": "O valor diverge do pedido além da tolerância: vira exceção." },
+        { "at": "fila", "text": "O analista vê o motivo e corrige ou rejeita." },
+        { "at": "papeis", "text": "Acima do limite, só o gestor aprova, e nunca o que ele corrigiu." }
+      ]
+    }
+  ],
+  "docs": [
+    {
+      "id": "visao", "title": "O projeto em 1 minuto", "source": "docs/vision.md",
+      "sections": [
+        { "h": "Problema", "items": ["Financeiro digita e confere à mão cada NF-e e boleto dos fornecedores de dropshipping.", "Erros chegam ao pagamento: valor divergente, duplicidade, fornecedor errado."] },
+        { "h": "Para quem", "items": ["Analista financeiro: só trata exceções.", "Gestor financeiro: aprova acima do limite."] },
+        { "h": "O que entrega", "items": ["Caixa mista: XML lido por código, PDF e imagem por IA.", "Regras e conciliação com o pedido; exceções com segregação de funções.", "Título a pagar na agenda, exportado para o ERP, com trilha de auditoria."] },
+        { "h": "Como saber se deu certo", "items": ["Acurácia de extração por campo vs. gabarito.", "Precisão e recall nos erros injetados.", "% automação vs. % exceção."] },
+        { "h": "Fora do escopo", "items": ["CNAB e pagamento real; login real; NFS-e; SEFAZ; e-mail; multiempresa."] }
+      ]
+    }
+  ],
+  "adrs": {}
+};

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa do projeto</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --card: #1c2230; --line: #30363d; --text: #e6edf3;
+    --muted: #8b949e; --soft: #c9d1d9; --accent: #58a6ff;
+    --done: #3fb950; --doing: #d29922; --todo: #8b949e; --error: #f85149; --planned: #a371f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
+  header h1 { margin: 0; font-size: 20px; }
+  header .tag { color: var(--soft); font-size: 13px; max-width: 520px; }
+  .progress { display: flex; gap: 10px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .ms { font-size: 12px; color: var(--muted); }
+  .ms b { color: var(--text); font-weight: 600; }
+  .ms .bar { width: 70px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+  .ms .bar i { display: block; height: 100%; background: var(--done); }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 2px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+  button.chip { cursor: pointer; font: inherit; font-size: 12px; }
+  .chip.off { opacity: .35; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  main { display: grid; grid-template-columns: 1fr 400px; height: calc(100vh - 66px); }
+  #mapWrap { position: relative; overflow: auto; padding: 18px 24px 48px; }
+  #links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
+  .phase { margin-bottom: 22px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 4px; background: rgba(22,27,34,.5); }
+  .phase > .ph { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .phase > .ph .n { font-size: 12px; color: var(--accent); font-weight: 700; }
+  .phase > .ph h2 { margin: 0; font-size: 16px; }
+  .phase > .ph .when { font-size: 12px; color: var(--muted); }
+  .phase > .ph p { margin: 0; width: 100%; font-size: 12px; color: var(--soft); }
+  .phase.foundation { border-style: dashed; }
+  .layer { display: grid; grid-template-columns: 160px 1fr; gap: 14px; padding: 8px 0; border-top: 1px solid rgba(48,54,61,.6); }
+  .lhead { cursor: pointer; padding: 4px 8px; border-radius: 6px; align-self: start; }
+  .lhead:hover, .lhead.sel { background: var(--panel); }
+  .lhead h3 { margin: 0; font-size: 13px; }
+  .lhead .tech { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+  .lhead .tech span { font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(88,166,255,.12); border: 1px solid rgba(88,166,255,.45); border-radius: 999px; padding: 1px 8px; }
+  .lhead .learnflag { font-size: 11px; color: var(--planned); }
+  .cards { display: flex; flex-wrap: wrap; gap: 10px; }
+  .card { position: relative; width: 196px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--st); border-radius: 7px; padding: 7px 10px; cursor: pointer; transition: opacity .15s, border-color .15s; z-index: 1; }
+  .card:hover { border-color: var(--accent); border-left-color: var(--st); }
+  .card.sel { box-shadow: 0 0 0 2px var(--accent); }
+  .card.dim { opacity: .22; } .card.hidden { display: none; }
+  .card h4 { margin: 0; font-size: 13px; }
+  .card p { margin: 2px 0 0; font-size: 12px; color: var(--soft); line-height: 1.35; }
+  .card .flag { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--st); font-weight: 600; }
+  .badges { position: absolute; top: -9px; right: -6px; display: flex; gap: 3px; }
+  .badges span { background: var(--bg); color: var(--accent); border: 1.5px solid var(--accent); border-radius: 999px; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; }
+  .badges span.cur { background: var(--accent); color: var(--bg); }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 20px 22px; }
+  aside h2 { margin: 2px 0 6px; font-size: 18px; }
+  aside .crumb { color: var(--muted); font-size: 12px; }
+  aside .lead { font-size: 15px; color: var(--text); margin: 10px 0 4px; }
+  aside h5 { margin: 16px 0 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  aside p { margin: 0; color: var(--soft); }
+  .box { border-radius: 6px; padding: 10px 12px; margin-top: 14px; }
+  .box h5 { margin-top: 0; }
+  .learn { background: rgba(163,113,247,.1); border: 1px solid rgba(163,113,247,.4); } .learn h5 { color: var(--planned); }
+  .question { background: rgba(210,153,34,.1); border: 1px solid rgba(210,153,34,.4); } .question h5 { color: var(--doing); }
+  details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details > summary { cursor: pointer; color: var(--accent); font-size: 13px; list-style: none; }
+  details > summary::before { content: "▸ "; } details[open] > summary::before { content: "▾ "; }
+  details.learn, details.question { border-top: 1px solid rgba(163,113,247,.4); padding: 10px 12px; }
+  details.learn > summary { color: var(--planned); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pills a { font-size: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; color: var(--accent); text-decoration: none; }
+  .pills a.mono { font-family: ui-monospace, Consolas, monospace; color: var(--soft); }
+  a.go { color: var(--accent); cursor: pointer; text-decoration: none; }
+  a.go:hover { text-decoration: underline; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--card); padding: 0 4px; border-radius: 3px; }
+  .flows { display: grid; gap: 8px; margin-top: 8px; }
+  .flowbtn { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit; }
+  .flowbtn:hover { border-color: var(--accent); }
+  .flowbtn b { display: block; } .flowbtn small { color: var(--muted); }
+  ol.steps { padding-left: 0; list-style: none; margin: 12px 0; }
+  ol.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 7px 6px; border-radius: 6px; cursor: pointer; color: var(--soft); }
+  ol.steps li .num { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  ol.steps li.cur { background: var(--card); color: var(--text); }
+  ol.steps li.cur .num { background: var(--accent); color: var(--bg); }
+  ol.steps li small { display: block; color: var(--accent); font-size: 11px; }
+  .nav { display: flex; gap: 8px; }
+  .nav button { flex: 1; background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px; cursor: pointer; font: inherit; }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .back { font-size: 12px; }
+  .docnav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .docnav span { font-size: 12px; color: var(--muted); }
+  .docnav button.sel { border-color: var(--accent); color: var(--accent); }
+  .doc ul { margin: 4px 0 0; padding-left: 18px; color: var(--soft); }
+  .doc li { margin: 3px 0; }
+  .adr { border-top: 1px solid var(--line); padding: 10px 0; }
+  .adr b { color: var(--text); } .adr p { font-size: 13px; margin-top: 3px; }
+  .adr .where { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .src { display: inline-block; margin-top: 18px; font-size: 12px; color: var(--accent); text-decoration: none; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; height: auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title"></h1><div class="tag" id="tagline"></div></div>
+  <nav class="docnav" id="docnav"></nav>
+  <div class="progress" id="progress"></div>
+</header>
+<main>
+  <div id="mapWrap"><svg id="links"></svg><div id="map"></div></div>
+  <aside id="detail"></aside>
+</main>
+<script src="map.js"></script>
+<script>
+(() => {
+  const M = window.PROJECT_MAP;
+  const STATUS = { done: "Feito", doing: "Em andamento", todo: "Pendente", error: "Com erro", planned: "Planejado" };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const foundation = { ...M.foundation, phase: "fundacao" };
+  const layers = [...M.layers, foundation];
+  const comps = new Map();
+  layers.forEach((l) => l.components.forEach((c) => comps.set(c.id, { ...c, layer: l })));
+  const hidden = new Set();
+  let state = { mode: "home" };
+
+  // Header: title, milestones, status filter (only statuses in use).
+  document.title = `${M.project} — Mapa do projeto`;
+  $("title").textContent = `${M.project} — Mapa do projeto`;
+  $("tagline").textContent = M.tagline;
+  const counts = {};
+  comps.forEach((c) => { counts[c.status] = (counts[c.status] || 0) + 1; });
+  $("progress").innerHTML = `<span class="progress" id="milestones"></span>` +
+    Object.keys(STATUS).filter((k) => counts[k]).map((k) =>
+      `<button class="chip" data-st="${k}" title="Mostrar/ocultar"><span class="dot" style="background:var(--${k})"></span>${STATUS[k]} · ${counts[k]}</button>`).join("") +
+    `<span class="ms">atualizado em ${esc(M.updated)}</span>`;
+
+  // Milestones: live from GitHub when the API answers (public repo), else the values in map.js.
+  function renderMilestones(list, live) {
+    $("milestones").innerHTML = list.map((m) => `<div class="ms" title="${esc(m.title)}"><b>${esc(m.id)}</b> ${esc(m.title)} · ${m.closed}/${m.total}
+      <div class="bar"><i style="width:${m.total ? 100 * m.closed / m.total : 0}%"></i></div></div>`).join("") +
+      `<span class="ms" title="${live ? "Lido agora da API do GitHub" : "Valores salvos em map.js (sem acesso à API)"}">${live ? "marcos ao vivo" : "marcos de " + esc(M.updated)}</span>`;
+  }
+  renderMilestones(M.milestones, false);
+  const repoPath = (M.repo.match(/github\.com\/([^/]+\/[^/#?]+)/) || [])[1];
+  if (repoPath) {
+    fetch(`https://api.github.com/repos/${repoPath}/milestones?state=all&per_page=100`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((gh) => {
+        const live = M.milestones.map((m) => {
+          const g = gh.find((x) => x.title === `${m.id} ${m.title}` || x.title.startsWith(`${m.id} `));
+          return g ? { ...m, closed: Number(g.closed_issues), total: Number(g.closed_issues) + Number(g.open_issues) } : m;
+        });
+        renderMilestones(live, true);
+      })
+      .catch(() => {});
+  }
+
+  $("docnav").innerHTML = `<span>Entender o projeto:</span>` +
+    M.docs.map((d) => `<button class="chip" data-doc="${d.id}">${esc(d.title)}</button>`).join("");
+
+  // Map: phases → layers → cards.
+  const phases = [...M.phases, { id: "fundacao", title: foundation.title, when: "Sempre", summary: foundation.summary }];
+  let layerNo = 0;
+  $("map").innerHTML = phases.map((ph, i) => {
+    const ls = layers.filter((l) => l.phase === ph.id);
+    return `<section class="phase${ph.id === "fundacao" ? " foundation" : ""}">
+      <div class="ph"><span class="n">${ph.id === "fundacao" ? "BASE" : "FASE " + (i + 1)}</span><h2>${esc(ph.title)}</h2>
+        <span class="when">· ${esc(ph.when)}</span><p>${esc(ph.summary)}</p></div>
+      ${ls.map((l) => `<div class="layer">
+        <div class="lhead" data-layer="${l.id}">
+          <h3>${ph.id === "fundacao" ? "" : ++layerNo + ". "}${esc(l.title)}</h3>
+          <div class="tech">${(l.tech || "").split("·").map((t) => t.trim()).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div>
+          ${l.learn ? `<div class="learnflag">◆ conceito explicado</div>` : ""}
+        </div>
+        <div class="cards">${l.components.map((c) => `
+          <div class="card" data-id="${c.id}" style="--st:var(--${c.status})">
+            <div class="badges"></div>
+            <h4>${esc(c.title)}</h4><p>${esc(c.summary)}</p>
+            ${c.status !== "done" ? `<span class="flag">● ${STATUS[c.status]}</span>` : ""}
+          </div>`).join("")}</div>
+      </div>`).join("")}
+    </section>`;
+  }).join("");
+
+  $("progress").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-st]"); if (!chip) return;
+    const st = chip.dataset.st;
+    hidden.has(st) ? hidden.delete(st) : hidden.add(st);
+    chip.classList.toggle("off", hidden.has(st));
+    document.querySelectorAll(".card").forEach((el) => el.classList.toggle("hidden", hidden.has(comps.get(el.dataset.id).status)));
+    drawLinks();
+  });
+
+  // Lines: drawn only for the selected component or the active flow.
+  function box(id) {
+    const el = document.querySelector(`.card[data-id="${id}"]`);
+    if (!el || el.classList.contains("hidden")) return null;
+    const wrap = $("mapWrap"), base = wrap.getBoundingClientRect(), r = el.getBoundingClientRect();
+    return { x: r.left - base.left + wrap.scrollLeft, y: r.top - base.top + wrap.scrollTop, w: r.width, h: r.height };
+  }
+  function path(a, b) {
+    if (Math.abs((a.y + a.h / 2) - (b.y + b.h / 2)) < 20) {
+      const right = b.x > a.x;
+      const x1 = right ? a.x + a.w : a.x, x2 = right ? b.x : b.x + b.w, y = a.y + a.h / 2;
+      return { d: `M${x1},${y} L${x2},${y}`, mx: (x1 + x2) / 2, my: y - 6 };
+    }
+    const down = b.y > a.y;
+    const x1 = a.x + a.w / 2, y1 = down ? a.y + a.h : a.y, x2 = b.x + b.w / 2, y2 = down ? b.y : b.y + b.h;
+    const dy = Math.max(30, Math.abs(y2 - y1) / 2) * (down ? 1 : -1);
+    return { d: `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`, mx: (x1 + x2) / 2 + 6, my: (y1 + y2) / 2 };
+  }
+  function drawLinks() {
+    const wrap = $("mapWrap"), svg = $("links");
+    svg.setAttribute("width", wrap.scrollWidth); svg.setAttribute("height", wrap.scrollHeight);
+    let edges = [];
+    if (state.mode === "comp") edges = M.links.filter((k) => k.from === state.id || k.to === state.id).map((k) => ({ ...k, strong: true }));
+    if (state.mode === "flow") {
+      const steps = M.flows.find((f) => f.id === state.id).steps;
+      for (let i = 1; i < steps.length; i++) {
+        if (steps[i - 1].at !== steps[i].at) edges.push({ from: steps[i - 1].at, to: steps[i].at, strong: i === state.step || i - 1 === state.step });
+      }
+    }
+    svg.innerHTML = `<defs>${["#58a6ff", "#3d5a80"].map((c, i) => `<marker id="ah${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join("")}</defs>` +
+      edges.map((k) => {
+        const a = box(k.from), b = box(k.to); if (!a || !b) return "";
+        const p = path(a, b), c = k.strong ? "#58a6ff" : "#3d5a80";
+        return `<path d="${p.d}" fill="none" stroke="${c}" stroke-width="${k.strong ? 2 : 1.5}" marker-end="url(#ah${k.strong ? 0 : 1})"/>` +
+          (k.label ? `<text x="${p.mx}" y="${p.my}" fill="#58a6ff" font-size="11" paint-order="stroke" stroke="#0d1117" stroke-width="3">${esc(k.label)}</text>` : "");
+      }).join("");
+  }
+
+  const issueLink = (n) => `<a href="${M.repo}/issues/${n}" target="_blank">#${n}</a>`;
+  const adrLink = (a) => `<a href="${M.repo}/blob/main/docs/adr/${M.adrs[a].file}" target="_blank">ADR-${esc(a)} · ${esc(M.adrs[a].title)}</a>`;
+  const fileLink = (f) => `<a class="mono" href="${M.repo}/${f.endsWith("/") ? "tree" : "blob"}/main/${f}" target="_blank">${esc(f)}</a>`;
+  const goLink = (id) => `<a class="go" data-go="${id}">${esc(comps.get(id).title)}</a>`;
+  const backLink = `<a class="go back" data-home>← visão geral</a>`;
+
+  function mark(fn) {
+    document.querySelectorAll(".card").forEach((el) => {
+      const r = fn(el.dataset.id) || {};
+      el.classList.toggle("sel", !!r.sel); el.classList.toggle("dim", !!r.dim);
+      el.querySelector(".badges").innerHTML = (r.badges || []).map((b) => `<span class="${b.cur ? "cur" : ""}">${b.n}</span>`).join("");
+    });
+    document.querySelectorAll(".lhead").forEach((el) => el.classList.toggle("sel", state.mode === "layer" && el.dataset.layer === state.id));
+    document.querySelectorAll("[data-doc]").forEach((el) => el.classList.toggle("sel", state.mode === "doc" && el.dataset.doc === state.id));
+  }
+
+  function showComponent(id) {
+    state = { mode: "comp", id };
+    const c = comps.get(id);
+    const nb = M.links.filter((k) => k.from === id || k.to === id);
+    const near = new Set(nb.flatMap((k) => [k.from, k.to]));
+    mark((x) => ({ sel: x === id, dim: !near.has(x) && x !== id }));
+    const inc = nb.filter((k) => k.to === id).map((k) => goLink(k.from)).join(", ");
+    const out = nb.filter((k) => k.from === id).map((k) => goLink(k.to)).join(", ");
+    const tech = [
+      `<h5>Como foi feito</h5><p>${md(c.how)}</p>`,
+      `<h5>Tecnologia</h5><p>${esc(c.tech)}</p>`,
+      c.adrs.length ? `<h5>Decisões registradas</h5><div class="pills">${c.adrs.map(adrLink).join("")}</div>` : "",
+      c.issues.length ? `<h5>Issues e PRs</h5><div class="pills">${c.issues.map(issueLink).join("")}</div>` : "",
+      c.files.length ? `<h5>Arquivos</h5><div class="pills">${c.files.map(fileLink).join("")}</div>` : "",
+    ].join("");
+    $("detail").innerHTML = `${backLink}
+      <div class="crumb" style="margin-top:10px">${esc(c.layer.title)}</div>
+      <h2>${esc(c.title)}</h2>
+      <span class="chip"><span class="dot" style="background:var(--${c.status})"></span>${STATUS[c.status]}</span>
+      <p class="lead">${esc(c.summary)}</p>
+      <h5>O que faz</h5><p>${md(c.what)}</p>
+      <h5>Por que assim</h5><p>${md(c.why)}</p>
+      ${inc || out ? `<h5>Liga com</h5><p>${inc ? `Recebe de ${inc}.` : ""} ${out ? `Entrega para ${out}.` : ""}</p>` : ""}
+      ${c.learn ? `<div class="box learn"><h5>Para aprender</h5><p>${md(c.learn)}</p></div>` : ""}
+      ${c.question ? `<div class="box question"><h5>Para questionar</h5><p>${md(c.question)}</p></div>` : ""}
+      ${c.layer.learn ? `<details class="box learn"><summary>Entender a etapa "${esc(c.layer.title)}"</summary><p style="margin-top:8px">${md(c.layer.learn)}</p></details>` : ""}
+      <details><summary>Detalhes técnicos</summary>${tech}</details>`;
+    drawLinks();
+  }
+
+  function showLayer(id) {
+    state = { mode: "layer", id };
+    const l = layers.find((x) => x.id === id);
+    mark((x) => ({ dim: comps.get(x).layer.id !== id }));
+    $("detail").innerHTML = `${backLink}
+      <div class="crumb" style="margin-top:10px">${esc(l.tech || "")}</div><h2>${esc(l.title)}</h2>
+      ${l.learn ? `<div class="box learn"><h5>Para aprender</h5><p>${md(l.learn)}</p></div>` : ""}
+      <h5>O que tem aqui</h5>
+      ${l.components.map((c) => `<p style="margin:6px 0"><span class="dot" style="background:var(--${c.status})"></span> ${goLink(c.id)} — ${esc(c.summary)}</p>`).join("")}`;
+    drawLinks();
+  }
+
+  function showFlow(id, step = 0) {
+    state = { mode: "flow", id, step };
+    const f = M.flows.find((x) => x.id === id);
+    const at = new Map();
+    f.steps.forEach((s, i) => { if (!at.has(s.at)) at.set(s.at, []); at.get(s.at).push(i); });
+    mark((x) => at.has(x)
+      ? { sel: f.steps[step].at === x, badges: at.get(x).map((i) => ({ n: i + 1, cur: i === step })) }
+      : { dim: true });
+    $("detail").innerHTML = `${backLink}
+      <div class="crumb" style="margin-top:10px">Fluxo</div><h2>${esc(f.title)}</h2>
+      <p class="lead">${esc(f.intro)}</p>
+      <ol class="steps">${f.steps.map((s, i) => `<li data-step="${i}" class="${i === step ? "cur" : ""}">
+        <span class="num">${i + 1}</span><span><small>${esc(comps.get(s.at).title)}</small>${esc(s.text)}</span></li>`).join("")}</ol>
+      <div class="nav"><button data-step="${step - 1}" ${step === 0 ? "disabled" : ""}>← anterior</button>
+        <button data-step="${step + 1}" ${step === f.steps.length - 1 ? "disabled" : ""}>próximo →</button></div>
+      <p style="margin-top:12px;font-size:12px;color:var(--muted)">Use ← → no teclado. Detalhes deste passo: ${goLink(f.steps[step].at)}.</p>`;
+    const b = box(f.steps[step].at), wrap = $("mapWrap");
+    if (b && (b.y < wrap.scrollTop || b.y + b.h > wrap.scrollTop + wrap.clientHeight)) wrap.scrollTo({ top: b.y - wrap.clientHeight / 3, behavior: "smooth" });
+    drawLinks();
+  }
+
+  function showDoc(id) {
+    state = { mode: "doc", id };
+    mark(() => ({}));
+    const d = M.docs.find((x) => x.id === id);
+    let body;
+    if (d.kind === "adrs") {
+      body = Object.entries(M.adrs).map(([n, a]) => {
+        const where = [...comps.values()].filter((c) => c.adrs.includes(n)).map((c) => goLink(c.id)).join(", ");
+        return `<div class="adr"><b>${esc(a.title)}</b> <a class="go" href="${M.repo}/blob/main/docs/adr/${a.file}" target="_blank" style="font-size:12px">ADR-${n}</a>
+          <p>${md(a.decision)}</p><p><span style="color:var(--muted)">Por quê:</span> ${md(a.why)}</p>
+          ${where ? `<div class="where">No mapa: ${where}</div>` : ""}</div>`;
+      }).join("");
+    } else {
+      body = d.sections.map((sec) => `<h5>${esc(sec.h)}</h5><ul>${sec.items.map((i) => `<li>${md(i)}</li>`).join("")}</ul>`).join("");
+    }
+    $("detail").innerHTML = `${backLink}<div class="crumb" style="margin-top:10px">Documento</div><h2>${esc(d.title)}</h2>
+      ${d.intro ? `<p class="lead">${esc(d.intro)}</p>` : ""}<div class="doc">${body}</div>
+      <a class="src" href="${M.repo}/blob/main/${d.source}" target="_blank">Ver o documento completo: ${esc(d.source)} ↗</a>`;
+    $("detail").scrollTop = 0;
+    drawLinks();
+  }
+
+  function showHome() {
+    state = { mode: "home" };
+    mark(() => ({}));
+    $("detail").innerHTML = `<h2>Como ler este mapa</h2>
+      <p>O projeto tem <b>${M.phases.length} fases</b>, de cima para baixo: ${M.phases.map((p) => esc(p.title.toLowerCase())).join(", ")}. A ${esc(M.foundation.title.toLowerCase())}, no fim, vale para todas.</p>
+      <p style="margin-top:8px">Clique numa <b>etapa</b> (coluna da esquerda) para entender o papel dela, ou num <b>cartão</b> para ver o que faz, por que e com o que se liga.</p>
+      <h5>Entender o projeto</h5>
+      <div class="flows">${M.docs.map((d) => `<button class="flowbtn" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join("")}</div>
+      <h5>Siga um fluxo, passo a passo</h5>
+      <div class="flows">${M.flows.map((f) => `<button class="flowbtn" data-flow="${f.id}"><b>${esc(f.title)}</b><small>${f.steps.length} passos · ${esc(f.intro)}</small></button>`).join("")}</div>
+      <h5>Cores</h5>
+      <p>${Object.keys(STATUS).map((k) => `<span style="margin-right:10px;white-space:nowrap"><span class="dot" style="background:var(--${k})"></span> ${STATUS[k]}</span>`).join("")}</p>`;
+    drawLinks();
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("[data-home]")) return showHome();
+    const dc = t.closest("[data-doc]"); if (dc) return showDoc(dc.dataset.doc);
+    const fl = t.closest("[data-flow]"); if (fl) return showFlow(fl.dataset.flow);
+    const st = t.closest("[data-step]"); if (st && state.mode === "flow") return showFlow(state.id, +st.dataset.step);
+    const go = t.closest("[data-go]"); if (go) return showComponent(go.dataset.go);
+    const card = t.closest(".card");
+    if (card) return state.mode === "flow" && card.querySelector(".badges span")
+      ? showFlow(state.id, +card.querySelector(".badges span").textContent - 1) : showComponent(card.dataset.id);
+    const lh = t.closest(".lhead"); if (lh) return showLayer(lh.dataset.layer);
+    if (t.closest("#mapWrap")) showHome();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") return showHome();
+    if (state.mode !== "flow") return;
+    const n = M.flows.find((f) => f.id === state.id).steps.length;
+    if (e.key === "ArrowRight" && state.step < n - 1) showFlow(state.id, state.step + 1);
+    if (e.key === "ArrowLeft" && state.step > 0) showFlow(state.id, state.step - 1);
+  });
+  window.addEventListener("resize", drawLinks);
+
+  const [kind, id] = location.hash.slice(1).split(":");
+  if (kind === "flow" && M.flows.some((f) => f.id === id)) showFlow(id);
+  else if (kind === "doc" && M.docs.some((d) => d.id === id)) showDoc(id);
+  else if (comps.has(kind)) showComponent(kind);
+  else if (layers.some((l) => l.id === kind)) showLayer(kind);
+  else showHome();
+})();
+</script>
+</body>
+</html>
