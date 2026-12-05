@@ -94,16 +94,16 @@ window.PROJECT_MAP = {
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Valida dígito do CNPJ, da chave de acesso e da linha digitável, soma dos itens e coerência das datas.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "A definir nas decisões do passo 4.",
-          "adrs": [], "issues": [], "files": []
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas.",
+          "adrs": ["0009"], "issues": [], "files": []
         },
         {
           "id": "conciliacao", "title": "Conciliação com o pedido", "tech": "Regras de casamento", "status": "planned",
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; tolerâncias na decisão #7.",
-          "adrs": ["0005"], "issues": [], "files": []
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero.",
+          "adrs": ["0005", "0009"], "issues": [], "files": []
         }
       ]
     },
@@ -260,6 +260,7 @@ window.PROJECT_MAP = {
     "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." },
     "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." },
     "0007": { "file": "0007-geracao-de-documentos.md", "title": "Geração de documentos", "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.", "why": "Fidelidade ao padrão real dá credibilidade às métricas." },
-    "0008": { "file": "0008-extracao.md", "title": "Extração", "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.", "why": "Menos peças no prazo; IA só onde não há dado estruturado." }
+    "0008": { "file": "0008-extracao.md", "title": "Extração", "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.", "why": "Menos peças no prazo; IA só onde não há dado estruturado." },
+    "0009": { "file": "0009-regras-e-confianca.md", "title": "Regras e confiança", "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.", "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada." }
   }
 };

@@ -45,7 +45,7 @@ Dinheiro sempre em `Decimal` (ou centavos inteiros); nunca `float`.
 | I11 | Toda transição de estado gera uma Ação (sistema ou usuário) na trilha; a trilha nunca é alterada |
 | I12 | Falha de extração esgotadas as tentativas → exceção; nada vira aprovado por falha ou timeout |
 
-Tolerâncias e critérios exatos de casamento: decisão #7 (ADR próprio).
+Regras (R01–R08, C01–C03), tolerância de valor zero e confiança por autoconsistência: [ADR-0009](adr/0009-regras-e-confianca.md).
 
 ## Máquina de estados — Documento
 ```mermaid

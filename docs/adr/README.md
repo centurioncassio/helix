@@ -12,3 +12,4 @@ Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o 
 | [0006](0006-banco-e-migracoes.md) | SQLite (WAL) + SQLAlchemy 2 + Alembic | Aceito |
 | [0007](0007-geracao-de-documentos.md) | Documentos no padrão oficial: nfelib + DANFE + boleto FEBRABAN próprio | Aceito |
 | [0008](0008-extracao.md) | XML via nfelib; PDF/imagem via Gemini multimodal com padrão LLMProvider | Aceito |
+| [0009](0009-regras-e-confianca.md) | Confiança = autoconsistência determinística; tolerância de valor zero | Aceito |
