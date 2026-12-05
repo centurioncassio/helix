@@ -125,17 +125,18 @@ window.PROJECT_MAP = {
           "id": "ingestao",
           "title": "Caixa de entrada",
           "tech": "Pasta monitorada · upload via API",
-          "status": "planned",
+          "status": "doing",
           "summary": "Recebe arquivos e descarta duplicados",
-          "what": "Aceita XML, PDF e imagem por pasta monitorada ou upload; o mesmo arquivo nunca entra duas vezes.",
+          "what": "Aceita XML, PDF e imagem por upload (pasta monitorada cortada, R4); o mesmo arquivo nunca entra duas vezes.",
           "why": "Idempotência: reenviar um documento não pode gerar pagamento duplicado.",
-          "how": "Hash do conteúdo do arquivo como chave; detalhes nas decisões.",
+          "how": "SHA-256 único no banco e arquivo guardado pelo hash; tipo por magic bytes; limite 10 MB e 20 páginas; recusa 413/415 em RFC 9457. Falta o endpoint (#14).",
           "adrs": [],
           "issues": [
             9
           ],
           "files": [
-            "src/helix/adapters/ingestion/"
+            "src/helix/adapters/ingestion/upload.py",
+            "migrations/versions/0002_documentos_recebidos_ingestao.py"
           ]
         },
         {
