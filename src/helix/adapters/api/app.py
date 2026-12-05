@@ -29,7 +29,12 @@ from helix.adapters.db.models import DocumentRow
 from helix.adapters.db.payables import StalePayableError, list_payables, load_payable
 from helix.adapters.ingestion.upload import MAX_BYTES, IngestionRejectedError, ingest_upload
 from helix.application.approval import approval_limit
-from helix.application.human_actions import approve_payable, refuse_payable, reject_document
+from helix.application.human_actions import (
+    approve_payable,
+    correct_document,
+    refuse_payable,
+    reject_document,
+)
 from helix.domain.audit import User
 from helix.domain.document import DocumentKind, DocumentState
 from helix.domain.errors import IllegalTransitionError, InvariantViolationError
@@ -102,6 +107,12 @@ class PayableOut(BaseModel):
 
 class ReasonIn(BaseModel):
     reason: str = Field(min_length=1)
+
+
+class CorrectionIn(BaseModel):
+    """Fields that override the latest extraction (ADR-0015); the result must still parse."""
+
+    fields: dict[str, Any] = Field(min_length=1)
 
 
 _PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
@@ -462,6 +473,27 @@ def create_app(
             return _document_out(row)
 
         return _idempotent(engine, user, idempotency_key, f"reject:{document_id}", run)
+
+    @app.post(f"{PREFIX}/documents/{{document_id}}/correct", response_model=DocumentOut)
+    def correct(
+        document_id: str,
+        body: CorrectionIn,
+        user: CurrentUser,
+        idempotency_key: IdempotencyKey = None,
+    ) -> JSONResponse:
+        """Correct a document in exception; it goes back to the rules (EXTRACTED)."""
+
+        def run() -> DocumentOut:
+            try:
+                correct_document(engine, document_id, user, body.fields, _now())
+            except LookupError as exc:
+                raise _NotFoundError(f"document {document_id}") from exc
+            row = load_document_row(engine, document_id)
+            if row is None:
+                raise _NotFoundError(f"document {document_id}")
+            return _document_out(row)
+
+        return _idempotent(engine, user, idempotency_key, f"correct:{document_id}", run)
 
     @app.get(f"{PREFIX}/payables")
     def schedule(state: PayableState | None = None) -> list[PayableOut]:

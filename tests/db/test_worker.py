@@ -167,10 +167,29 @@ def test_unexpected_exception_counts_attempts_and_ends_in_exception(engine: Engi
     assert run_once(engine, "w1", _crashes, now, POLICY) is None
 
 
-@pytest.mark.parametrize("state", ["extracted", "validated", "exception", "reconciled"])
-def test_only_received_documents_are_claimed(engine: Engine, state: str) -> None:
+@pytest.mark.parametrize("state", ["validated", "exception", "reconciled", "rejected"])
+def test_only_pending_documents_are_claimed(engine: Engine, state: str) -> None:
     _seed(engine, 1)
     with Session(engine) as s:
         s.execute(update(DocumentRow).values(state=state))
         s.commit()
     assert claim(engine, "w1", T0, POLICY.lease) is None
+
+
+def test_corrected_document_is_claimed_and_its_crash_retries_then_exception_i12(
+    engine: Engine,
+) -> None:
+    """EXTRACTED (after a correction, ADR-0015) is pending; a failing step follows I12."""
+    _seed(engine, 1)
+    with Session(engine) as s:
+        s.execute(update(DocumentRow).values(state="extracted"))
+        s.commit()
+    now = T0
+    states = []
+    for _ in range(3):
+        doc = run_once(engine, "w1", _crashes, now, POLICY)
+        assert doc is not None
+        states.append((doc.state.value, doc.attempts))
+        now += timedelta(minutes=10)
+    assert states == [("extracted", 1), ("extracted", 2), ("exception", 3)]
+    assert _row(engine, "doc-0000").findings[0]["code"] == "PROCESSING_FAILED"

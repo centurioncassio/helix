@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from helix.adapters.db.audit import record_action
 from helix.adapters.db.documents import apply_document_transition
+from helix.adapters.db.extractions import insert_extraction
 from helix.adapters.db.models import DocumentRow
 from helix.adapters.db.payables import apply_payable_transition, insert_payable
 from helix.domain.audit import Action
@@ -18,11 +19,13 @@ from helix.domain.document import (
     DocumentState,
     Finding,
 )
+from helix.domain.extraction import Extraction
 from helix.domain.payable import Payable
 from helix.domain.transition import Transition
 
-# Only RECEIVED has a retry/exhaustion path in the domain (extraction_failed, I12).
-PENDING_STATES = (DocumentState.RECEIVED,)
+# States the worker advances, each with a retry/exhaustion path in the domain (I12):
+# RECEIVED (extraction_failed) and EXTRACTED after a correction (processing_failed, ADR-0015).
+PENDING_STATES = (DocumentState.RECEIVED, DocumentState.EXTRACTED)
 
 
 class LeaseLostError(Exception):
@@ -44,6 +47,7 @@ class StepResult:
 
     `actions` are the claimed document's transitions in order, ending in `document`.
     `payable_moves` hold (source, transition) pairs applied in order after the births.
+    `extraction` is the new extraction version of the claimed document, if this step read one.
     """
 
     document: Document
@@ -52,6 +56,7 @@ class StepResult:
     births: tuple[Transition[Payable], ...] = ()
     payable_moves: tuple[tuple[Payable, Transition[Payable]], ...] = ()
     document_moves: tuple[DocumentMove, ...] = ()
+    extraction: Extraction | None = None
 
 
 def _utc(at: datetime) -> datetime:
@@ -156,6 +161,8 @@ def commit_step(
             conn.rollback()
             raise LeaseLostError(f"document {doc.id}: lease lost by {worker_id}")
         with Session(bind=conn) as session:
+            if result.extraction is not None:
+                insert_extraction(session, result.extraction)
             for action in result.actions:
                 record_action(session, action, correlation_id=doc.id)
             for birth in result.births:

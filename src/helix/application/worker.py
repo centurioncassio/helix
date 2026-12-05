@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import Engine
 
 from helix.adapters.db.queue import StepResult, claim, commit_step
-from helix.domain.document import Document
+from helix.domain.document import Document, DocumentState
 from helix.logging import log_event
 
 logger = logging.getLogger("helix.worker")
@@ -43,7 +43,11 @@ def run_once(
     try:
         result = step(doc, now)
     except Exception as exc:  # any step failure counts as an attempt (I12), never a silent loop
-        failed = doc.extraction_failed(policy.max_attempts, f"{type(exc).__name__}: {exc}", now)
+        reason = f"{type(exc).__name__}: {exc}"
+        fail = (
+            doc.processing_failed if doc.state is DocumentState.EXTRACTED else doc.extraction_failed
+        )
+        failed = fail(policy.max_attempts, reason, now)
         result = StepResult(failed.entity, (failed.action,))
         if failed.entity.state is doc.state:
             retry_at = now + policy.delay(failed.entity.attempts)

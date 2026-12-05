@@ -2,13 +2,20 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import Engine
 
-from helix.adapters.db.documents import commit_document_transition, load_document
+from helix.adapters.db.documents import (
+    commit_correction,
+    commit_document_transition,
+    load_document,
+)
+from helix.adapters.db.extractions import latest_extraction
 from helix.adapters.db.payables import commit_payable_transition, load_payable
 from helix.domain.audit import User
 from helix.domain.document import Document
+from helix.domain.extraction import human_extraction
 from helix.domain.payable import Payable
 
 
@@ -42,4 +49,24 @@ def reject_document(
         raise LookupError(f"document {document_id} not found")
     transition = source.reject(user, reason, at)
     commit_document_transition(engine, source, transition)
+    return transition.entity
+
+
+def correct_document(
+    engine: Engine, document_id: str, user: User, patch: dict[str, Any], at: datetime
+) -> Document:
+    """EXCEPTION -> EXTRACTED with a new human extraction; the worker reruns the rules (ADR-0015).
+
+    The patch overrides top-level fields of the latest extraction; before/after go to the trail.
+    """
+    source = load_document(engine, document_id)
+    if source is None:
+        raise LookupError(f"document {document_id} not found")
+    latest = latest_extraction(engine, document_id)
+    before = {} if latest is None else dict(latest.fields)
+    after = {**before, **patch}
+    transition = source.correct(user, before, after, at)
+    version = 1 if latest is None else latest.version + 1
+    extraction = human_extraction(document_id, version, after, user.id, source.kind, at)
+    commit_correction(engine, source, transition, extraction)
     return transition.entity
