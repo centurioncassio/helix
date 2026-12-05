@@ -245,7 +245,7 @@ window.PROJECT_MAP = {
           "tech": "Código determinístico",
           "status": "doing",
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
-          "what": "Valida dígito do CNPJ, da chave de acesso e da linha digitável, soma dos itens e coerência das datas.",
+          "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. Do boleto, por ora só o dígito da linha digitável; as regras dele vêm no #20.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
           "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas.",
           "adrs": [

@@ -10,6 +10,7 @@ dependencies = [
     "nfelib>=3.3.2",
     "python-stdnum>=2.2",
     "sqlalchemy>=2",
+    "tzdata>=2026.6",
 ]
 
 [dependency-groups]

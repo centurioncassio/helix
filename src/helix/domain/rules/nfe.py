@@ -7,6 +7,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from helix.domain.document import Finding
 from helix.domain.matching import Installment, installments_match_total
@@ -14,6 +15,8 @@ from helix.domain.money import ZERO_TOLERANCE, within_tolerance
 from helix.domain.rules.check_digits import is_valid_cnpj, is_valid_nfe_key
 
 ERROR = "error"
+ORDER_TZ = ZoneInfo("America/Sao_Paulo")
+"""Olist purchase timestamps are naive local time in Brazil."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +30,7 @@ class InvoiceFields:
     access_key: str
     issued_at: datetime
     total: Decimal
+    items_total: Decimal
     order_reference: str | None
     installments: tuple[Installment, ...]
 
@@ -82,12 +86,17 @@ def check_key_fields(fields: InvoiceFields) -> tuple[Finding, ...]:
 def check_installments_total(
     fields: InvoiceFields, tolerance: Decimal = ZERO_TOLERANCE
 ) -> tuple[Finding, ...]:
-    """R06 / I4: the sum of the installments equals the NF-e total."""
-    if not fields.installments or installments_match_total(
+    """R06: the sum of the items equals the NF-e total; so does the sum of installments (I4)."""
+    findings = []
+    if abs(fields.items_total - fields.total) > tolerance:
+        findings.append(
+            _finding("R06", f"sum of items {fields.items_total} differs from total {fields.total}")
+        )
+    if fields.installments and not installments_match_total(
         fields.installments, fields.total, tolerance
     ):
-        return ()
-    return (_finding("R06", "sum of installments differs from the NF-e total (I4)"),)
+        findings.append(_finding("R06", "sum of installments differs from the NF-e total (I4)"))
+    return tuple(findings)
 
 
 def check_due_dates(fields: InvoiceFields) -> tuple[Finding, ...]:
@@ -102,7 +111,13 @@ def check_due_dates(fields: InvoiceFields) -> tuple[Finding, ...]:
 
 def check_issue_after_purchase(fields: InvoiceFields, order: Order) -> tuple[Finding, ...]:
     """R07: the NF-e is issued on or after the order purchase."""
-    if fields.issued_at.replace(tzinfo=None) >= order.purchased_at.replace(tzinfo=None):
+    purchased = order.purchased_at
+    if purchased.tzinfo is None:
+        purchased = purchased.replace(tzinfo=ORDER_TZ)
+    issued = fields.issued_at
+    if issued.tzinfo is None:
+        issued = issued.replace(tzinfo=ORDER_TZ)
+    if issued >= purchased:
         return ()
     return (
         _finding(

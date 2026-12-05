@@ -14,7 +14,7 @@ from helix.application.reconcile_nfe import order_lookup, reconcile_nfe
 from helix.domain.document import Document, DocumentFormat, DocumentKind, DocumentState
 from helix.domain.errors import InvariantViolationError
 from helix.domain.payable import PayableState
-from helix.domain.rules.nfe import InvoiceFields, Order
+from helix.domain.rules.nfe import InvoiceFields, Order, check_issue_after_purchase
 from helix.generator.batch import DEFAULT_SEED
 from helix.generator.identity import supplier_for
 
@@ -173,3 +173,35 @@ def test_rejects_non_nfe_document() -> None:
     doc = replace(_doc(b"x", "b1"), kind=DocumentKind.BOLETO)
     with pytest.raises(InvariantViolationError):
         reconcile_nfe(doc, None, (), order_lookup([]), set(), AT)
+
+
+def _with_vprod(data: bytes, delta: str) -> bytes:
+    """Raise the first item's vProd by `delta`, leaving vNF and the duplicatas untouched."""
+    text = data.decode()
+    start = text.index("<vProd>")
+    end = text.index("</vProd>", start)
+    value = Decimal(text[start + 7 : end]) + Decimal(delta)
+    return (text[:start] + f"<vProd>{value:.2f}" + text[end:]).encode()
+
+
+def test_items_not_summing_to_total_is_r06() -> None:
+    truth = next(t for t in _truths() if not t["injected_errors"])
+    data = _with_vprod((DEMO / truth["file"]).read_bytes(), "0.01")
+    invoice, problems = to_invoice(read_nfe(data))
+    outcome = reconcile_nfe(
+        _doc(data, "n1"), invoice, problems, order_lookup(_catalog(_truths())), set(), AT
+    )
+    assert outcome.document.state is DocumentState.EXCEPTION
+    assert {f.code for f in outcome.document.findings} == {"R06"}
+    assert outcome.payables == ()
+
+
+def test_r07_compares_real_offsets_with_sao_paulo_purchase() -> None:
+    invoice, order = _clean_invoice()
+    purchase = replace(order, purchased_at=datetime(2018, 4, 20, 12, 0))  # naive = SP (-03:00)
+    utc_before = datetime(2018, 4, 20, 14, 30, tzinfo=UTC)  # 11:30 in SP: before purchase
+    utc_after = datetime(2018, 4, 20, 15, 30, tzinfo=UTC)  # 12:30 in SP: after purchase
+    early = check_issue_after_purchase(replace(invoice, issued_at=utc_before), purchase)
+    late = check_issue_after_purchase(replace(invoice, issued_at=utc_after), purchase)
+    assert [f.code for f in early] == ["R07"]
+    assert late == ()
