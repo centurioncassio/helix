@@ -102,16 +102,19 @@ class ActionRow(Base):
 
 
 class DocumentRow(Base):
-    """Document and its worker lease (ADR-0004/0006): the table is the processing queue."""
+    """A received file (I1) and its worker lease (ADR-0004/0006): the table is the work queue."""
 
     __tablename__ = "documents"
 
-    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
     kind: Mapped[str] = mapped_column(String(16))
     format: Mapped[str] = mapped_column(String(16))
     content_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    state: Mapped[str] = mapped_column(String(16), index=True)
-    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    original_name: Mapped[str] = mapped_column(String(255))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    state: Mapped[str] = mapped_column(String(32))
+    attempts: Mapped[int] = mapped_column(Integer)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     findings: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list)
     corrected_by: Mapped[list[str]] = mapped_column(JSON, default=list)
     lease_owner: Mapped[str | None] = mapped_column(String(64))

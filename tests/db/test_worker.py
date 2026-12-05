@@ -44,10 +44,11 @@ def _seed(engine: Engine, n: int) -> None:
                     kind="nfe",
                     format="xml",
                     content_hash=hashlib.sha256(str(i).encode()).hexdigest(),
+                    original_name=f"{i}.xml",
+                    size_bytes=1,
                     state="received",
                     attempts=0,
-                    findings=[],
-                    corrected_by=[],
+                    received_at=T0,
                 )
             )
         s.commit()
