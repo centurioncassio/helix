@@ -5,7 +5,11 @@ Documentos de fornecedores (NF-e, boletos, escaneados) viram títulos a pagar co
 **Estado:** em planejamento — ainda não há código. Visão em [docs/vision.md](docs/vision.md); mapa em [docs/map/index.html](docs/map/index.html).
 
 ## Como rodar
-Será preenchido no M1 (fatia vertical). Stack: Python 3.14 + `uv` ([ADR-0003](docs/adr/0003-stack-base.md)).
+Stack: Python 3.14 + `uv` ([ADR-0003](docs/adr/0003-stack-base.md)). Variáveis em `.env.example`.
+1. `uv sync` e `uv run alembic upgrade head` (cria o banco).
+2. API: `uv run uvicorn --factory helix.adapters.api.serve:create_default_app` (porta 8000).
+3. Worker, em outro terminal: `uv run python -m helix.worker` (`--interval` ou `HELIX_WORKER_INTERVAL`: segundos de espera sem documento devido; padrão 2). Processa em loop o que a API recebe, sem chamada manual.
+4. Parar: Ctrl+C ou SIGTERM. O worker termina o documento em curso, solta o lease e sai; se for morto à força, o lease expira (2 min) e o próximo worker retoma.
 
 ## Dados de demonstração
 - Gerar o lote de NF-e (XML 4.00, validado no XSD oficial) com gabarito: `uv run python -m helix.generator` (semente fixa; mesma semente, mesmos bytes). Saída em `data/demo/`.
