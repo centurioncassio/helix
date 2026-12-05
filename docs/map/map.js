@@ -354,7 +354,7 @@ window.PROJECT_MAP = {
           "summary": "Documento aprovado vira título com vencimento",
           "what": "Cria o título (vencimento, valor, fornecedor, pedido) e o mostra na agenda.",
           "why": "Fecha o ciclo do documento até o pagamento agendado.",
-          "how": "Um título por duplicata; estados em docs/domain.md (AGUARDANDO_BOLETO → PRONTO → APROVADO → EXPORTADO).",
+          "how": "Um título por duplicata (tabela payables, único por NF-e + duplicata); PRONTO → APROVADO pelo sistema se valor ≤ L (HELIX_APPROVAL_LIMIT) e sem correção, senão AGUARDANDO_APROVACAO.",
           "adrs": [
             "0005"
           ],
@@ -366,7 +366,10 @@ window.PROJECT_MAP = {
           "files": [
             "src/helix/domain/payable.py",
             "src/helix/domain/transition.py",
-            "src/helix/domain/errors.py"
+            "src/helix/domain/errors.py",
+            "src/helix/adapters/db/payables.py",
+            "src/helix/application/approval.py",
+            "migrations/versions/0004_titulos.py"
           ]
         },
         {
