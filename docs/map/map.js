@@ -146,21 +146,25 @@ window.PROJECT_MAP = {
           "id": "worker",
           "title": "Processador",
           "tech": "Worker · estado como fila",
-          "status": "doing",
+          "status": "done",
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Pendente: processo/loop do worker (entrypoint) que rode o passo continuamente.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004"
           ],
           "issues": [
             10,
-            27
+            27,
+            61
           ],
           "files": [
             "src/helix/application/worker.py",
+            "src/helix/worker/__init__.py",
+            "src/helix/worker/__main__.py",
+            "src/helix/settings.py",
             "src/helix/adapters/db/queue.py",
             "src/helix/domain/document.py",
             "src/helix/application/process_document.py",
