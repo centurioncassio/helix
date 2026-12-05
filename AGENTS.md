@@ -89,6 +89,7 @@ Feche com uma pergunta fechada: "A (recomendado) / B / C?". Decidido: vira ADR e
 - Pergunta do responsável sobre um componente: responda pelo mapa e pelos ADRs. Se muda uma decisão, vá para §5; se é trabalho, abra issue ligada ao componente.
 ## 8b. Economia de tokens
 - Uma conversa = uma unidade de trabalho (uma issue, um passo, uma revisão). O estado vive no repo (issues, mapa, docs), não no chat.
+- Modo padrão de execução: uma conversa orquestradora lança um subagente novo por issue (implementador, depois revisor Opus), em ordem de dependência; ela só confere CI, evidência e git, faz o merge (§4.7) e para só nos gatilhos de exceção (§4.8). Handoff manual só quando a próxima unidade exige decisão do responsável ou o orquestrador está pesado.
 - Unidade fechou, ou o contexto está pesado sem ganho (saídas grandes que não servem mais, troca de assunto)? Diga na hora e entregue o prompt pronto da nova conversa, apontando para arquivos, nunca colando conteúdo.
 - Subagente recebe só objetivo, arquivos, critério de saída e formato do relato (≤ 10 linhas). Opus: decisão, causa raiz, revisão. Sonnet: implementação já especificada, código movido. Haiku/Explore: busca só leitura. Esforço baixo por padrão; subir só com motivo escrito.
 - Leia trechos, filtre saídas, teste só a área ao iterar; suíte completa uma vez antes do PR.
