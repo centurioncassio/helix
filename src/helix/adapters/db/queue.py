@@ -1,12 +1,16 @@
 """Document queue on SQLite: atomic lease claim and lease-fenced state writes (ADR-0004/0006)."""
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Connection, Engine, or_, select, update
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.audit import record_action
+from helix.adapters.db.documents import apply_document_transition
 from helix.adapters.db.models import DocumentRow
+from helix.adapters.db.payables import apply_payable_transition, insert_payable
+from helix.domain.audit import Action
 from helix.domain.document import (
     Document,
     DocumentFormat,
@@ -14,6 +18,7 @@ from helix.domain.document import (
     DocumentState,
     Finding,
 )
+from helix.domain.payable import Payable
 from helix.domain.transition import Transition
 
 # Only RECEIVED has a retry/exhaustion path in the domain (extraction_failed, I12).
@@ -22,6 +27,31 @@ PENDING_STATES = (DocumentState.RECEIVED,)
 
 class LeaseLostError(Exception):
     """The worker no longer holds the lease: another worker may own the document now."""
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentMove:
+    """A transition of a document other than the claimed one (e.g. a waiting boleto)."""
+
+    source: Document
+    transition: Transition[Document]
+    business_key: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class StepResult:
+    """Everything one worker step writes, committed in one lease-fenced transaction (I11).
+
+    `actions` are the claimed document's transitions in order, ending in `document`.
+    `payable_moves` hold (source, transition) pairs applied in order after the births.
+    """
+
+    document: Document
+    actions: tuple[Action, ...]
+    business_key: str | None = None
+    births: tuple[Transition[Payable], ...] = ()
+    payable_moves: tuple[tuple[Payable, Transition[Payable]], ...] = ()
+    document_moves: tuple[DocumentMove, ...] = ()
 
 
 def _utc(at: datetime) -> datetime:
@@ -45,7 +75,7 @@ def claim(engine: Engine, worker_id: str, now: datetime, lease: timedelta) -> Do
             or_(t.lease_until.is_(None), t.lease_until <= _utc(now)),
             or_(t.next_attempt_at.is_(None), t.next_attempt_at <= _utc(now)),
         )
-        .order_by(t.id)
+        .order_by(t.received_at, t.id)
         .limit(1)
         .scalar_subquery()
     )
@@ -80,16 +110,35 @@ def commit_transition(
     transition: Transition[Document],
     next_attempt_at: datetime | None,
 ) -> None:
-    """Write the new state and its action in one transaction, only while holding the lease.
+    """Write the new state and its action in one transaction, only while holding the lease."""
+    commit_step(
+        engine,
+        worker_id,
+        source,
+        StepResult(transition.entity, (transition.action,)),
+        next_attempt_at,
+    )
 
-    The state guard makes the write idempotent: replaying it after success changes nothing.
+
+def commit_step(
+    engine: Engine,
+    worker_id: str,
+    source: Document,
+    result: StepResult,
+    next_attempt_at: datetime | None,
+) -> None:
+    """Write the step's document state, payables and actions atomically, only with the lease.
+
+    The lease and state guard make the write idempotent: replaying it changes nothing.
     """
-    doc = transition.entity
+    doc = result.document
     t = DocumentRow
+    extra = {} if result.business_key is None else {"business_key": result.business_key}
     stmt = (
         update(DocumentRow)
         .where(t.id == doc.id, t.lease_owner == worker_id, t.state == source.state.value)
         .values(
+            **extra,
             state=doc.state.value,
             attempts=doc.attempts,
             findings=[
@@ -107,6 +156,13 @@ def commit_transition(
             conn.rollback()
             raise LeaseLostError(f"document {doc.id}: lease lost by {worker_id}")
         with Session(bind=conn) as session:
-            record_action(session, transition.action, correlation_id=doc.id)
+            for action in result.actions:
+                record_action(session, action, correlation_id=doc.id)
+            for birth in result.births:
+                insert_payable(session, birth.entity, birth.action, doc.id)
+            for payable, move in result.payable_moves:
+                apply_payable_transition(session, payable, move, doc.id)
+            for m in result.document_moves:
+                apply_document_transition(session, m.source, m.transition, doc.id, m.business_key)
             session.flush()
         conn.commit()

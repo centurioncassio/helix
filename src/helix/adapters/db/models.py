@@ -122,6 +122,8 @@ class DocumentRow(Base):
     lease_owner: Mapped[str | None] = mapped_column(String(64))
     lease_until: Mapped[datetime | None] = mapped_column(DateTime())
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime())
+    business_key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    """Access key (NF-e) or digitable line (boleto) once reconciled: C03 enforced by the DB."""
 
 
 class PayableRow(Base):

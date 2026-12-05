@@ -50,19 +50,50 @@ def commit_document_transition(
     engine: Engine, source: Document, transition: Transition[Document]
 ) -> None:
     """Write the new state and its action atomically, only if the state is still `source`'s."""
+    with Session(engine) as session, session.begin():
+        apply_document_transition(session, source, transition, transition.entity.id)
+
+
+def apply_document_transition(
+    session: Session,
+    source: Document,
+    transition: Transition[Document],
+    correlation_id: str,
+    business_key: str | None = None,
+) -> None:
+    """State-guarded write of a document not held by a worker lease, inside the caller's tx."""
     doc = transition.entity
+    values: dict[str, object] = {
+        "state": doc.state.value,
+        "findings": [
+            {"code": f.code, "severity": f.severity, "reason": f.reason} for f in doc.findings
+        ],
+        "corrected_by": sorted(doc.corrected_by),
+    }
+    if business_key is not None:
+        values["business_key"] = business_key
     stmt = (
         update(DocumentRow)
         .where(DocumentRow.id == doc.id, DocumentRow.state == source.state.value)
-        .values(
-            state=doc.state.value,
-            findings=[
-                {"code": f.code, "severity": f.severity, "reason": f.reason} for f in doc.findings
-            ],
-            corrected_by=sorted(doc.corrected_by),
-        )
+        .values(**values)
     )
-    with Session(engine) as session, session.begin():
-        if session.execute(stmt).rowcount != 1:  # type: ignore[attr-defined]  # CursorResult
-            raise StaleDocumentError(f"document {doc.id}: not in state {source.state}")
-        record_action(session, transition.action, correlation_id=doc.id)
+    if session.execute(stmt).rowcount != 1:  # type: ignore[attr-defined]  # CursorResult
+        raise StaleDocumentError(f"document {doc.id}: not in state {source.state}")
+    record_action(session, transition.action, correlation_id=correlation_id)
+
+
+def documents_in(engine: Engine, kind: DocumentKind, state: DocumentState) -> list[Document]:
+    with Session(engine) as session:
+        stmt = (
+            select(DocumentRow)
+            .where(DocumentRow.kind == kind.value, DocumentRow.state == state.value)
+            .order_by(DocumentRow.received_at, DocumentRow.id)
+        )
+        return [_to_domain(r) for r in session.scalars(stmt)]
+
+
+def registered_business_keys(engine: Engine) -> set[str]:
+    """Access keys and digitable lines of reconciled documents (C03)."""
+    with Session(engine) as session:
+        stmt = select(DocumentRow.business_key).where(DocumentRow.business_key.is_not(None))
+        return {k for k in session.scalars(stmt) if k is not None}

@@ -7,7 +7,6 @@ size and page count are bounded before any text is extracted (T2).
 
 import io
 import re
-from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -16,7 +15,7 @@ from pypdf.errors import PdfReadError
 
 from helix.adapters.ingestion.upload import MAX_BYTES, MAX_PDF_PAGES
 from helix.domain.document import Finding
-from helix.domain.matching import BoletoData
+from helix.domain.matching import BoletoData, BoletoFields
 from helix.domain.rules.check_digits import (
     decode_digitable_line,
     is_valid_cnpj,
@@ -35,14 +34,6 @@ _ORDER = re.compile(r"Pedido:\s*([0-9a-f]{32})")
 
 class UnreadablePdfError(ValueError):
     """The PDF was refused before extraction (oversize, too many pages, unreadable)."""
-
-
-@dataclass(frozen=True, slots=True)
-class BoletoFields:
-    digitable_line: str
-    data: BoletoData
-    order_id: str
-    installment_number: str
 
 
 def _finding(code: str, reason: str) -> Finding:

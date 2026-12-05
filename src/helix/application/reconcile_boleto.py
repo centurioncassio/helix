@@ -6,11 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from helix.adapters.extraction.boleto_pdf import BoletoFields
 from helix.domain.audit import Action
-from helix.domain.document import Document, DocumentKind, Finding
+from helix.domain.document import Document, DocumentKind, DocumentState, Finding
 from helix.domain.errors import InvariantViolationError
-from helix.domain.matching import boleto_matches_installment
+from helix.domain.matching import BoletoFields, boleto_matches_installment
 from helix.domain.money import ZERO_TOLERANCE
 from helix.domain.payable import Payable, PayableState
 from helix.domain.rules.nfe import ERROR
@@ -46,6 +45,27 @@ def reconcile_boleto(
         failed = document.validation_failed(extraction_findings, at)
         return BoletoOutcome(failed.entity, None, (failed.action,))
     validated = document.validation_passed(at)
+    outcome = match_validated_boleto(
+        validated.entity, fields, payables, registered_lines, taken_boleto_ids, at, tolerance
+    )
+    return BoletoOutcome(outcome.document, outcome.payable, (validated.action, *outcome.actions))
+
+
+def match_validated_boleto(
+    document: Document,
+    fields: BoletoFields,
+    payables: Iterable[Payable],
+    registered_lines: AbstractSet[str],
+    taken_boleto_ids: AbstractSet[str],
+    at: datetime,
+    tolerance: Decimal = ZERO_TOLERANCE,
+) -> BoletoOutcome:
+    """VALIDATED boleto -> reconciled with exactly one payable, exception, or still waiting.
+
+    Also re-evaluates a boleto that was waiting for its NF-e (docs/domain.md).
+    """
+    if document.kind is not DocumentKind.BOLETO or document.state is not DocumentState.VALIDATED:
+        raise InvariantViolationError("match_validated_boleto requires a validated boleto")
     data = fields.data
     candidates = [
         p
@@ -58,7 +78,7 @@ def reconcile_boleto(
     if fields.digitable_line in registered_lines:
         findings = (Finding("C03", ERROR, "digitable line already registered"),)
     elif not candidates:
-        return BoletoOutcome(validated.entity, None, (validated.action,))
+        return BoletoOutcome(document, None, ())
     elif len(candidates) > 1:
         findings = (Finding("C02", ERROR, "more than one payable for this boleto (I6)"),)
     else:
@@ -77,10 +97,8 @@ def reconcile_boleto(
                 ),
             )
     if findings:
-        failed = validated.entity.reconciliation_failed(findings, at)
-        return BoletoOutcome(failed.entity, None, (validated.action, failed.action))
-    matched = payable.match_boleto(validated.entity, data, taken_boleto_ids, at, tolerance)
-    reconciled = validated.entity.reconciled(at)
-    return BoletoOutcome(
-        reconciled.entity, matched.entity, (validated.action, reconciled.action, matched.action)
-    )
+        failed = document.reconciliation_failed(findings, at)
+        return BoletoOutcome(failed.entity, None, (failed.action,))
+    matched = payable.match_boleto(document, data, taken_boleto_ids, at, tolerance)
+    reconciled = document.reconciled(at)
+    return BoletoOutcome(reconciled.entity, matched.entity, (reconciled.action, matched.action))

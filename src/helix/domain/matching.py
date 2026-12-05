@@ -30,6 +30,16 @@ class BoletoData:
         require_money(self.amount, "boleto amount")
 
 
+@dataclass(frozen=True, slots=True)
+class BoletoFields:
+    """Checked fields of a boleto, as read by any extractor."""
+
+    digitable_line: str
+    data: BoletoData
+    order_id: str
+    installment_number: str
+
+
 def installments_match_total(
     installments: Iterable[Installment], total: Decimal, tolerance: Decimal = ZERO_TOLERANCE
 ) -> bool:

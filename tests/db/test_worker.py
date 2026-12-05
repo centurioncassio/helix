@@ -13,10 +13,9 @@ from sqlalchemy.orm import Session
 
 from helix.adapters.db.engine import make_engine
 from helix.adapters.db.models import ActionRow, DocumentRow
-from helix.adapters.db.queue import LeaseLostError, claim, commit_transition
+from helix.adapters.db.queue import LeaseLostError, StepResult, claim, commit_transition
 from helix.application.worker import RetryPolicy, StepFailedError, run_once
 from helix.domain.document import Document, DocumentState
-from helix.domain.transition import Transition
 
 _ROOT = Path(__file__).resolve().parents[2]
 T0 = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
@@ -91,7 +90,7 @@ def test_expired_lease_is_reclaimable_and_active_lease_is_not(engine: Engine) ->
     assert again is not None and again.id == "doc-0000"
 
 
-def _always_fails(doc: Document, at: datetime) -> Transition[Document]:
+def _always_fails(doc: Document, at: datetime) -> StepResult:
     raise StepFailedError("parser crashed")
 
 
@@ -150,7 +149,7 @@ def test_worker_that_lost_its_lease_cannot_write(engine: Engine) -> None:
     assert _row(engine, "doc-0000").lease_owner == "w2"
 
 
-def _crashes(doc: Document, at: datetime) -> Transition[Document]:
+def _crashes(doc: Document, at: datetime) -> StepResult:
     raise RuntimeError("unexpected bug")
 
 

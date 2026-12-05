@@ -7,7 +7,6 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.engine import make_engine
@@ -93,11 +92,14 @@ def test_clean_nfe_persists_one_payable_per_installment_summing_to_total_i4(
     assert {b.correlation_id for b in births} == {outcome.document.id}
 
 
-def test_same_installment_cannot_be_stored_twice(engine: Engine) -> None:
+def test_reprocessing_the_same_nfe_stores_no_duplicate(engine: Engine) -> None:
     outcome, _ = _clean_outcome()
     persist_payables(engine, outcome)
-    with pytest.raises(IntegrityError):
-        persist_payables(engine, outcome)
+    persist_payables(engine, outcome)
+    with Session(engine) as s:
+        rows = s.scalars(select(PayableRow)).all()
+        births = s.scalars(select(ActionRow).where(ActionRow.entity == "payable")).all()
+    assert len(rows) == len(births) == len(outcome.payables)
 
 
 LIMIT = Decimal("1000.00")
