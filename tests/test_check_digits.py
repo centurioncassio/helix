@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from helix.domain.rules.check_digits import (
@@ -85,6 +85,7 @@ def _cnpj_undetected(value: str, changed: str) -> bool:
 def test_cnpj_one_char_changed_fails(base: str, pos: int, delta: int) -> None:
     value = base + cnpj_check_digits(base)
     changed = _flip_cnpj_char(value, pos, delta)
+    assume(changed != value)
     assert (pos < 12 and _cnpj_undetected(value, changed)) or not is_valid_cnpj(changed)
 
 

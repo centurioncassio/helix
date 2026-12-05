@@ -1,0 +1,37 @@
+{
+  "expected_fields": {
+    "access_key": "35170718463578000140550010000000861474840877",
+    "duplicatas": [
+      {
+        "amount": "65.71",
+        "due_date": "2017-08-12",
+        "number": "001"
+      }
+    ],
+    "issued_at": "2017-07-13T13:54:42",
+    "issuer_cnpj": "18463578000140",
+    "number": "86",
+    "order_reference": "d0a83a557633b44",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "65.71"
+  },
+  "file": "nfe/nfe_0085.xml",
+  "injected_errors": [],
+  "kind": "nfe",
+  "order_reference": "d0a83a557633b44cd383dd6e539be7fa",
+  "source_order": {
+    "expected_value": "65.71",
+    "order_id": "d0a83a557633b44cd383dd6e539be7fa",
+    "purchased_at": "2017-07-12T13:04:12",
+    "seller_id": "cc419e0650a3c5ba77189a1882b7556a"
+  },
+  "supplier": {
+    "bank_code": "901",
+    "bank_name": "Banco Aurora (ficticio)",
+    "cnpj": "18463578000140",
+    "fictitious": true,
+    "name": "FORNECEDOR CC419E06 (FICTICIO)",
+    "seller_id": "cc419e0650a3c5ba77189a1882b7556a"
+  }
+}

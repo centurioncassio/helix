@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe versao="4.00" Id="NFe35180757661262000114550010000000771470309004">
+    <ide>
+      <cUF>35</cUF>
+      <cNF>47030900</cNF>
+      <natOp>VENDA DE MERCADORIA</natOp>
+      <mod>55</mod>
+      <serie>1</serie>
+      <nNF>77</nNF>
+      <dhEmi>2018-07-29T10:09:52-03:00</dhEmi>
+      <tpNF>1</tpNF>
+      <idDest>1</idDest>
+      <cMunFG>3500000</cMunFG>
+      <tpImp>1</tpImp>
+      <tpEmis>1</tpEmis>
+      <cDV>4</cDV>
+      <tpAmb>2</tpAmb>
+      <finNFe>1</finNFe>
+      <indFinal>0</indFinal>
+      <indPres>0</indPres>
+      <procEmi>0</procEmi>
+      <verProc>helix-generator</verProc>
+    </ide>
+    <emit>
+      <CNPJ>57661262000114</CNPJ>
+      <xNome>FORNECEDOR 213B25E6 (FICTICIO)</xNome>
+      <enderEmit>
+        <xLgr>RUA FICTICIA</xLgr>
+        <nro>100</nro>
+        <xBairro>CENTRO</xBairro>
+        <cMun>3500000</cMun>
+        <xMun>CIDADE FICTICIA</xMun>
+        <UF>SP</UF>
+        <CEP>00000000</CEP>
+      </enderEmit>
+      <CRT>1</CRT>
+    </emit>
+    <dest>
+      <CNPJ>99999999000191</CNPJ>
+      <xNome>VERTEX STORE (FICTICIO)</xNome>
+      <indIEDest>9</indIEDest>
+    </dest>
+    <det nItem="1">
+      <prod>
+        <cProd>cbece6847b36d3dc8a96c42da245ca80</cProd>
+        <cEAN>SEM GTIN</cEAN>
+        <xProd>PRODUTO CONSTRUCAO_FERRAMENTAS_ILUMINACAO</xProd>
+        <NCM>00000000</NCM>
+        <CFOP>5102</CFOP>
+        <uCom>UN</uCom>
+        <qCom>1.0000</qCom>
+        <vUnCom>79.90</vUnCom>
+        <vProd>79.90</vProd>
+        <cEANTrib>SEM GTIN</cEANTrib>
+        <uTrib>UN</uTrib>
+        <qTrib>1.0000</qTrib>
+        <vUnTrib>79.90</vUnTrib>
+        <vFrete>19.75</vFrete>
+        <indTot>1</indTot>
+        <xPed>1c11733dbdd5bd0</xPed>
+        <nItemPed>1</nItemPed>
+      </prod>
+      <imposto>
+        <ICMS>
+          <ICMSSN102>
+            <orig>0</orig>
+            <CSOSN>102</CSOSN>
+          </ICMSSN102>
+        </ICMS>
+        <PIS>
+          <PISNT>
+            <CST>07</CST>
+          </PISNT>
+        </PIS>
+        <COFINS>
+          <COFINSNT>
+            <CST>07</CST>
+          </COFINSNT>
+        </COFINS>
+      </imposto>
+    </det>
+    <total>
+      <ICMSTot>
+        <vBC>0.00</vBC>
+        <vICMS>0.00</vICMS>
+        <vICMSDeson>0.00</vICMSDeson>
+        <vFCP>0.00</vFCP>
+        <vBCST>0.00</vBCST>
+        <vST>0.00</vST>
+        <vFCPST>0.00</vFCPST>
+        <vFCPSTRet>0.00</vFCPSTRet>
+        <vProd>79.90</vProd>
+        <vFrete>19.75</vFrete>
+        <vSeg>0.00</vSeg>
+        <vDesc>0.00</vDesc>
+        <vII>0.00</vII>
+        <vIPI>0.00</vIPI>
+        <vIPIDevol>0.00</vIPIDevol>
+        <vPIS>0.00</vPIS>
+        <vCOFINS>0.00</vCOFINS>
+        <vOutro>0.00</vOutro>
+        <vNF>99.65</vNF>
+      </ICMSTot>
+    </total>
+    <transp>
+      <modFrete>9</modFrete>
+    </transp>
+    <cobr>
+      <fat>
+        <nFat>000000077</nFat>
+        <vOrig>99.65</vOrig>
+        <vLiq>99.65</vLiq>
+      </fat>
+      <dup>
+        <nDup>001</nDup>
+        <dVenc>2018-08-28</dVenc>
+        <vDup>49.82</vDup>
+      </dup>
+      <dup>
+        <nDup>002</nDup>
+        <dVenc>2018-09-27</dVenc>
+        <vDup>49.83</vDup>
+      </dup>
+    </cobr>
+    <pag>
+      <detPag>
+        <indPag>1</indPag>
+        <tPag>15</tPag>
+        <vPag>99.65</vPag>
+      </detPag>
+    </pag>
+    <infAdic>
+      <infCpl>Pedido 1c11733dbdd5bd01b44d43c1ea15d09c</infCpl>
+    </infAdic>
+  </infNFe>
+  <ns1:Signature xmlns:ns1="http://www.w3.org/2000/09/xmldsig#">
+    <ns1:SignedInfo>
+      <ns1:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+      <ns1:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+      <ns1:Reference URI="#NFe35180757661262000114550010000000771470309004">
+        <ns1:Transforms>
+          <ns1:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+          <ns1:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+        </ns1:Transforms>
+        <ns1:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+        <ns1:DigestValue>aGVsaXgtZmljdGl0aW91cy1zaWduYXR1cmU=</ns1:DigestValue>
+      </ns1:Reference>
+    </ns1:SignedInfo>
+    <ns1:SignatureValue>aGVsaXgtZmljdGl0aW91cy1zaWduYXR1cmU=</ns1:SignatureValue>
+    <ns1:KeyInfo>
+      <ns1:X509Data>
+        <ns1:X509Certificate>aGVsaXgtZmljdGl0aW91cy1zaWduYXR1cmU=</ns1:X509Certificate>
+      </ns1:X509Data>
+    </ns1:KeyInfo>
+  </ns1:Signature>
+</NFe>

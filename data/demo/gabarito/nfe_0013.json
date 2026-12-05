@@ -1,0 +1,42 @@
+{
+  "expected_fields": {
+    "access_key": "35180777901034000181550010000000141223293049",
+    "duplicatas": [
+      {
+        "amount": "13.65",
+        "due_date": "2018-08-26",
+        "number": "001"
+      },
+      {
+        "amount": "13.65",
+        "due_date": "2018-09-25",
+        "number": "002"
+      }
+    ],
+    "issued_at": "2018-07-27T14:42:35",
+    "issuer_cnpj": "77901034000181",
+    "number": "14",
+    "order_reference": "0cb25b24a27e27d",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "27.30"
+  },
+  "file": "nfe/nfe_0013.xml",
+  "injected_errors": [],
+  "kind": "nfe",
+  "order_reference": "0cb25b24a27e27dd18273360995e99f4",
+  "source_order": {
+    "expected_value": "27.30",
+    "order_id": "0cb25b24a27e27dd18273360995e99f4",
+    "purchased_at": "2018-07-23T14:37:05",
+    "seller_id": "9b013e03b2ab786505a1d3b5c0756754"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "77901034000181",
+    "fictitious": true,
+    "name": "FORNECEDOR 9B013E03 (FICTICIO)",
+    "seller_id": "9b013e03b2ab786505a1d3b5c0756754"
+  }
+}

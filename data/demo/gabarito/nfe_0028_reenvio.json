@@ -1,0 +1,43 @@
+{
+  "duplicate_of": "nfe/nfe_0028.xml",
+  "expected_fields": {
+    "access_key": "35170277268357000180550010000000291534280010",
+    "duplicatas": [
+      {
+        "amount": "38.00",
+        "due_date": "2017-03-03",
+        "number": "001"
+      }
+    ],
+    "issued_at": "2017-02-01T21:54:04",
+    "issuer_cnpj": "77268357000180",
+    "number": "29",
+    "order_reference": "c7da1b57f7d2251",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "38.00"
+  },
+  "file": "nfe/nfe_0028_reenvio.xml",
+  "injected_errors": [
+    {
+      "kind": "duplicado",
+      "rule": "C03"
+    }
+  ],
+  "kind": "nfe",
+  "order_reference": "c7da1b57f7d2251252370bc7d94168fe",
+  "source_order": {
+    "expected_value": "38.00",
+    "order_id": "c7da1b57f7d2251252370bc7d94168fe",
+    "purchased_at": "2017-01-27T21:27:17",
+    "seller_id": "9646c3513289980f17226a2fc4720dbd"
+  },
+  "supplier": {
+    "bank_code": "902",
+    "bank_name": "Banco Meridiano (ficticio)",
+    "cnpj": "77268357000180",
+    "fictitious": true,
+    "name": "FORNECEDOR 9646C351 (FICTICIO)",
+    "seller_id": "9646c3513289980f17226a2fc4720dbd"
+  }
+}

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
+  <infNFe versao="4.00" Id="NFe35180667569295000192550010000000321090392430">
+    <ide>
+      <cUF>35</cUF>
+      <cNF>09039243</cNF>
+      <natOp>VENDA DE MERCADORIA</natOp>
+      <mod>55</mod>
+      <serie>1</serie>
+      <nNF>32</nNF>
+      <dhEmi>2018-06-12T16:31:07-03:00</dhEmi>
+      <tpNF>1</tpNF>
+      <idDest>1</idDest>
+      <cMunFG>3500000</cMunFG>
+      <tpImp>1</tpImp>
+      <tpEmis>1</tpEmis>
+      <cDV>0</cDV>
+      <tpAmb>2</tpAmb>
+      <finNFe>1</finNFe>
+      <indFinal>0</indFinal>
+      <indPres>0</indPres>
+      <procEmi>0</procEmi>
+      <verProc>helix-generator</verProc>
+    </ide>
+    <emit>
+      <CNPJ>67569295000192</CNPJ>
+      <xNome>FORNECEDOR 72C5DA29 (FICTICIO)</xNome>
+      <enderEmit>
+        <xLgr>RUA FICTICIA</xLgr>
+        <nro>100</nro>
+        <xBairro>CENTRO</xBairro>
+        <cMun>3500000</cMun>
+        <xMun>CIDADE FICTICIA</xMun>
+        <UF>SP</UF>
+        <CEP>00000000</CEP>
+      </enderEmit>
+      <CRT>1</CRT>
+    </emit>
+    <dest>
+      <CNPJ>99999999000191</CNPJ>
+      <xNome>VERTEX STORE (FICTICIO)</xNome>
+      <indIEDest>9</indIEDest>
+    </dest>
+    <det nItem="1">
+      <prod>
+        <cProd>2722b86640ddc24e1374c2df1ac2a230</cProd>
+        <cEAN>SEM GTIN</cEAN>
+        <xProd>PRODUTO CONSTRUCAO_FERRAMENTAS_CONSTRUCAO</xProd>
+        <NCM>00000000</NCM>
+        <CFOP>5102</CFOP>
+        <uCom>UN</uCom>
+        <qCom>1.0000</qCom>
+        <vUnCom>299.99</vUnCom>
+        <vProd>299.99</vProd>
+        <cEANTrib>SEM GTIN</cEANTrib>
+        <uTrib>UN</uTrib>
+        <qTrib>1.0000</qTrib>
+        <vUnTrib>299.99</vUnTrib>
+        <vFrete>23.40</vFrete>
+        <indTot>1</indTot>
+        <xPed>c8c18df5a0fc2bd</xPed>
+        <nItemPed>1</nItemPed>
+      </prod>
+      <imposto>
+        <ICMS>
+          <ICMSSN102>
+            <orig>0</orig>
+            <CSOSN>102</CSOSN>
+          </ICMSSN102>
+        </ICMS>
+        <PIS>
+          <PISNT>
+            <CST>07</CST>
+          </PISNT>
+        </PIS>
+        <COFINS>
+          <COFINSNT>
+            <CST>07</CST>
+          </COFINSNT>
+        </COFINS>
+      </imposto>
+    </det>
+    <total>
+      <ICMSTot>
+        <vBC>0.00</vBC>
+        <vICMS>0.00</vICMS>
+        <vICMSDeson>0.00</vICMSDeson>
+        <vFCP>0.00</vFCP>
+        <vBCST>0.00</vBCST>
+        <vST>0.00</vST>
+        <vFCPST>0.00</vFCPST>
+        <vFCPSTRet>0.00</vFCPSTRet>
+        <vProd>299.99</vProd>
+        <vFrete>23.40</vFrete>
+        <vSeg>0.00</vSeg>
+        <vDesc>0.00</vDesc>
+        <vII>0.00</vII>
+        <vIPI>0.00</vIPI>
+        <vIPIDevol>0.00</vIPIDevol>
+        <vPIS>0.00</vPIS>
+        <vCOFINS>0.00</vCOFINS>
+        <vOutro>0.00</vOutro>
+        <vNF>323.39</vNF>
+      </ICMSTot>
+    </total>
+    <transp>
+      <modFrete>9</modFrete>
+    </transp>
+    <cobr>
+      <fat>
+        <nFat>000000032</nFat>
+        <vOrig>323.39</vOrig>
+        <vLiq>323.39</vLiq>
+      </fat>
+      <dup>
+        <nDup>001</nDup>
+        <dVenc>2018-07-12</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>002</nDup>
+        <dVenc>2018-08-11</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>003</nDup>
+        <dVenc>2018-09-10</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>004</nDup>
+        <dVenc>2018-10-10</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>005</nDup>
+        <dVenc>2018-11-09</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>006</nDup>
+        <dVenc>2018-12-09</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>007</nDup>
+        <dVenc>2019-01-08</dVenc>
+        <vDup>40.42</vDup>
+      </dup>
+      <dup>
+        <nDup>008</nDup>
+        <dVenc>2019-02-07</dVenc>
+        <vDup>40.45</vDup>
+      </dup>
+    </cobr>
+    <pag>
+      <detPag>
+        <indPag>1</indPag>
+        <tPag>15</tPag>
+        <vPag>323.39</vPag>
+      </detPag>
+    </pag>
+    <infAdic>
+      <infCpl>Pedido c8c18df5a0fc2bd0c67d168dad34eeb6</infCpl>
+    </infAdic>
+  </infNFe>
+  <ns1:Signature xmlns:ns1="http://www.w3.org/2000/09/xmldsig#">
+    <ns1:SignedInfo>
+      <ns1:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+      <ns1:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+      <ns1:Reference URI="#NFe35180667569295000192550010000000321090392430">
+        <ns1:Transforms>
+          <ns1:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+          <ns1:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+        </ns1:Transforms>
+        <ns1:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+        <ns1:DigestValue>aGVsaXgtZmljdGl0aW91cy1zaWduYXR1cmU=</ns1:DigestValue>
+      </ns1:Reference>
+    </ns1:SignedInfo>
+    <ns1:SignatureValue>aGVsaXgtZmljdGl0aW91cy1zaWduYXR1cmU=</ns1:SignatureValue>
+    <ns1:KeyInfo>
+      <ns1:X509Data>
+        <ns1:X509Certificate>aGVsaXgtZmljdGl0aW91cy1zaWduYXR1cmU=</ns1:X509Certificate>
+      </ns1:X509Data>
+    </ns1:KeyInfo>
+  </ns1:Signature>
+</NFe>
