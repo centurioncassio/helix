@@ -36,3 +36,28 @@ Todo agente precisa usar as mesmas ferramentas e gates, com verificação autom�
 - Verificado em 2026-12-05: `uv python install 3.14` instalou o CPython 3.14.3 nesta máquina sem bloqueio.
 - **Saída aceita:** se uma dependência essencial não tiver wheel para 3.14, cai para 3.13 por adendo neste ADR, com o motivo medido.
 - Comandos exatos dos gates vão para o AGENTS.md §11 na fundação (M0).
+
+## Adendo (2026-12-05) — versões verificadas (#4)
+Resolvidas com `uv pip install` num venv CPython 3.14.3 (Windows); todas instaladas por wheel e importadas sem erro. Datas do PyPI.
+
+| Pacote | Versão | Publicada |
+|---|---|---|
+| SQLAlchemy | 2.1.10 | 2026-12-04 |
+| Alembic | 1.20.1 | 2026-10-22 |
+| FastAPI | 0.165.2 | 2026-12-05 |
+| Streamlit | 1.68.0 | 2026-12-01 |
+| nfelib | 3.3.2 | 2026-12-02 |
+| brazilfiscalreport | 1.5.0 | — |
+| Pydantic | 2.14.4 | — |
+| google-genai | 3.7.0 | — |
+| structlog | 26.1.0 | — |
+| Hypothesis | 6.170.29 | — |
+| mutmut | 3.10.0 | 2026-12-02 |
+| schemathesis | 4.35.0 | 2026-12-04 |
+| git-cliff | 2.14.2 | 2026-09-18 |
+| pypdf | 7.2.0 | — |
+| lxml / defusedxml | 6.2.1 / 0.7.1 | — |
+
+- Nenhuma dependência sem wheel 3.14: a saída para 3.13 não é acionada.
+- mutmut executa no Windows (falha só por falta de configuração); a mutação roda no CI Linux.
+- Groq com visão: fora do escopo (decisão do pré-mortem, lista de corte).
