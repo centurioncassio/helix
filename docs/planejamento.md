@@ -8,14 +8,14 @@ Handoff entre sessões. Quem continuar lê este arquivo primeiro, depois `docs/v
 - [x] 3. Lista de decisões e riscos R1–R7 (`vision.md`)
 - [x] 4. Decisões → ADR-0003 a ADR-0014 (+ 0001/0002 do processo); domínio em `docs/domain.md`
 - [x] 5. Spike → `docs/spikes/2026-12-05-extracao-gemini.md`; modelo `gemini-3.5-flash-lite` (adendo ADR-0008)
-- [ ] 6. Ameaças (STRIDE como checklist) → mitigações como componentes ou issues
+- [x] 6. Ameaças → `docs/threats.md` (T1–T15; linhas [issue] viram critério de aceite no backlog)
 - [ ] 7. Mapa completo (todo componente `planned`, fluxos, 4 docs, globs de coverage) + backlog M0–M3 no GitHub
 - [ ] 8. Pré-mortem por revisor independente (Opus, contexto zerado) → aprovação do responsável → código
 
 Fase 1 (fundação M0) pode correr junto com 6–7: `AGENTS.md` (template da skill, §11 com os gates do ADR-0003/0013), `CLAUDE.md` com `@AGENTS.md`, `.gitattributes`, templates e labels do GitHub (`scripts/bootstrap_github.sh`), CI provado (vermelho com quebra proposital, verde após reverter).
 
 ## Próximo passo
-**Passo 6 — ameaças.** Fronteiras a cobrir: upload/pasta (arquivo malicioso, zip bomb, PDF com injection), LLM externo (injection, saída não confiável, vazamento de chave), identidade simulada por cabeçalho (spoofing — declarar como simulado), trilha de auditoria (repúdio/adulteração), API pública na demo (DoS, abuso da cota), cadeia de suprimentos. Perfil portfólio: tabela curta, ameaça → mitigação → componente.
+**Passo 7 — mapa completo + backlog.** Cada linha **[issue]** de `docs/threats.md` vira critério de aceite da issue do componente dono; T9 e T8 entram no README como riscos aceitos.
 
 ## Pendências registradas
 | Item | Quando |
