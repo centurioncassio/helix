@@ -1,0 +1,86 @@
+"""Use case: validate an extracted boleto and match it with its payable (I5, I6, C02, C03)."""
+
+from collections.abc import Iterable
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+from helix.adapters.extraction.boleto_pdf import BoletoFields
+from helix.domain.audit import Action
+from helix.domain.document import Document, DocumentKind, Finding
+from helix.domain.errors import InvariantViolationError
+from helix.domain.matching import boleto_matches_installment
+from helix.domain.money import ZERO_TOLERANCE
+from helix.domain.payable import Payable, PayableState
+from helix.domain.rules.nfe import ERROR
+
+
+@dataclass(frozen=True, slots=True)
+class BoletoOutcome:
+    document: Document
+    payable: Payable | None
+    actions: tuple[Action, ...]
+
+
+def reconcile_boleto(
+    document: Document,
+    fields: BoletoFields | None,
+    extraction_findings: tuple[Finding, ...],
+    payables: Iterable[Payable],
+    registered_lines: AbstractSet[str],
+    taken_boleto_ids: AbstractSet[str],
+    at: datetime,
+    tolerance: Decimal = ZERO_TOLERANCE,
+) -> BoletoOutcome:
+    """Extracted boleto -> validated -> reconciled with exactly one payable, or exception.
+
+    The payable is found by beneficiary, order and installment number (the boleto's document
+    number); amount and due date are then checked by I5, so a divergent boleto is an
+    exception instead of silently matching another installment. With no payable yet, the
+    boleto stays VALIDATED until its NF-e arrives (docs/domain.md).
+    """
+    if document.kind is not DocumentKind.BOLETO:
+        raise InvariantViolationError("reconcile_boleto requires a boleto document")
+    if extraction_findings or fields is None:
+        failed = document.validation_failed(extraction_findings, at)
+        return BoletoOutcome(failed.entity, None, (failed.action,))
+    validated = document.validation_passed(at)
+    data = fields.data
+    candidates = [
+        p
+        for p in payables
+        if p.supplier_cnpj == data.beneficiary_cnpj
+        and p.order_id == fields.order_id
+        and p.installment.number == fields.installment_number
+    ]
+    findings: tuple[Finding, ...] = ()
+    if fields.digitable_line in registered_lines:
+        findings = (Finding("C03", ERROR, "digitable line already registered"),)
+    elif not candidates:
+        return BoletoOutcome(validated.entity, None, (validated.action,))
+    elif len(candidates) > 1:
+        findings = (Finding("C02", ERROR, "more than one payable for this boleto (I6)"),)
+    else:
+        payable = candidates[0]
+        if payable.state is not PayableState.AWAITING_BOLETO:
+            findings = (Finding("C02", ERROR, f"payable {payable.id} already has a boleto (I6)"),)
+        elif not boleto_matches_installment(
+            data, payable.supplier_cnpj, payable.installment, tolerance
+        ):
+            findings = (
+                Finding(
+                    "C02",
+                    ERROR,
+                    f"boleto {data.amount} due {data.due_date} differs from installment "
+                    f"{payable.installment.amount} due {payable.installment.due_date} (I5)",
+                ),
+            )
+    if findings:
+        failed = validated.entity.reconciliation_failed(findings, at)
+        return BoletoOutcome(failed.entity, None, (validated.action, failed.action))
+    matched = payable.match_boleto(validated.entity, data, taken_boleto_ids, at, tolerance)
+    reconciled = validated.entity.reconciled(at)
+    return BoletoOutcome(
+        reconciled.entity, matched.entity, (validated.action, reconciled.action, matched.action)
+    )

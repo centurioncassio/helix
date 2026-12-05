@@ -1,0 +1,43 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 944 >>
+stream
+BT /F1 12 Tf 40 800 Td (Banco Aurora \(ficticio\) | 901-9 | 90199.08400 46724.733137 54436.622200 1 73650000005100) Tj ET
+BT /F1 9 Tf 40 770 Td (Local de pagamento: pagavel em qualquer banco ate o vencimento) Tj ET
+BT /F1 9 Tf 40 750 Td (Beneficiario: FORNECEDOR 53243585 \(FICTICIO\)) Tj ET
+BT /F1 9 Tf 40 735 Td (CNPJ do beneficiario: 40.364.526/0001-75) Tj ET
+BT /F1 9 Tf 40 715 Td (Vencimento: 06/12/2017) Tj ET
+BT /F1 9 Tf 40 700 Td (Valor do documento: R$ 51.00) Tj ET
+BT /F1 9 Tf 40 685 Td (Data do documento: 06/11/2017) Tj ET
+BT /F1 9 Tf 40 670 Td (Numero do documento: 15/001) Tj ET
+BT /F1 9 Tf 40 655 Td (Pedido: 1d80070bfe715fe0b628207297d72eaa) Tj ET
+BT /F1 9 Tf 40 635 Td (Pagador: VERTEX STORE \(FICTICIO\) | CNPJ 99.999.999/0001-91) Tj ET
+BT /F1 9 Tf 40 600 Td (Documento ficticio, gerado para demonstracao \(Helix\).) Tj ET
+BT /F1 10 Tf 40 560 Td (Linha digitavel: 90199.08400 46724.733137 54436.622200 1 73650000005100) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1332
+%%EOF

@@ -1,0 +1,25 @@
+{
+  "duplicata": {
+    "amount": "50.98",
+    "due_date": "2018-05-05",
+    "nfe_file": "nfe/nfe_0014.xml",
+    "number": "006"
+  },
+  "expected_fields": {
+    "amount": "50.98",
+    "beneficiary_cnpj": "40364526000175",
+    "digitable_line": "90193621032223808740136802166664875210000005098",
+    "document_number": "15/006",
+    "due_date": "2018-05-11",
+    "order_id": "1d80070bfe715fe0b628207297d72eaa"
+  },
+  "expected_outcome": "exception",
+  "file": "boleto/boleto_0027.pdf",
+  "injected_errors": [
+    {
+      "kind": "boleto_vencimento_divergente",
+      "rule": "C02"
+    }
+  ],
+  "kind": "boleto"
+}

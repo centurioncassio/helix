@@ -1,0 +1,97 @@
+import json
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from helix.adapters.extraction.boleto_pdf import UnreadablePdfError, read_boleto
+from helix.domain.rules.check_digits import is_valid_digitable_line
+from helix.generator.boleto import BoletoSpec, render_boleto
+from helix.generator.identity import supplier_for
+
+DEMO = Path(__file__).resolve().parents[2] / "data" / "demo"
+
+
+def _spec(**changes: object) -> BoletoSpec:
+    base = {
+        "supplier": supplier_for("ab" * 16, 7),
+        "amount": Decimal("1234.56"),
+        "due_date": date(2018, 3, 4),
+        "document_date": date(2018, 2, 2),
+        "document_number": "6/001",
+        "order_id": "cd" * 16,
+        "free_field": "1234567890123456789012345",
+    }
+    return BoletoSpec(**{**base, **changes})  # type: ignore[arg-type]  # test builder
+
+
+def test_every_demo_boleto_validates_and_reads_equal_to_the_gabarito() -> None:
+    truths = [
+        json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted((DEMO / "gabarito").glob("boleto_*.json"))
+    ]
+    read_equal = 0
+    for truth in truths:
+        expected = truth["expected_fields"]
+        fields, findings = read_boleto((DEMO / truth["file"]).read_bytes())
+        assert findings == (), truth["file"]
+        assert fields is not None
+        assert is_valid_digitable_line(expected["digitable_line"])
+        got = {
+            "digitable_line": fields.digitable_line,
+            "beneficiary_cnpj": fields.data.beneficiary_cnpj,
+            "amount": f"{fields.data.amount:.2f}",
+            "due_date": fields.data.due_date.isoformat(),
+            "document_number": f"{expected['document_number'].split('/')[0]}/"
+            f"{fields.installment_number}",
+            "order_id": fields.order_id,
+        }
+        read_equal += got == expected
+    assert truths and read_equal == len(truths)
+
+
+def test_due_date_after_the_2025_factor_restart_round_trips() -> None:
+    spec = _spec(due_date=date(2026, 1, 15), document_date=date(2026, 1, 2))
+    fields, findings = read_boleto(render_boleto(spec).pdf)
+    assert findings == ()
+    assert fields is not None
+    assert fields.data.due_date == date(2026, 1, 15)
+    assert fields.data.amount == Decimal("1234.56")
+
+
+def test_tampered_digitable_line_is_refused_r04() -> None:
+    result = render_boleto(_spec())
+    line = result.digitable_line
+    wrong = line[:40] + str((int(line[40]) + 1) % 10) + line[41:]
+    from helix.generator.boleto import format_line
+
+    pdf = result.pdf.replace(format_line(line).encode(), format_line(wrong).encode())
+    fields, findings = read_boleto(pdf)
+    assert fields is None
+    assert "R04" in {f.code for f in findings}
+
+
+def test_printed_amount_different_from_the_line_is_refused_r05() -> None:
+    pdf = render_boleto(_spec()).pdf.replace(b"R$ 1234.56", b"R$ 1234.57")
+    fields, findings = read_boleto(pdf)
+    assert fields is None
+    assert [f.code for f in findings] == ["R05"]
+
+
+def test_invalid_beneficiary_cnpj_is_refused_r01() -> None:
+    spec = _spec()
+    cnpj = spec.supplier.cnpj
+    pdf = render_boleto(spec).pdf
+    broken = (
+        f"{cnpj[0:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12]}{(int(cnpj[13]) + 1) % 10}"
+    )
+    good = f"{cnpj[0:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:14]}"
+    fields, findings = read_boleto(pdf.replace(good.encode(), broken.encode()))
+    assert fields is None
+    assert "R01" in {f.code for f in findings}
+
+
+def test_not_a_pdf_is_unreadable() -> None:
+    with pytest.raises(UnreadablePdfError):
+        read_boleto(b"%PDF-1.4 garbage")

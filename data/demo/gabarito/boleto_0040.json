@@ -1,0 +1,20 @@
+{
+  "duplicata": {
+    "amount": "11.06",
+    "due_date": "2017-10-21",
+    "nfe_file": "nfe/nfe_0019.xml",
+    "number": "002"
+  },
+  "expected_fields": {
+    "amount": "11.06",
+    "beneficiary_cnpj": "55399917000100",
+    "digitable_line": "90390534356362601488882471839611773190000001106",
+    "document_number": "20/002",
+    "due_date": "2017-10-21",
+    "order_id": "1f2c730715e25c512d5beee0f697bedb"
+  },
+  "expected_outcome": "matched",
+  "file": "boleto/boleto_0040.pdf",
+  "injected_errors": [],
+  "kind": "boleto"
+}
