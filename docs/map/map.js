@@ -502,7 +502,7 @@ window.PROJECT_MAP = {
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
-        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, eval offline, check_map, diff do OpenAPI, build + smoke da imagem; Actions por SHA, uv sync --locked, Dependabot, gitleaks.",
+        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Eval offline, diff do OpenAPI e imagem entram nas issues de eval, API e deploy.",
         "adrs": [
           "0003",
           "0013"
@@ -514,7 +514,9 @@ window.PROJECT_MAP = {
         "files": [
           "pyproject.toml",
           ".pre-commit-config.yaml",
-          "uv.lock"
+          "uv.lock",
+          ".github/workflows/ci.yml",
+          ".github/dependabot.yml"
         ]
       },
       {
