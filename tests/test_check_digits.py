@@ -6,6 +6,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from helix.domain.rules.check_digits import (
+    _barcode,
     _mod10,
     _mod11_cycle,
     cnpj_check_digits,
@@ -66,13 +67,33 @@ def test_cnpj_generated_dv_validates(base: str) -> None:
     assert is_valid_cnpj(base + cnpj_check_digits(base))
 
 
+def _cnpj_remainders(cleaned: str) -> tuple[int, int]:
+    weights = (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
+    first = sum((ord(c) - 48) * w for c, w in zip(cleaned[:12], weights[1:], strict=True)) % 11
+    dv1 = 0 if first < 2 else 11 - first
+    second = sum((ord(c) - 48) * w for c, w in zip(cleaned[:12] + str(dv1), weights, strict=True))
+    return first, second % 11
+
+
+def _cnpj_undetected(value: str, changed: str) -> bool:
+    """Spec limit: same remainder or both remainders < 2 (DV 0) in both DVs goes unseen."""
+    before, after = _cnpj_remainders(value), _cnpj_remainders(changed)
+    return all(b == a or (b < 2 and a < 2) for b, a in zip(before, after, strict=True))
+
+
 @given(CNPJ_BASE, st.integers(0, 13), st.integers(1, 35))
 def test_cnpj_one_char_changed_fails(base: str, pos: int, delta: int) -> None:
-    # Spec limit: ASCII-48 values 11 apart (e.g. "6" and "A") weigh the same modulo 11.
     value = base + cnpj_check_digits(base)
     changed = _flip_cnpj_char(value, pos, delta)
-    same_weight = (ord(changed[pos]) - ord(value[pos])) % 11 == 0
-    assert same_weight or not is_valid_cnpj(changed)
+    assert (pos < 12 and _cnpj_undetected(value, changed)) or not is_valid_cnpj(changed)
+
+
+@pytest.mark.parametrize(
+    ("a", "b"), [("YR4H4GB693DR00", "6R4H4GB693DR00"), ("10000000000000", "00000000000000")]
+)
+def test_cnpj_known_undetected_changes(a: str, b: str) -> None:
+    assert is_valid_cnpj(a[:12] + cnpj_check_digits(a[:12]))
+    assert is_valid_cnpj(b[:12] + cnpj_check_digits(b[:12]))
 
 
 def test_nfe_key_valid() -> None:
@@ -146,6 +167,12 @@ def test_line_generated_dvs_validate_and_roundtrip(factor: int, cents: int, bank
 
 @given(st.integers(0, 46), st.integers(1, 9))
 def test_line_one_digit_changed_fails(pos: int, delta: int) -> None:
+    # Spec limit: general-DV remainders 0 and 1 both yield DV 1 (positions 33-46 only).
     body = LINE.replace(" ", "").replace(".", "")
     changed = body[:pos] + _other_digit(body[pos], delta) + body[pos + 1 :]
-    assert not is_valid_digitable_line(changed)
+    both_collapse = (
+        pos >= 33
+        and _mod11_cycle(_barcode(body)[:4] + _barcode(body)[5:]) % 11 < 2
+        and _mod11_cycle(_barcode(changed)[:4] + _barcode(changed)[5:]) % 11 < 2
+    )
+    assert both_collapse or not is_valid_digitable_line(changed)
