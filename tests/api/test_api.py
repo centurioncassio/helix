@@ -3,6 +3,7 @@ import json
 import logging
 from collections.abc import Iterator
 from dataclasses import replace
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -24,10 +25,11 @@ from helix.adapters.api.openapi import SPEC_PATH, render
 from helix.adapters.api.users import DEMO_USERS
 from helix.adapters.db.engine import make_engine
 from helix.adapters.db.models import ActionRow, DocumentRow, PayableRow
+from helix.adapters.db.queue import StepResult
 from helix.application.approval import auto_decide_payable, persist_payables
 from helix.application.human_actions import approve_payable
 from helix.application.reconcile_nfe import NfeOutcome
-from helix.domain.document import DocumentState
+from helix.domain.document import Document, DocumentState
 from helix.domain.errors import InvariantViolationError
 from helix.domain.payable import Payable, PayableState
 from helix.logging import JsonFormatter
@@ -283,7 +285,12 @@ def test_correlation_id_from_api_to_worker_logs(engine: Engine, tmp_path: Path) 
     assert r.status_code == 201
     assert r.headers["X-Correlation-ID"] == "req-abc.123"
     doc_id = r.json()["document_id"]
-    run_once(engine, "w1", lambda d, n: d.extraction_succeeded(n), AT, RetryPolicy())
+
+    def extract(d: Document, n: datetime) -> StepResult:
+        t = d.extraction_succeeded(n)
+        return StepResult(t.entity, (t.action,))
+
+    run_once(engine, "w1", extract, AT, RetryPolicy())
     logging.getLogger("helix").removeHandler(capture)
     lines = capture.lines
     assert {"http_request", "document_received"} <= {entry["event"] for entry in lines}

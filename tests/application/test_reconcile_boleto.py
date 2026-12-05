@@ -8,12 +8,13 @@ from typing import Any
 
 import pytest
 
-from helix.adapters.extraction.boleto_pdf import BoletoFields, read_boleto
+from helix.adapters.extraction.boleto_pdf import read_boleto
 from helix.adapters.extraction.nfe_xml import read_nfe, to_invoice
 from helix.application.reconcile_boleto import reconcile_boleto
 from helix.application.reconcile_nfe import order_lookup, reconcile_nfe
 from helix.domain.document import Document, DocumentFormat, DocumentKind, DocumentState, Finding
 from helix.domain.errors import InvariantViolationError
+from helix.domain.matching import BoletoFields
 from helix.domain.payable import Payable, PayableState
 
 from .test_reconcile_nfe import DEMO, _catalog, _doc, _truths

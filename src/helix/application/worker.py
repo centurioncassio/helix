@@ -7,14 +7,13 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import Engine
 
-from helix.adapters.db.queue import claim, commit_transition
+from helix.adapters.db.queue import StepResult, claim, commit_step
 from helix.domain.document import Document
-from helix.domain.transition import Transition
 from helix.logging import log_event
 
 logger = logging.getLogger("helix.worker")
 
-Step = Callable[[Document, datetime], Transition[Document]]
+Step = Callable[[Document, datetime], StepResult]
 
 
 class StepFailedError(Exception):
@@ -42,19 +41,21 @@ def run_once(
         return None
     retry_at: datetime | None = None
     try:
-        transition = step(doc, now)
+        result = step(doc, now)
     except Exception as exc:  # any step failure counts as an attempt (I12), never a silent loop
-        transition = doc.extraction_failed(policy.max_attempts, f"{type(exc).__name__}: {exc}", now)
-        if transition.entity.state is doc.state:
-            retry_at = now + policy.delay(transition.entity.attempts)
-    commit_transition(engine, worker_id, doc, transition, retry_at)
+        failed = doc.extraction_failed(policy.max_attempts, f"{type(exc).__name__}: {exc}", now)
+        result = StepResult(failed.entity, (failed.action,))
+        if failed.entity.state is doc.state:
+            retry_at = now + policy.delay(failed.entity.attempts)
+    commit_step(engine, worker_id, doc, result, retry_at)
     log_event(
         logger,
         "document_step",
         doc.id,
         worker_id=worker_id,
         from_state=doc.state.value,
-        to_state=transition.entity.state.value,
-        attempts=transition.entity.attempts,
+        to_state=result.document.state.value,
+        attempts=result.document.attempts,
+        payables=len(result.births) + len(result.payable_moves),
     )
-    return transition.entity
+    return result.document

@@ -7,12 +7,12 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.engine import make_engine
 from helix.adapters.db.models import ActionRow, PayableRow
 from helix.adapters.db.payables import (
+    ConflictingPayableError,
     StalePayableError,
     commit_payable_transition,
     load_payable,
@@ -93,11 +93,24 @@ def test_clean_nfe_persists_one_payable_per_installment_summing_to_total_i4(
     assert {b.correlation_id for b in births} == {outcome.document.id}
 
 
-def test_same_installment_cannot_be_stored_twice(engine: Engine) -> None:
+def test_reprocessing_the_same_nfe_stores_no_duplicate(engine: Engine) -> None:
     outcome, _ = _clean_outcome()
     persist_payables(engine, outcome)
-    with pytest.raises(IntegrityError):
-        persist_payables(engine, outcome)
+    persist_payables(engine, outcome)
+    with Session(engine) as s:
+        rows = s.scalars(select(PayableRow)).all()
+        births = s.scalars(select(ActionRow).where(ActionRow.entity == "payable")).all()
+    assert len(rows) == len(births) == len(outcome.payables)
+
+
+def test_same_installment_with_different_amount_is_an_error_not_discarded(engine: Engine) -> None:
+    outcome, _ = _clean_outcome()
+    persist_payables(engine, outcome)
+    first, birth = outcome.payables[0], outcome.actions[2]
+    changed = replace(first, installment=replace(first.installment, amount=first.amount + 1))
+    with pytest.raises(ConflictingPayableError):
+        persist_payables(engine, replace(outcome, payables=(changed,), actions=(birth,)))
+    assert load_payable(engine, first.id) == first
 
 
 LIMIT = Decimal("1000.00")
