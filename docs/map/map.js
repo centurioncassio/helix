@@ -193,8 +193,8 @@ window.PROJECT_MAP = {
         "summary": "Mede extração e detecção de erros com números",
         "what": "Compara extração e detecções com o gabarito: acurácia por campo, precisão e recall, % automação.",
         "why": "Qualidade da IA medida, nunca afirmada.",
-        "how": "A definir nas decisões do passo 4.",
-        "adrs": [], "issues": [], "files": []
+        "how": "Offline no CI com respostas gravadas (falha abaixo da meta); ao vivo sob demanda e quando muda prompt/modelo; inclui casos de prompt injection.",
+        "adrs": ["0012"], "issues": [], "files": []
       },
       {
         "id": "ci", "title": "Portão automático", "tech": "GitHub Actions", "status": "planned",
@@ -273,6 +273,7 @@ window.PROJECT_MAP = {
     "0008": { "file": "0008-extracao.md", "title": "Extração", "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.", "why": "Menos peças no prazo; IA só onde não há dado estruturado." },
     "0009": { "file": "0009-regras-e-confianca.md", "title": "Regras e confiança", "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.", "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada." },
     "0010": { "file": "0010-interface.md", "title": "Interface", "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.", "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção." },
-    "0011": { "file": "0011-contrato-da-api.md", "title": "Contrato da API", "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.", "why": "Contrato revisável sem duplicação; padrão que um integrador espera." }
+    "0011": { "file": "0011-contrato-da-api.md", "title": "Contrato da API", "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.", "why": "Contrato revisável sem duplicação; padrão que um integrador espera." },
+    "0012": { "file": "0012-testes-eval-e-seguranca-de-ia.md", "title": "Testes, eval e segurança de IA", "decision": "Técnica de teste por camada; eval offline como portão do CI e ao vivo sob demanda; IA sem poder de decisão.", "why": "Regressão barrada sem gastar cota; injection neutralizada pela arquitetura." }
   }
 };

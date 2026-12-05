@@ -15,3 +15,4 @@ Cada decisão de arquitetura fica registrada aqui. Para criar uma nova, copie o 
 | [0009](0009-regras-e-confianca.md) | Confiança = autoconsistência determinística; tolerância de valor zero | Aceito |
 | [0010](0010-interface.md) | Streamlit como cliente fino da API | Aceito |
 | [0011](0011-contrato-da-api.md) | FastAPI code-first; OpenAPI versionado; RFC 9457; idempotência | Aceito |
+| [0012](0012-testes-eval-e-seguranca-de-ia.md) | Testes por camada; eval offline no CI e ao vivo sob demanda; IA sem poder de decisão | Aceito |
