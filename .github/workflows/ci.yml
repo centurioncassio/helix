@@ -33,6 +33,8 @@ jobs:
         run: uv run --locked mypy
       - name: pytest
         run: uv run --locked pytest -q
+      - name: contrato OpenAPI sem diff
+        run: uv run --locked python -m helix.adapters.api.openapi --check
       - name: check_map
         run: uv run --locked python docs/map/check_map.py
 

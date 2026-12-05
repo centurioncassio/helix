@@ -140,3 +140,15 @@ class PayableRow(Base):
     state: Mapped[str] = mapped_column(String(32))
     boleto_id: Mapped[str | None] = mapped_column(String(36))
     corrected_by: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
+class IdempotencyRow(Base):
+    """Stored response of a human action, replayed for the same Idempotency-Key (ADR-0011)."""
+
+    __tablename__ = "idempotency_keys"
+
+    key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(255))
+    status: Mapped[int] = mapped_column(Integer)
+    body: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

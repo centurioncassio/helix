@@ -83,3 +83,12 @@ def commit_payable_transition(
         if session.execute(stmt).rowcount != 1:  # type: ignore[attr-defined]  # CursorResult
             raise StalePayableError(f"payable {p.id}: not in state {source.state}")
         record_action(session, transition.action, correlation_id=p.nfe_id)
+
+
+def list_payables(engine: Engine, state: PayableState | None = None) -> list[Payable]:
+    """The payables schedule, by due date; optionally only one state."""
+    stmt = select(PayableRow).order_by(PayableRow.due_date, PayableRow.id)
+    if state is not None:
+        stmt = stmt.where(PayableRow.state == state.value)
+    with Session(engine) as session:
+        return [_to_domain(r) for r in session.scalars(stmt)]

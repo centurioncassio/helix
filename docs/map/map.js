@@ -125,17 +125,19 @@ window.PROJECT_MAP = {
           "id": "ingestao",
           "title": "Caixa de entrada",
           "tech": "Pasta monitorada · upload via API",
-          "status": "doing",
+          "status": "done",
           "summary": "Recebe arquivos e descarta duplicados",
           "what": "Aceita XML, PDF e imagem por upload (pasta monitorada cortada, R4); o mesmo arquivo nunca entra duas vezes.",
           "why": "Idempotência: reenviar um documento não pode gerar pagamento duplicado.",
-          "how": "SHA-256 único no banco e arquivo guardado pelo hash; tipo por magic bytes; limite 10 MB e 20 páginas; recusa 413/415 em RFC 9457. Falta o endpoint (#14).",
+          "how": "SHA-256 único no banco e arquivo guardado pelo hash; tipo por magic bytes; limite 10 MB e 20 páginas; recusa 413/415 em RFC 9457. Endpoint POST /api/v1/documents corta o corpo acima de 10 MB durante o recebimento (#14).",
           "adrs": [],
           "issues": [
-            9
+            9,
+            14
           ],
           "files": [
             "src/helix/adapters/ingestion/upload.py",
+            "src/helix/adapters/api/app.py",
             "migrations/versions/0002_documentos_recebidos_ingestao.py"
           ]
         },
@@ -435,11 +437,11 @@ window.PROJECT_MAP = {
         "id": "api",
         "title": "API",
         "tech": "FastAPI · OpenAPI · RFC 9457",
-        "status": "planned",
+        "status": "doing",
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "Code-first, /api/v1, spec versionado com diff no CI, Problem Details, upload idempotente por hash, Idempotency-Key nas ações.",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam correção de documento, exportação e erp-sim.",
         "adrs": [
           "0011"
         ],
@@ -449,6 +451,9 @@ window.PROJECT_MAP = {
         ],
         "files": [
           "src/helix/adapters/api/",
+          "src/helix/application/human_actions.py",
+          "src/helix/adapters/db/idempotency.py",
+          "migrations/versions/0005_idempotencia.py",
           "docs/api/openapi.json"
         ]
       },
