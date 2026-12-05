@@ -2,290 +2,830 @@ window.PROJECT_MAP = {
   "project": "Helix",
   "tagline": "Documentos de fornecedores viram títulos a pagar conferidos; só as exceções chegam ao financeiro",
   "updated": "2026-12-05",
-  "repo": "",
+  "repo": "https://github.com/centurioncassio/helix",
   "milestones": [
-    { "id": "M0", "title": "Fundação", "closed": 0, "total": 0 },
-    { "id": "M1", "title": "Fatia vertical", "closed": 0, "total": 0 },
-    { "id": "M2", "title": "Completo", "closed": 0, "total": 0 },
-    { "id": "M3", "title": "Vitrine", "closed": 0, "total": 0 }
+    {
+      "id": "M0",
+      "title": "Fundação",
+      "closed": 0,
+      "total": 4
+    },
+    {
+      "id": "M1",
+      "title": "Fatia vertical",
+      "closed": 0,
+      "total": 13
+    },
+    {
+      "id": "M2",
+      "title": "Completo",
+      "closed": 0,
+      "total": 6
+    },
+    {
+      "id": "M3",
+      "title": "Vitrine",
+      "closed": 0,
+      "total": 2
+    }
   ],
   "coverage": {
-    "include": [],
-    "exclude": ["**/__init__.py"]
+    "include": [
+      "src/helix/**/*.py"
+    ],
+    "exclude": [
+      "**/__init__.py"
+    ]
   },
   "phases": [
-    { "id": "preparar", "title": "Gerar os documentos de demonstração", "when": "Uma vez; resultado versionado", "summary": "Dos pedidos Olist até NF-e, boletos e escaneados com gabarito" },
-    { "id": "processar", "title": "Processar a caixa de entrada", "when": "A cada documento que chega", "summary": "Do arquivo recebido até o documento conferido contra o pedido" },
-    { "id": "decidir", "title": "Decidir e agendar o pagamento", "when": "Quando há exceção ou documento aprovado", "summary": "Da exceção tratada até o título na agenda de pagamentos" }
+    {
+      "id": "preparar",
+      "title": "Gerar os documentos de demonstração",
+      "when": "Uma vez; resultado versionado",
+      "summary": "Dos pedidos Olist até NF-e, boletos e escaneados com gabarito"
+    },
+    {
+      "id": "processar",
+      "title": "Processar a caixa de entrada",
+      "when": "A cada documento que chega",
+      "summary": "Do arquivo recebido até o documento conferido contra o pedido"
+    },
+    {
+      "id": "decidir",
+      "title": "Decidir e agendar o pagamento",
+      "when": "Quando há exceção ou documento aprovado",
+      "summary": "Da exceção tratada até o título na agenda de pagamentos"
+    }
   ],
   "layers": [
     {
-      "id": "geracao", "phase": "preparar", "title": "Criar documentos com erros conhecidos", "tech": "Gerador de documentos",
+      "id": "geracao",
+      "phase": "preparar",
+      "title": "Criar documentos com erros conhecidos",
+      "tech": "Gerador de documentos",
       "learn": "Como não usamos notas reais, o próprio projeto gera os documentos a partir dos pedidos Olist e injeta erros de propósito. Cada documento sai com um gabarito (o que é o certo), que é a base para medir a IA e as regras.",
       "components": [
         {
-          "id": "gerador", "title": "Gerador de documentos", "tech": "nfelib · brazilfiscalreport · Pillow", "status": "planned",
+          "id": "gerador",
+          "title": "Gerador de documentos",
+          "tech": "nfelib · brazilfiscalreport · Pillow",
+          "status": "planned",
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
           "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML; boleto FEBRABAN próprio em 3 estilos; escaneado com Pillow; semente fixa.",
-          "adrs": ["0007"], "issues": [], "files": []
+          "adrs": [
+            "0007"
+          ],
+          "issues": [
+            7,
+            18
+          ],
+          "files": [
+            "src/helix/generator/"
+          ]
         },
         {
-          "id": "gabarito", "title": "Gabarito e erros injetados", "tech": "JSON por documento", "status": "planned",
+          "id": "gabarito",
+          "title": "Gabarito e erros injetados",
+          "tech": "JSON por documento",
+          "status": "planned",
           "summary": "Guarda a resposta certa de cada documento",
           "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado e data incoerente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
           "how": "JSON por documento com campos esperados e erros injetados; gerado com a mesma semente dos documentos.",
-          "adrs": ["0007"], "issues": [], "files": []
+          "adrs": [
+            "0007"
+          ],
+          "issues": [
+            7,
+            18
+          ],
+          "files": [
+            "data/demo/"
+          ]
         }
       ]
     },
     {
-      "id": "entrada", "phase": "processar", "title": "Receber o documento", "tech": "Ingestão",
+      "id": "entrada",
+      "phase": "processar",
+      "title": "Receber o documento",
+      "tech": "Ingestão",
       "components": [
         {
-          "id": "ingestao", "title": "Caixa de entrada", "tech": "Pasta monitorada · upload via API", "status": "planned",
+          "id": "ingestao",
+          "title": "Caixa de entrada",
+          "tech": "Pasta monitorada · upload via API",
+          "status": "planned",
           "summary": "Recebe arquivos e descarta duplicados",
           "what": "Aceita XML, PDF e imagem por pasta monitorada ou upload; o mesmo arquivo nunca entra duas vezes.",
           "why": "Idempotência: reenviar um documento não pode gerar pagamento duplicado.",
           "how": "Hash do conteúdo do arquivo como chave; detalhes nas decisões.",
-          "adrs": [], "issues": [], "files": []
+          "adrs": [],
+          "issues": [
+            9
+          ],
+          "files": [
+            "src/helix/adapters/ingestion/"
+          ]
         },
         {
-          "id": "worker", "title": "Processador", "tech": "Worker · estado como fila", "status": "planned",
+          "id": "worker",
+          "title": "Processador",
+          "tech": "Worker · estado como fila",
+          "status": "planned",
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
           "how": "Reivindicação atômica no banco, passos idempotentes, retry com backoff; esgotou → exceção.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
-          "adrs": ["0004"], "issues": [], "files": []
+          "adrs": [
+            "0004"
+          ],
+          "issues": [
+            10
+          ],
+          "files": [
+            "src/helix/application/worker.py"
+          ]
         }
       ]
     },
     {
-      "id": "extracao", "phase": "processar", "title": "Ler os dados do documento", "tech": "Extração",
+      "id": "extracao",
+      "phase": "processar",
+      "title": "Ler os dados do documento",
+      "tech": "Extração",
       "learn": "A NF-e já nasce em XML estruturado, então é lida por código, sem IA. Boleto e documento escaneado só existem como PDF ou imagem: aí uma IA que lê imagem (LLM multimodal) extrai os campos, e um schema confere o formato da resposta.",
       "components": [
         {
-          "id": "parser_xml", "title": "Leitor de NF-e (XML)", "tech": "Parser determinístico", "status": "planned",
+          "id": "parser_xml",
+          "title": "Leitor de NF-e (XML)",
+          "tech": "Parser determinístico",
+          "status": "planned",
           "summary": "Lê a NF-e em XML sem usar IA",
           "what": "Extrai CNPJ, número, chave de acesso, datas, itens e total do XML da NF-e.",
           "why": "Onde existe dado estruturado, IA só adicionaria custo e erro.",
           "how": "Bindings NF-e 4.00 do nfelib; testado também contra XMLs de exemplo externos ao gerador.",
-          "adrs": ["0008"], "issues": [], "files": []
+          "adrs": [
+            "0008"
+          ],
+          "issues": [
+            11
+          ],
+          "files": [
+            "src/helix/adapters/extraction/nfe_xml.py"
+          ]
         },
         {
-          "id": "extrator_ia", "title": "Extrator por IA", "tech": "Gemini multimodal · Pydantic", "status": "planned",
+          "id": "extrator_ia",
+          "title": "Extrator por IA",
+          "tech": "Gemini multimodal · Pydantic",
+          "status": "planned",
           "summary": "Lê boleto e escaneado e devolve campos conferidos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
           "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt; modo offline gravado.",
           "question": "Cota gratuita do Gemini não é publicada: o spike mede antes de fixar o tamanho do eval ao vivo.",
-          "adrs": ["0008"], "issues": [], "files": []
+          "adrs": [
+            "0008"
+          ],
+          "issues": [
+            19
+          ],
+          "files": [
+            "src/helix/adapters/extraction/llm/",
+            "prompts/"
+          ]
         }
       ]
     },
     {
-      "id": "conferencia", "phase": "processar", "title": "Conferir o documento", "tech": "Regras · conciliação",
+      "id": "conferencia",
+      "phase": "processar",
+      "title": "Conferir o documento",
+      "tech": "Regras · conciliação",
       "components": [
         {
-          "id": "regras", "title": "Regras de validação", "tech": "Código determinístico", "status": "planned",
+          "id": "regras",
+          "title": "Regras de validação",
+          "tech": "Código determinístico",
+          "status": "planned",
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Valida dígito do CNPJ, da chave de acesso e da linha digitável, soma dos itens e coerência das datas.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
           "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas.",
-          "adrs": ["0009"], "issues": [], "files": []
+          "adrs": [
+            "0009"
+          ],
+          "issues": [
+            6,
+            12,
+            23
+          ],
+          "files": [
+            "src/helix/domain/rules/"
+          ]
         },
         {
-          "id": "conciliacao", "title": "Conciliação com o pedido", "tech": "Regras de casamento", "status": "planned",
+          "id": "conciliacao",
+          "title": "Conciliação com o pedido",
+          "tech": "Regras de casamento",
+          "status": "planned",
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
           "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero.",
-          "adrs": ["0005", "0009"], "issues": [], "files": []
+          "adrs": [
+            "0005",
+            "0009"
+          ],
+          "issues": [
+            5,
+            12,
+            20
+          ],
+          "files": [
+            "src/helix/domain/matching.py"
+          ]
         }
       ]
     },
     {
-      "id": "decisao", "phase": "decidir", "title": "Tratar exceções", "tech": "Fila · papéis",
+      "id": "decisao",
+      "phase": "decidir",
+      "title": "Tratar exceções",
+      "tech": "Fila · papéis",
       "learn": "Segregação de funções é um controle financeiro clássico: quem corrige um documento não pode ser quem libera o pagamento dele. Aqui o analista trata exceções até um limite de valor, e o gestor aprova acima disso.",
       "components": [
         {
-          "id": "fila", "title": "Fila de exceções", "tech": "Streamlit", "status": "planned",
+          "id": "fila",
+          "title": "Fila de exceções",
+          "tech": "Streamlit",
+          "status": "planned",
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
           "how": "Página Streamlit que só mostra e envia; toda ação é chamada à API.",
-          "adrs": ["0010"], "issues": [], "files": []
+          "adrs": [
+            "0010"
+          ],
+          "issues": [
+            16
+          ],
+          "files": [
+            "src/helix/adapters/ui/"
+          ]
         },
         {
-          "id": "papeis", "title": "Papéis e alçada", "tech": "Login simulado", "status": "planned",
+          "id": "papeis",
+          "title": "Papéis e alçada",
+          "tech": "Login simulado",
+          "status": "planned",
           "summary": "Analista e gestor, com limite e segregação",
           "what": "Analista aprova até o limite; gestor aprova acima e nunca o que ele mesmo corrigiu.",
           "why": "Controle real de contas a pagar, provado por teste.",
           "how": "Invariantes I7–I9 no domínio; usuário simulado enviado à API em cada chamada; teste chama a API sem a UI.",
-          "adrs": ["0005", "0010", "0011"], "issues": [], "files": []
+          "adrs": [
+            "0005",
+            "0010",
+            "0011"
+          ],
+          "issues": [
+            15
+          ],
+          "files": [
+            "src/helix/domain/approval.py"
+          ]
         }
       ]
     },
     {
-      "id": "saida", "phase": "decidir", "title": "Agendar o pagamento", "tech": "Títulos a pagar",
+      "id": "saida",
+      "phase": "decidir",
+      "title": "Agendar o pagamento",
+      "tech": "Títulos a pagar",
       "components": [
         {
-          "id": "titulos", "title": "Agenda de pagamentos", "tech": "Títulos a pagar", "status": "planned",
+          "id": "titulos",
+          "title": "Agenda de pagamentos",
+          "tech": "Títulos a pagar",
+          "status": "planned",
           "summary": "Documento aprovado vira título com vencimento",
           "what": "Cria o título (vencimento, valor, fornecedor, pedido) e o mostra na agenda.",
           "why": "Fecha o ciclo do documento até o pagamento agendado.",
           "how": "Um título por duplicata; estados em docs/domain.md (AGUARDANDO_BOLETO → PRONTO → APROVADO → EXPORTADO).",
-          "adrs": ["0005"], "issues": [], "files": []
+          "adrs": [
+            "0005"
+          ],
+          "issues": [
+            5,
+            13,
+            16
+          ],
+          "files": [
+            "src/helix/domain/payable.py",
+            "src/helix/domain/document.py"
+          ]
         },
         {
-          "id": "exportacao", "title": "Exportação para o ERP", "tech": "CSV · API simulada", "status": "planned",
+          "id": "exportacao",
+          "title": "Exportação para o ERP",
+          "tech": "CSV · API simulada",
+          "status": "planned",
           "summary": "Entrega os títulos ao sistema contábil",
           "what": "Exporta os títulos em CSV e por uma API de ERP simulada.",
           "why": "Mostra a integração que uma empresa real precisaria.",
           "how": "CSV e endpoint erp-sim com Idempotency-Key; contrato em docs/api/openapi.json.",
-          "adrs": ["0011"], "issues": [], "files": []
+          "adrs": [
+            "0011"
+          ],
+          "issues": [
+            22
+          ],
+          "files": [
+            "src/helix/adapters/export/"
+          ]
         }
       ]
     }
   ],
   "foundation": {
-    "id": "fundacao", "title": "Base do projeto", "tech": "Fundação",
+    "id": "fundacao",
+    "title": "Base do projeto",
+    "tech": "Fundação",
     "summary": "Vale para todas as fases: como o trabalho é decidido, verificado e medido.",
     "components": [
       {
-        "id": "process", "title": "Processo", "tech": "ADRs · Issues · PRs", "status": "doing",
+        "id": "process",
+        "title": "Processo",
+        "tech": "ADRs · Issues · PRs",
+        "status": "doing",
         "summary": "Toda decisão registrada; toda mudança revisada",
         "what": "Visão do produto, decisões registradas (ADRs), regras para os agentes e entregas em marcos.",
         "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
         "how": "Um PR por issue, com evidência medida; merge pelo agente com CI verde e revisor independente.",
-        "adrs": ["0001", "0002", "0003"], "issues": [], "files": ["docs/vision.md", "docs/domain.md", "docs/planejamento.md", "docs/spikes/", "docs/map/", "docs/adr/"]
+        "adrs": [
+          "0001",
+          "0002",
+          "0003"
+        ],
+        "issues": [
+          1,
+          3,
+          4,
+          25
+        ],
+        "files": [
+          "docs/vision.md",
+          "docs/domain.md",
+          "docs/planejamento.md",
+          "docs/spikes/",
+          "docs/map/",
+          "docs/adr/"
+        ]
       },
       {
-        "id": "api", "title": "API", "tech": "FastAPI · OpenAPI · RFC 9457", "status": "planned",
+        "id": "api",
+        "title": "API",
+        "tech": "FastAPI · OpenAPI · RFC 9457",
+        "status": "planned",
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
         "how": "Code-first, /api/v1, spec versionado com diff no CI, Problem Details, upload idempotente por hash, Idempotency-Key nas ações.",
-        "adrs": ["0011"], "issues": [], "files": []
+        "adrs": [
+          "0011"
+        ],
+        "issues": [
+          9,
+          14
+        ],
+        "files": [
+          "src/helix/adapters/api/",
+          "docs/api/openapi.json"
+        ]
       },
       {
-        "id": "banco", "title": "Banco de dados", "tech": "SQLite · SQLAlchemy · Alembic", "status": "planned",
+        "id": "banco",
+        "title": "Banco de dados",
+        "tech": "SQLite · SQLAlchemy · Alembic",
+        "status": "planned",
         "summary": "Guarda documentos, títulos, fila e auditoria",
         "what": "Banco transacional único do sistema, com o esquema versionado por migrações.",
         "why": "Zero instalação e testes rápidos; o caminho para Postgres fica aberto.",
         "how": "SQLite em WAL; SQLAlchemy 2; Alembic; reivindicação do worker com UPDATE … RETURNING isolada num adaptador.",
         "question": "SQLite em vez de Postgres: suficiente para o lote de demonstração, não para volume alto.",
-        "adrs": ["0006"], "issues": [], "files": []
+        "adrs": [
+          "0006"
+        ],
+        "issues": [
+          8
+        ],
+        "files": [
+          "src/helix/adapters/db/",
+          "migrations/"
+        ]
       },
       {
-        "id": "auditoria", "title": "Trilha de auditoria", "tech": "Log por documento", "status": "planned",
+        "id": "auditoria",
+        "title": "Trilha de auditoria",
+        "tech": "Log por documento",
+        "status": "planned",
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
         "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
         "how": "Tabela de Ações só de inserção (I11); logs JSON com correlation_id ligando log, ação e chamada de LLM.",
-        "adrs": ["0005", "0013"], "issues": [], "files": []
+        "adrs": [
+          "0005",
+          "0013"
+        ],
+        "issues": [
+          5,
+          8,
+          17
+        ],
+        "files": [
+          "src/helix/domain/audit.py",
+          "src/helix/logging.py"
+        ]
       },
       {
-        "id": "eval", "title": "Medição de acerto", "tech": "Eval vs. gabarito", "status": "planned",
+        "id": "eval",
+        "title": "Medição de acerto",
+        "tech": "Eval vs. gabarito",
+        "status": "planned",
         "summary": "Mede extração e detecção de erros com números",
         "what": "Compara extração e detecções com o gabarito: acurácia por campo, precisão e recall, % automação.",
         "why": "Qualidade da IA medida, nunca afirmada.",
         "how": "Offline no CI com respostas gravadas (falha abaixo da meta); ao vivo sob demanda e quando muda prompt/modelo; inclui casos de prompt injection.",
-        "adrs": ["0012"], "issues": [], "files": []
+        "adrs": [
+          "0012"
+        ],
+        "issues": [
+          21
+        ],
+        "files": [
+          "src/helix/eval/"
+        ]
       },
       {
-        "id": "ci", "title": "Portão automático", "tech": "GitHub Actions", "status": "planned",
+        "id": "ci",
+        "title": "Portão automático",
+        "tech": "GitHub Actions",
+        "status": "planned",
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
         "how": ".github/workflows/ci.yml: ruff, mypy, pytest, eval offline, check_map, diff do OpenAPI, build + smoke da imagem; Actions por SHA, uv sync --locked, Dependabot, gitleaks.",
-        "adrs": ["0003", "0013"], "issues": [], "files": []
-      }
-,
+        "adrs": [
+          "0003",
+          "0013"
+        ],
+        "issues": [
+          1,
+          2
+        ],
+        "files": [
+          ".github/workflows/",
+          "pyproject.toml",
+          ".pre-commit-config.yaml"
+        ]
+      },
       {
-        "id": "deploy", "title": "Demo pública", "tech": "Render free · Docker", "status": "planned",
+        "id": "deploy",
+        "title": "Demo pública",
+        "tech": "Render free · Docker",
+        "status": "planned",
         "summary": "Qualquer avaliador usa o Helix pelo navegador",
         "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado.",
         "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
         "how": "Dockerfile com supervisor de processos; Streamlit público, API e worker em localhost; SQLite recriado no boot; LLM offline.",
         "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
-        "adrs": ["0014"], "issues": [], "files": []
+        "adrs": [
+          "0014"
+        ],
+        "issues": [
+          24
+        ],
+        "files": [
+          "Dockerfile",
+          "deploy/"
+        ]
       }
     ]
   },
   "links": [
-    { "from": "gerador", "to": "ingestao", "label": "documentos de demonstração" },
-    { "from": "gerador", "to": "gabarito" },
-    { "from": "ingestao", "to": "worker", "label": "documento recebido" },
-    { "from": "worker", "to": "parser_xml", "label": "XML" },
-    { "from": "worker", "to": "extrator_ia", "label": "PDF / imagem" },
-    { "from": "parser_xml", "to": "regras", "label": "campos" },
-    { "from": "extrator_ia", "to": "regras", "label": "campos validados por schema" },
-    { "from": "regras", "to": "conciliacao" },
-    { "from": "conciliacao", "to": "titulos", "label": "bateu" },
-    { "from": "conciliacao", "to": "fila", "label": "exceção" },
-    { "from": "fila", "to": "papeis" },
-    { "from": "papeis", "to": "titulos", "label": "aprovado" },
-    { "from": "titulos", "to": "exportacao" },
-    { "from": "fila", "to": "api", "label": "ações do analista e do gestor" },
-    { "from": "api", "to": "ingestao", "label": "upload" },
-    { "from": "gabarito", "to": "eval" }
+    {
+      "from": "gerador",
+      "to": "ingestao",
+      "label": "documentos de demonstração"
+    },
+    {
+      "from": "gerador",
+      "to": "gabarito"
+    },
+    {
+      "from": "ingestao",
+      "to": "worker",
+      "label": "documento recebido"
+    },
+    {
+      "from": "worker",
+      "to": "parser_xml",
+      "label": "XML"
+    },
+    {
+      "from": "worker",
+      "to": "extrator_ia",
+      "label": "PDF / imagem"
+    },
+    {
+      "from": "parser_xml",
+      "to": "regras",
+      "label": "campos"
+    },
+    {
+      "from": "extrator_ia",
+      "to": "regras",
+      "label": "campos validados por schema"
+    },
+    {
+      "from": "regras",
+      "to": "conciliacao"
+    },
+    {
+      "from": "conciliacao",
+      "to": "titulos",
+      "label": "bateu"
+    },
+    {
+      "from": "conciliacao",
+      "to": "fila",
+      "label": "exceção"
+    },
+    {
+      "from": "fila",
+      "to": "papeis"
+    },
+    {
+      "from": "papeis",
+      "to": "titulos",
+      "label": "aprovado"
+    },
+    {
+      "from": "titulos",
+      "to": "exportacao"
+    },
+    {
+      "from": "fila",
+      "to": "api",
+      "label": "ações do analista e do gestor"
+    },
+    {
+      "from": "api",
+      "to": "ingestao",
+      "label": "upload"
+    },
+    {
+      "from": "gabarito",
+      "to": "eval"
+    }
   ],
   "flows": [
     {
-      "id": "xml_direto", "title": "Uma NF-e que bate com o pedido",
+      "id": "xml_direto",
+      "title": "Uma NF-e que bate com o pedido",
       "intro": "Um fornecedor envia o XML da NF-e de um pedido, com tudo certo.",
       "steps": [
-        { "at": "ingestao", "text": "O XML cai na pasta; o hash confirma que é novo." },
-        { "at": "parser_xml", "text": "O leitor extrai CNPJ, chave, itens e total, sem IA." },
-        { "at": "regras", "text": "Dígitos, soma dos itens e datas conferem." },
-        { "at": "conciliacao", "text": "Pedido, fornecedor e valor batem com a base." },
-        { "at": "titulos", "text": "O título entra na agenda com o vencimento do boleto." }
+        {
+          "at": "ingestao",
+          "text": "O XML cai na pasta; o hash confirma que é novo."
+        },
+        {
+          "at": "parser_xml",
+          "text": "O leitor extrai CNPJ, chave, itens e total, sem IA."
+        },
+        {
+          "at": "regras",
+          "text": "Dígitos, soma dos itens e datas conferem."
+        },
+        {
+          "at": "conciliacao",
+          "text": "Pedido, fornecedor e valor batem com a base."
+        },
+        {
+          "at": "titulos",
+          "text": "O título entra na agenda com o vencimento do boleto."
+        }
       ]
     },
     {
-      "id": "boleto_excecao", "title": "Um boleto escaneado com valor divergente",
+      "id": "boleto_excecao",
+      "title": "Um boleto escaneado com valor divergente",
       "intro": "Chega a foto de um boleto cujo valor não bate com o pedido.",
       "steps": [
-        { "at": "ingestao", "text": "A imagem entra pela API de upload." },
-        { "at": "extrator_ia", "text": "A IA extrai linha digitável, valor e vencimento; o schema confere o formato." },
-        { "at": "regras", "text": "O dígito da linha digitável confere." },
-        { "at": "conciliacao", "text": "O valor diverge do pedido além da tolerância: vira exceção." },
-        { "at": "fila", "text": "O analista vê o motivo e corrige ou rejeita." },
-        { "at": "papeis", "text": "Acima do limite, só o gestor aprova, e nunca o que ele corrigiu." }
+        {
+          "at": "ingestao",
+          "text": "A imagem entra pela API de upload."
+        },
+        {
+          "at": "extrator_ia",
+          "text": "A IA extrai linha digitável, valor e vencimento; o schema confere o formato."
+        },
+        {
+          "at": "regras",
+          "text": "O dígito da linha digitável confere."
+        },
+        {
+          "at": "conciliacao",
+          "text": "O valor diverge do pedido além da tolerância: vira exceção."
+        },
+        {
+          "at": "fila",
+          "text": "O analista vê o motivo e corrige ou rejeita."
+        },
+        {
+          "at": "papeis",
+          "text": "Acima do limite, só o gestor aprova, e nunca o que ele corrigiu."
+        }
       ]
     }
   ],
   "docs": [
     {
-      "id": "visao", "title": "O projeto em 1 minuto", "source": "docs/vision.md",
+      "id": "visao",
+      "title": "O projeto em 1 minuto",
+      "source": "docs/vision.md",
       "sections": [
-        { "h": "Problema", "items": ["Financeiro digita e confere à mão cada NF-e e boleto dos fornecedores de dropshipping.", "Erros chegam ao pagamento: valor divergente, duplicidade, fornecedor errado."] },
-        { "h": "Para quem", "items": ["Analista financeiro: só trata exceções.", "Gestor financeiro: aprova acima do limite."] },
-        { "h": "O que entrega", "items": ["Caixa mista: XML lido por código, PDF e imagem por IA.", "Regras e conciliação com o pedido; exceções com segregação de funções.", "Título a pagar na agenda, exportado para o ERP, com trilha de auditoria."] },
-        { "h": "Como saber se deu certo", "items": ["Acurácia de extração por campo vs. gabarito.", "Precisão e recall nos erros injetados.", "% automação vs. % exceção.", "Perfil portfólio + auditoria e segregação de funções; metas em docs/vision.md."] },
-        { "h": "Fora do escopo", "items": ["CNAB e pagamento real; login real; NFS-e; SEFAZ; e-mail; multiempresa."] }
+        {
+          "h": "Problema",
+          "items": [
+            "Financeiro digita e confere à mão cada NF-e e boleto dos fornecedores de dropshipping.",
+            "Erros chegam ao pagamento: valor divergente, duplicidade, fornecedor errado."
+          ]
+        },
+        {
+          "h": "Para quem",
+          "items": [
+            "Analista financeiro: só trata exceções.",
+            "Gestor financeiro: aprova acima do limite."
+          ]
+        },
+        {
+          "h": "O que entrega",
+          "items": [
+            "Caixa mista: XML lido por código, PDF e imagem por IA.",
+            "Regras e conciliação com o pedido; exceções com segregação de funções.",
+            "Título a pagar na agenda, exportado para o ERP, com trilha de auditoria."
+          ]
+        },
+        {
+          "h": "Como saber se deu certo",
+          "items": [
+            "Acurácia de extração por campo vs. gabarito.",
+            "Precisão e recall nos erros injetados.",
+            "% automação vs. % exceção.",
+            "Perfil portfólio + auditoria e segregação de funções; metas em docs/vision.md."
+          ]
+        },
+        {
+          "h": "Fora do escopo",
+          "items": [
+            "CNAB e pagamento real; login real; NFS-e; SEFAZ; e-mail; multiempresa."
+          ]
+        }
       ]
     },
-    { "id": "decisoes", "kind": "adrs", "title": "Decisões tomadas", "source": "docs/adr/README.md", "intro": "Cada decisão de arquitetura, em uma linha, com o motivo e onde ela aparece no mapa." }
+    {
+      "id": "regras",
+      "title": "Regras do projeto",
+      "source": "AGENTS.md",
+      "sections": [
+        {
+          "h": "Fluxo",
+          "items": [
+            "Uma issue por vez → branch → PR com evidência medida → revisor Opus → squash.",
+            "Merge pelo agente; para no responsável só nos gatilhos de exceção."
+          ]
+        },
+        {
+          "h": "Inegociável",
+          "items": [
+            "Nenhum número inventado; causa raiz, não remendo.",
+            "IA nunca decide validade, autorização ou dinheiro.",
+            "Mitigações de docs/threats.md são critério de aceite."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decisoes",
+      "kind": "adrs",
+      "title": "Decisões tomadas",
+      "source": "docs/adr/README.md",
+      "intro": "Cada decisão de arquitetura, em uma linha, com o motivo e onde ela aparece no mapa."
+    },
+    {
+      "id": "rodar",
+      "title": "Como rodar",
+      "source": "README.md",
+      "sections": [
+        {
+          "h": "Hoje",
+          "items": [
+            "Em planejamento; comandos entram no M1.",
+            "Riscos aceitos: identidade simulada, dados fictícios."
+          ]
+        }
+      ]
+    }
   ],
   "adrs": {
-    "0001": { "file": "0001-processo-de-engenharia.md", "title": "Processo de engenharia", "decision": "Trabalho em GitHub Issues por marco; decisões em ADRs; fatia ponta a ponta primeiro.", "why": "Processo rastreável sem burocracia, e projeto apresentável desde cedo." },
-    "0002": { "file": "0002-fluxo-git.md", "title": "Fluxo Git", "decision": "Toda mudança nasce de uma issue e entra na main só por PR, com squash.", "why": "O erro do agente para no PR; a main fica sempre funcionando." },
-    "0003": { "file": "0003-stack-base.md", "title": "Stack base", "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.", "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo." },
-    "0004": { "file": "0004-arquitetura-e-processamento.md", "title": "Arquitetura e processamento", "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.", "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria." },
-    "0005": { "file": "0005-conciliacao-tres-vias.md", "title": "Conciliação em três vias", "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.", "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro." },
-    "0006": { "file": "0006-banco-e-migracoes.md", "title": "Banco e migrações", "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.", "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres." },
-    "0007": { "file": "0007-geracao-de-documentos.md", "title": "Geração de documentos", "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.", "why": "Fidelidade ao padrão real dá credibilidade às métricas." },
-    "0008": { "file": "0008-extracao.md", "title": "Extração", "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.", "why": "Menos peças no prazo; IA só onde não há dado estruturado." },
-    "0009": { "file": "0009-regras-e-confianca.md", "title": "Regras e confiança", "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.", "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada." },
-    "0010": { "file": "0010-interface.md", "title": "Interface", "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.", "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção." },
-    "0011": { "file": "0011-contrato-da-api.md", "title": "Contrato da API", "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.", "why": "Contrato revisável sem duplicação; padrão que um integrador espera." },
-    "0012": { "file": "0012-testes-eval-e-seguranca-de-ia.md", "title": "Testes, eval e segurança de IA", "decision": "Técnica de teste por camada; eval offline como portão do CI e ao vivo sob demanda; IA sem poder de decisão.", "why": "Regressão barrada sem gastar cota; injection neutralizada pela arquitetura." },
-    "0013": { "file": "0013-ci-supply-chain-logs-e-releases.md", "title": "CI, supply chain, logs e releases", "decision": "GitHub Actions com todos os gates; Actions por SHA e lockfile; logs JSON com correlation id; tag SemVer por milestone.", "why": "Padrão de mercado, barato e visível para quem avalia." },
-    "0014": { "file": "0014-deploy.md", "title": "Deploy", "decision": "Render free com um container; SQLite recriado no boot; LLM offline.", "why": "Única opção gratuita que roda o sistema inteiro com URL pública estável." }
+    "0001": {
+      "file": "0001-processo-de-engenharia.md",
+      "title": "Processo de engenharia",
+      "decision": "Trabalho em GitHub Issues por marco; decisões em ADRs; fatia ponta a ponta primeiro.",
+      "why": "Processo rastreável sem burocracia, e projeto apresentável desde cedo."
+    },
+    "0002": {
+      "file": "0002-fluxo-git.md",
+      "title": "Fluxo Git",
+      "decision": "Toda mudança nasce de uma issue e entra na main só por PR, com squash.",
+      "why": "O erro do agente para no PR; a main fica sempre funcionando."
+    },
+    "0003": {
+      "file": "0003-stack-base.md",
+      "title": "Stack base",
+      "decision": "Python 3.14 + uv + ruff + mypy --strict + pytest.",
+      "why": "Versão madura com bugfix ativo e verificador de tipos estável para o prazo."
+    },
+    "0004": {
+      "file": "0004-arquitetura-e-processamento.md",
+      "title": "Arquitetura e processamento",
+      "decision": "Monólito modular; API + worker; o estado do documento no banco é a fila.",
+      "why": "Sem infra extra, sem perder trabalho, e uma só máquina de estados para fila e auditoria."
+    },
+    "0005": {
+      "file": "0005-conciliacao-tres-vias.md",
+      "title": "Conciliação em três vias",
+      "decision": "Título nasce da duplicata da NF-e conciliada e só fica pronto com o boleto casado.",
+      "why": "Controle padrão de contas a pagar: barra boleto sem nota e pagamento sem lastro."
+    },
+    "0006": {
+      "file": "0006-banco-e-migracoes.md",
+      "title": "Banco e migrações",
+      "decision": "SQLite (WAL) + SQLAlchemy 2 + Alembic.",
+      "why": "Atende os requisitos sem Docker e mantém o caminho para Postgres."
+    },
+    "0007": {
+      "file": "0007-geracao-de-documentos.md",
+      "title": "Geração de documentos",
+      "decision": "NF-e via nfelib (XSD oficial), DANFE do mesmo XML, boleto FEBRABAN próprio, escaneado com Pillow.",
+      "why": "Fidelidade ao padrão real dá credibilidade às métricas."
+    },
+    "0008": {
+      "file": "0008-extracao.md",
+      "title": "Extração",
+      "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.",
+      "why": "Menos peças no prazo; IA só onde não há dado estruturado."
+    },
+    "0009": {
+      "file": "0009-regras-e-confianca.md",
+      "title": "Regras e confiança",
+      "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.",
+      "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada."
+    },
+    "0010": {
+      "file": "0010-interface.md",
+      "title": "Interface",
+      "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.",
+      "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção."
+    },
+    "0011": {
+      "file": "0011-contrato-da-api.md",
+      "title": "Contrato da API",
+      "decision": "FastAPI code-first; OpenAPI versionado com diff no CI; RFC 9457; idempotência.",
+      "why": "Contrato revisável sem duplicação; padrão que um integrador espera."
+    },
+    "0012": {
+      "file": "0012-testes-eval-e-seguranca-de-ia.md",
+      "title": "Testes, eval e segurança de IA",
+      "decision": "Técnica de teste por camada; eval offline como portão do CI e ao vivo sob demanda; IA sem poder de decisão.",
+      "why": "Regressão barrada sem gastar cota; injection neutralizada pela arquitetura."
+    },
+    "0013": {
+      "file": "0013-ci-supply-chain-logs-e-releases.md",
+      "title": "CI, supply chain, logs e releases",
+      "decision": "GitHub Actions com todos os gates; Actions por SHA e lockfile; logs JSON com correlation id; tag SemVer por milestone.",
+      "why": "Padrão de mercado, barato e visível para quem avalia."
+    },
+    "0014": {
+      "file": "0014-deploy.md",
+      "title": "Deploy",
+      "decision": "Render free com um container; SQLite recriado no boot; LLM offline.",
+      "why": "Única opção gratuita que roda o sistema inteiro com URL pública estável."
+    }
   }
 };

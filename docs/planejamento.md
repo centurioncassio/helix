@@ -9,20 +9,20 @@ Handoff entre sessões. Quem continuar lê este arquivo primeiro, depois `docs/v
 - [x] 4. Decisões → ADR-0003 a ADR-0014 (+ 0001/0002 do processo); domínio em `docs/domain.md`
 - [x] 5. Spike → `docs/spikes/2026-12-05-extracao-gemini.md`; modelo `gemini-3.5-flash-lite` (adendo ADR-0008)
 - [x] 6. Ameaças → `docs/threats.md` (T1–T15; linhas [issue] viram critério de aceite no backlog)
-- [ ] 7. Mapa completo (todo componente `planned`, fluxos, 4 docs, globs de coverage) + backlog M0–M3 no GitHub
+- [x] 7. Mapa completo (4 docs, coverage `src/helix/**/*.py`) + backlog #1–#25 no GitHub (milestones M0–M3, board Projects #3); AGENTS.md, CLAUDE.md e README criados
 - [ ] 8. Pré-mortem por revisor independente (Opus, contexto zerado) → aprovação do responsável → código
 
 Fase 1 (fundação M0) pode correr junto com 6–7: `AGENTS.md` (template da skill, §11 com os gates do ADR-0003/0013), `CLAUDE.md` com `@AGENTS.md`, `.gitattributes`, templates e labels do GitHub (`scripts/bootstrap_github.sh`), CI provado (vermelho com quebra proposital, verde após reverter).
 
 ## Próximo passo
-**Passo 7 — mapa completo + backlog.** Cada linha **[issue]** de `docs/threats.md` vira critério de aceite da issue do componente dono; T9 e T8 entram no README como riscos aceitos.
+**Passo 8 — pré-mortem.** Revisor independente (Opus, contexto zerado) lê vision, domain, ADRs, threats, mapa e issues #1–#25; acha lacunas → corrigir ou registrar risco aceito → aprovação do responsável → começa #1 (fluxo ADR-0002).
 
 ## Pendências registradas
 | Item | Quando |
 |---|---|
 | Ler a cota oficial do projeto `helix` na página "Rate limit" do AI Studio (responsável) | antes do eval ao vivo (M2) |
-| Valor da alçada L e usuários da demo (2 analistas, 1 gestor) | issue de papéis (M1/M2) |
-| Verificar versões exatas (SQLAlchemy, Alembic, Streamlit, mutmut, schemathesis, git-cliff) e se o Groq tem modelo de visão | fundação (M0) |
+| Valor da alçada L e usuários da demo (2 analistas, 1 gestor) | #15 |
+| Verificar versões exatas (SQLAlchemy, Alembic, Streamlit, mutmut, schemathesis, git-cliff) e se o Groq tem modelo de visão | #4 |
 | Ativar secret scanning e CodeQL ao tornar o repo público | M3 |
 | Achados do spike para a implementação (XSD explícito, bancos fictícios, nova base do fator de vencimento) | issues do gerador e do validador |
 
