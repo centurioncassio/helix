@@ -257,7 +257,7 @@ window.PROJECT_MAP = {
           "id": "conciliacao",
           "title": "Conciliação com o pedido",
           "tech": "Regras de casamento",
-          "status": "planned",
+          "status": "doing",
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
@@ -267,12 +267,14 @@ window.PROJECT_MAP = {
             "0009"
           ],
           "issues": [
+            5,
             12,
             20,
             26
           ],
           "files": [
-            "src/helix/domain/matching.py"
+            "src/helix/domain/matching.py",
+            "src/helix/domain/money.py"
           ]
         }
       ]
@@ -336,7 +338,7 @@ window.PROJECT_MAP = {
           "id": "titulos",
           "title": "Agenda de pagamentos",
           "tech": "Títulos a pagar",
-          "status": "planned",
+          "status": "doing",
           "summary": "Documento aprovado vira título com vencimento",
           "what": "Cria o título (vencimento, valor, fornecedor, pedido) e o mostra na agenda.",
           "why": "Fecha o ciclo do documento até o pagamento agendado.",
@@ -350,7 +352,9 @@ window.PROJECT_MAP = {
             16
           ],
           "files": [
-            "src/helix/domain/payable.py"
+            "src/helix/domain/payable.py",
+            "src/helix/domain/transition.py",
+            "src/helix/domain/errors.py"
           ]
         },
         {
@@ -458,7 +462,7 @@ window.PROJECT_MAP = {
         "id": "auditoria",
         "title": "Trilha de auditoria",
         "tech": "Log por documento",
-        "status": "planned",
+        "status": "doing",
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
         "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
@@ -473,8 +477,7 @@ window.PROJECT_MAP = {
           17
         ],
         "files": [
-          "src/helix/domain/audit.py",
-          "src/helix/logging.py"
+          "src/helix/domain/audit.py"
         ]
       },
       {
