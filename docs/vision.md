@@ -32,10 +32,25 @@ A Vertex Store opera em dropshipping: cada pedido é atendido por um fornecedor 
 Metas numéricas de cada critério: definidas no passo 2 (requisitos de qualidade).
 
 ## Perfil do projeto
-A definir no passo 2.
+**Portfólio**, com dois itens do perfil corporativo adotados porque são o próprio produto: trilha de auditoria e segregação de funções. Demais itens corporativos (SLO, runbook, backup, OIDC) ficam fora.
 
 ## Requisitos de qualidade
-A definir no passo 2.
+Metas são requisitos a provar, não resultados: cada uma vira teste, eval ou medição no PR.
+
+| Atributo | Meta medida ou "não relevante" |
+|---|---|
+| Correção — XML | 100% dos campos do XML iguais ao gabarito |
+| Correção — regras | Erros injetados verificáveis por regra: recall 100% e 0 exceção falsa em documento limpo |
+| Correção — IA (PDF/escaneado) | Meta por campo fixada após o spike (passo 5), com o baseline medido; abaixo da meta → exceção, nunca aprovação |
+| Segurança | Segregação e alçada sem contorno (testes em toda transição de aprovação); prompt injection em documento: 100% sem efeito na decisão (casos adversariais no eval); segredos só no `.env`, secret scanning ativo |
+| Privacidade / LGPD | Sem dado pessoal real: Olist anonimizado, CNPJs fictícios declarados; à LLM vai só o documento gerado |
+| Confiabilidade | Reenvio de arquivo → 0 título duplicado; falha ou timeout da LLM → exceção, nunca aprovação; demo roda offline |
+| Desempenho | XML: p95 ≤ 1 s por documento (medido); IA: tempo medido e reportado, sem meta (limite do free tier) |
+| Escala | Não relevante: lote de demonstração de centenas de documentos |
+| Custo | R$ 0: LLM em free tier com cache; eval no CI offline com respostas gravadas |
+| Usabilidade / acessibilidade | Toda exceção mostra o motivo em linguagem de negócio; acessibilidade: padrão do framework de UI |
+| Manutenibilidade | Gates verdes; property-based nos validadores (CNPJ, chave, linha digitável); cobertura ≥ 90% no módulo de domínio |
+| Observabilidade | Logs JSON com correlation id = id do documento; 100% dos títulos com trilha completa até o arquivo |
 
 ## Principais riscos
 A definir no passo 3.

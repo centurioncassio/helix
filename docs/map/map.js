@@ -226,7 +226,7 @@ window.PROJECT_MAP = {
         { "h": "Problema", "items": ["Financeiro digita e confere à mão cada NF-e e boleto dos fornecedores de dropshipping.", "Erros chegam ao pagamento: valor divergente, duplicidade, fornecedor errado."] },
         { "h": "Para quem", "items": ["Analista financeiro: só trata exceções.", "Gestor financeiro: aprova acima do limite."] },
         { "h": "O que entrega", "items": ["Caixa mista: XML lido por código, PDF e imagem por IA.", "Regras e conciliação com o pedido; exceções com segregação de funções.", "Título a pagar na agenda, exportado para o ERP, com trilha de auditoria."] },
-        { "h": "Como saber se deu certo", "items": ["Acurácia de extração por campo vs. gabarito.", "Precisão e recall nos erros injetados.", "% automação vs. % exceção."] },
+        { "h": "Como saber se deu certo", "items": ["Acurácia de extração por campo vs. gabarito.", "Precisão e recall nos erros injetados.", "% automação vs. % exceção.", "Perfil portfólio + auditoria e segregação de funções; metas em docs/vision.md."] },
         { "h": "Fora do escopo", "items": ["CNAB e pagamento real; login real; NFS-e; SEFAZ; e-mail; multiempresa."] }
       ]
     }
