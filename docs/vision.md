@@ -53,7 +53,15 @@ Metas são requisitos a provar, não resultados: cada uma vira teste, eval ou me
 | Observabilidade | Logs JSON com correlation id = id do documento; 100% dos títulos com trilha completa até o arquivo |
 
 ## Principais riscos
-A definir no passo 3.
+| # | Risco | Mitigação (spike, componente ou issue) |
+|---|---|---|
+| R1 | Acurácia do LLM multimodal gratuito em boleto escaneado é desconhecida | Spike (passo 5) mede o baseline por campo antes de fixar a meta |
+| R2 | Cota do free tier não comporta rodar o eval sobre centenas de documentos | Spike mede a cota real; cache + eval offline com respostas gravadas |
+| R3 | Documento gerado pouco fiel (layout NF-e, dígitos do boleto) é percebido por avaliador brasileiro | Seguir o leiaute oficial da NF-e e o padrão FEBRABAN; validar o XML contra o XSD oficial, se disponível |
+| R4 | Prazo de ~1 semana com mais peças que o Lumen | Fatia M1 só com XML (sem IA); lista de corte explícita no backlog |
+| R5 | Eval inflado: gerador e extrator feitos pelo mesmo agente, documentos "fáceis demais" | Eval com variação de layout, ruído e rotação; números separados por tipo de documento |
+| R6 | Prompt injection embutida num PDF influencia o resultado | IA só extrai; regras decidem; casos adversariais no eval |
+| R7 | Interface escolhida não suporta bem fluxo com papéis e estado | Decisão de interface considera papéis e fila antes de escolher |
 
 ## Fora de escopo
 - Remessa bancária (CNAB) e execução de pagamento: o fluxo termina no título agendado.
