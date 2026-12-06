@@ -198,7 +198,7 @@ window.PROJECT_MAP = {
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura por código, ou por IA no boleto PDF sem camada de texto → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004",
@@ -208,7 +208,8 @@ window.PROJECT_MAP = {
             10,
             27,
             52,
-            61
+            61,
+            84
           ],
           "files": [
             "src/helix/application/worker.py",
@@ -283,22 +284,36 @@ window.PROJECT_MAP = {
           "id": "extrator_ia",
           "title": "Extrator por IA",
           "tech": "Gemini multimodal · Pydantic",
-          "status": "doing",
+          "status": "done",
           "summary": "Lê boleto e escaneado e devolve campos conferidos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61).",
-          "question": "Cota medida: 15 req/min no free tier (429 com RetryInfo); a cota diária não apareceu em 61 chamadas. Falta ligar ao worker; pedido lido errado depende da conciliação (#20).",
+          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61). Ligado ao worker: boleto PDF sem camada de texto vai à IA; R08 nos escaneados caiu de 61 para 7.",
+          "question": "Cota medida: 15 req/min no free tier (429 com RetryInfo); a cota diária não apareceu em 61 chamadas. Ligado ao worker (#84); pedido lido errado é barrado pela conciliação (#20) e o destino desses documentos está em #86.",
           "adrs": [
             "0008"
           ],
           "issues": [
-            19
+            19,
+            84
           ],
           "files": [
             "src/helix/adapters/extraction/llm/",
+            "src/helix/adapters/extraction/readers.py",
             "prompts/",
             "data/llm_recordings/"
+          ],
+          "blocks": [
+            {
+              "title": "Extrator de boleto escaneado com modo offline",
+              "status": "done",
+              "issue": 19
+            },
+            {
+              "title": "Extrator ligado ao worker (escaneado sai de R08)",
+              "status": "done",
+              "issue": 84
+            }
           ]
         }
       ]
@@ -360,11 +375,11 @@ window.PROJECT_MAP = {
           "id": "conciliacao",
           "title": "Conciliação com o pedido",
           "tech": "Regras de casamento",
-          "status": "doing",
+          "status": "done",
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero.",
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação.",
           "adrs": [
             "0005",
             "0009"
@@ -380,8 +395,10 @@ window.PROJECT_MAP = {
             "src/helix/domain/money.py",
             "src/helix/application/reconcile_nfe.py",
             "src/helix/application/reconcile_boleto.py",
+            "src/helix/application/process_document.py",
             "tests/application/test_reconcile_nfe.py",
-            "tests/application/test_reconcile_boleto.py"
+            "tests/application/test_reconcile_boleto.py",
+            "tests/application/test_process_batch.py"
           ],
           "blocks": [
             {
@@ -401,7 +418,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Conciliação completa boleto ↔ duplicata",
-              "status": "todo",
+              "status": "done",
               "issue": 20
             }
           ]

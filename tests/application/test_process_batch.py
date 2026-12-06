@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -15,13 +16,23 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.engine import make_engine
-from helix.adapters.db.models import ActionRow, DocumentRow, OrderRow, PayableRow, SupplierRow
-from helix.adapters.extraction.readers import default_readers
+from helix.adapters.db.extractions import latest_extraction
+from helix.adapters.db.models import (
+    ActionRow,
+    DocumentRow,
+    ExtractionRow,
+    OrderRow,
+    PayableRow,
+    SupplierRow,
+)
+from helix.adapters.extraction.llm.provider import RecordedProvider
+from helix.adapters.extraction.readers import default_readers, scanned_reader
 from helix.adapters.ingestion.upload import ingest_upload
 from helix.application.process_document import Processor
 from helix.application.verify_trail import verify_trail
 from helix.application.worker import RetryPolicy, run_once
 from helix.domain.document import DocumentKind
+from helix.domain.extraction import parse_boleto
 from helix.generator.batch import DEFAULT_SEED
 from helix.generator.identity import supplier_for
 
@@ -302,3 +313,67 @@ def test_document_without_events_is_reported_by_the_trail_query(
     assert all(
         b.problems == (f"nfe: document {nfe_id} has no events in the trail",) for b in report.broken
     )
+
+
+def test_scanned_boletos_reconcile_by_the_same_rules_and_wrong_order_id_never_matches(
+    engine: Engine, tmp_path: Path
+) -> None:
+    """#20: NF-e + scanned boletos (AI, offline recordings) through the boleto_excecao flow."""
+    truths = _truths()
+    _seed_orders(engine, truths)
+    scans = {
+        Path(t["file"]).name: t
+        for t in (
+            json.loads(p.read_text(encoding="utf-8"))
+            for p in sorted((DEMO / "gabarito").glob("escaneado_*.json"))
+        )
+    }
+    provider = RecordedProvider(_ROOT / "data" / "llm_recordings")
+    readers = replace(default_readers(), boleto_scanned=scanned_reader(provider))
+    storage = tmp_path / "storage"
+    processor = Processor(engine, storage, readers, LIMIT)
+    nfes = _order([n for n, t in truths.items() if t["kind"] == "nfe"])
+    resent = _upload(engine, storage, nfes)
+    with Session(engine) as s, s.begin():
+        for i, name in enumerate(sorted(scans), start=len(nfes)):
+            data = (DEMO / "escaneado" / name).read_bytes()
+            ingest_upload(s, storage, data, name, DocumentKind.BOLETO, AT + timedelta(seconds=i))
+    assert _drain(engine, processor) == len(nfes) - len(resent) + len(scans)
+
+    with Session(engine) as s:
+        docs = {d.original_name: d for d in s.scalars(select(DocumentRow))}
+        llm = {e.document_id for e in s.scalars(select(ExtractionRow)) if e.source == "llm"}
+        payable_of = {p.boleto_id: p for p in s.scalars(select(PayableRow)) if p.boleto_id}
+
+    tally: Counter[str] = Counter()
+    for name, truth in scans.items():
+        doc = docs[name]
+        codes = {f["code"] for f in doc.findings}
+        rules = {e["rule"] for e in truth["injected_errors"]}
+        if doc.id not in llm:  # AI answer refused by schema or field checks (I2): exception
+            assert doc.state == "exception" and codes, (name, doc.state)
+            tally["extraction_refused"] += 1
+            continue
+        latest = latest_extraction(engine, doc.id)
+        assert latest is not None
+        got = parse_boleto(latest.fields)
+        if got.order_id != truth["expected_fields"]["order_id"]:
+            assert doc.state == "validated" and doc.id not in payable_of, (name, doc.state)
+            tally["wrong_order_id_barred" + ("_with_C02" if rules else "")] += 1
+        elif rules:
+            assert doc.state == "exception" and rules <= codes, (name, doc.findings)
+            assert doc.id not in payable_of
+            tally.update(f"detected_{r}" for r in rules)
+        elif doc.state == "exception":
+            tally["false_positive"] += 1
+        else:
+            assert doc.state == "reconciled", (name, doc.findings)
+            payable = payable_of[doc.id]
+            dup = truth["duplicata"]
+            assert payable.nfe_id == docs[Path(dup["nfe_file"]).name].id, name
+            assert payable.amount == Decimal(dup["amount"]), name
+            tally["matched"] += 1
+    print("\nscanned:", dict(sorted(tally.items())), f"total={len(scans)}")
+    assert tally["false_positive"] == 0
+    assert tally["matched"] > 0
+    assert tally["wrong_order_id_barred"] + tally["wrong_order_id_barred_with_C02"] == 9
