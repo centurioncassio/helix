@@ -95,3 +95,61 @@ def test_invalid_beneficiary_cnpj_is_refused_r01() -> None:
 def test_not_a_pdf_is_unreadable() -> None:
     with pytest.raises(UnreadablePdfError):
         read_boleto(b"%PDF-1.4 garbage")
+
+
+def _bomb_pdf(size: int, in_form: bool = False) -> bytes:
+    import zlib
+
+    stream = zlib.compress(b"BT /F1 12 Tf (x) Tj ET " + b" " * size)
+    page_extra = b" /Resources << /XObject << /X1 5 0 R >> >>" if in_form else b""
+    flate = b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(stream) + stream
+    flate += b"\nendstream"
+    form = (
+        b"<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Length %d /Filter /FlateDecode >>"
+        b"\nstream\n" % len(stream) + stream + b"\nendstream"
+    )
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R"
+        + page_extra
+        + b" >>",
+        b"<< /Length 8 >>\nstream\n/X1 Do  \nendstream" if in_form else flate,
+    ]
+    if in_form:
+        objs.append(form)
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    out += b"".join(b"%010d 00000 n \n" % off for off in offsets)
+    trailer = b"trailer\n<< /Root 1 0 R /Size %d >>\nstartxref\n%d\n%%%%EOF"
+    return out + trailer % (len(objs) + 1, xref)
+
+
+def test_flate_bomb_is_refused_as_unreadable() -> None:
+    bomb = _bomb_pdf(20_000_000)
+    assert len(bomb) < 100_000
+    with pytest.raises(UnreadablePdfError):
+        read_boleto(bomb)
+
+
+def test_unexpected_parser_exception_is_refused_as_unreadable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def boom(*_: object, **__: object) -> None:
+        raise TypeError("parser bug")
+
+    monkeypatch.setattr("helix.adapters.extraction.boleto_pdf.PdfReader", boom)
+    with pytest.raises(UnreadablePdfError):
+        read_boleto(b"%PDF-1.4")
+
+
+def test_flate_bomb_inside_form_xobject_is_refused_as_unreadable() -> None:
+    bomb = _bomb_pdf(20_000_000, in_form=True)
+    assert len(bomb) < 100_000
+    with pytest.raises(UnreadablePdfError):
+        read_boleto(bomb)
