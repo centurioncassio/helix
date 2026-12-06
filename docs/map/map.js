@@ -19,14 +19,14 @@ window.PROJECT_MAP = {
     {
       "id": "M2",
       "title": "Completo",
-      "closed": 0,
-      "total": 13
+      "closed": 17,
+      "total": 17
     },
     {
       "id": "M3",
       "title": "Vitrine",
       "closed": 0,
-      "total": 2
+      "total": 5
     }
   ],
   "coverage": {
