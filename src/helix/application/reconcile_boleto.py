@@ -7,7 +7,13 @@ from datetime import datetime
 from decimal import Decimal
 
 from helix.domain.audit import Action
-from helix.domain.document import Document, DocumentKind, DocumentState, Finding
+from helix.domain.document import (
+    UNMATCHED_BOLETO_REASON,
+    Document,
+    DocumentKind,
+    DocumentState,
+    Finding,
+)
 from helix.domain.errors import InvariantViolationError
 from helix.domain.matching import BoletoFields, boleto_matches_installment
 from helix.domain.money import ZERO_TOLERANCE
@@ -51,6 +57,16 @@ def reconcile_boleto(
     return BoletoOutcome(outcome.document, outcome.payable, (validated.action, *outcome.actions))
 
 
+def payable_candidates(fields: BoletoFields, payables: Iterable[Payable]) -> list[Payable]:
+    return [
+        p
+        for p in payables
+        if p.supplier_cnpj == fields.data.beneficiary_cnpj
+        and p.order_id == fields.order_id
+        and p.installment.number == fields.installment_number
+    ]
+
+
 def match_validated_boleto(
     document: Document,
     fields: BoletoFields,
@@ -67,18 +83,12 @@ def match_validated_boleto(
     if document.kind is not DocumentKind.BOLETO or document.state is not DocumentState.VALIDATED:
         raise InvariantViolationError("match_validated_boleto requires a validated boleto")
     data = fields.data
-    candidates = [
-        p
-        for p in payables
-        if p.supplier_cnpj == data.beneficiary_cnpj
-        and p.order_id == fields.order_id
-        and p.installment.number == fields.installment_number
-    ]
+    candidates = payable_candidates(fields, payables)
     findings: tuple[Finding, ...] = ()
     if fields.digitable_line in registered_lines:
         findings = (Finding("C03", ERROR, "digitable line already registered"),)
     elif not candidates:
-        findings = (Finding("C02", ERROR, "no payable matches this boleto"),)
+        findings = (Finding("C02", ERROR, UNMATCHED_BOLETO_REASON),)
     elif len(candidates) > 1:
         findings = (Finding("C02", ERROR, "more than one payable for this boleto (I6)"),)
     else:

@@ -54,6 +54,7 @@ ACCEPTED_FORMATS: dict[DocumentKind, frozenset[DocumentFormat]] = {
     DocumentKind.BOLETO: frozenset({DocumentFormat.PDF, DocumentFormat.IMAGE}),
 }
 
+UNMATCHED_BOLETO_REASON = "no payable matches this boleto"
 EXTRACTION_FAILED = "EXTRACTION_FAILED"
 PROCESSING_FAILED = "PROCESSING_FAILED"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -180,6 +181,17 @@ class Document:
             doc,
             _action(doc, self.state, ActionKind.CORRECT, at, user=user, before=before, after=after),
         )
+
+    def reopen_unmatched(self, at: datetime) -> Transition[Document]:
+        """System: a boleto whose sole exception is C02 without payable is re-read on arrival."""
+        self._require(S.EXCEPTION)
+        if self.kind is not DocumentKind.BOLETO or [(f.code, f.reason) for f in self.findings] != [
+            ("C02", UNMATCHED_BOLETO_REASON)
+        ]:
+            raise IllegalTransitionError(
+                "document: only a boleto whose sole exception is C02 without payable can reopen"
+            )
+        return self._move(S.EXTRACTED, at, attempts=0, findings=())
 
     def reject(self, user: User, reason: str, at: datetime) -> Transition[Document]:
         self._require(S.EXCEPTION)

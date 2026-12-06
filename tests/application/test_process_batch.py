@@ -202,7 +202,7 @@ def test_demo_batch_end_to_end_matches_gabarito_and_reprocessing_duplicates_noth
     assert again == len(trail)
 
 
-def test_boleto_before_its_nfe_goes_to_exception_and_stays_there(
+def test_boleto_before_its_nfe_goes_to_exception_then_matches(
     engine: Engine, tmp_path: Path
 ) -> None:
     truths = _truths()
@@ -223,8 +223,8 @@ def test_boleto_before_its_nfe_goes_to_exception_and_stays_there(
         }
         boleto_id = s.scalar(select(DocumentRow.id).where(DocumentRow.original_name == boleto))
         matched = s.scalars(select(PayableRow).where(PayableRow.boleto_id == boleto_id)).all()
-    assert states == {boleto: "exception", nfe: "reconciled"}
-    assert matched == []
+    assert states == {boleto: "reconciled", nfe: "reconciled"}
+    assert len(matched) == 1 and matched[0].state in {"approved", "awaiting_approval"}
 
 
 def test_resend_with_other_bytes_is_c03_by_access_key(engine: Engine, tmp_path: Path) -> None:
