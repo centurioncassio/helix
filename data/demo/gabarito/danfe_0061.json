@@ -1,0 +1,53 @@
+{
+  "danfe_of": "nfe/nfe_0061.xml",
+  "expected_fields": {
+    "access_key": "35170920513752000164550010000000621295899520",
+    "duplicatas": [
+      {
+        "amount": "95.39",
+        "due_date": "2017-10-25",
+        "number": "001"
+      },
+      {
+        "amount": "95.39",
+        "due_date": "2017-11-24",
+        "number": "002"
+      },
+      {
+        "amount": "95.39",
+        "due_date": "2017-12-24",
+        "number": "003"
+      }
+    ],
+    "issued_at": "2017-09-25T00:15:47",
+    "issuer_cnpj": "20513752000164",
+    "number": "62",
+    "order_reference": "46a82de7cb24760",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "286.17"
+  },
+  "file": "danfe/danfe_0061.pdf",
+  "injected_errors": [
+    {
+      "kind": "cnpj_invalido",
+      "rule": "R01"
+    }
+  ],
+  "kind": "danfe",
+  "order_reference": "46a82de7cb247602021cb71731323fd4",
+  "source_order": {
+    "expected_value": "286.17",
+    "order_id": "46a82de7cb247602021cb71731323fd4",
+    "purchased_at": "2017-09-22T00:10:18",
+    "seller_id": "4a3ca9315b744ce9f8e9374361493884"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "20513752000164",
+    "fictitious": true,
+    "name": "FORNECEDOR 4A3CA931 (FICTICIO)",
+    "seller_id": "4a3ca9315b744ce9f8e9374361493884"
+  }
+}

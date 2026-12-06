@@ -153,3 +153,15 @@ def test_flate_bomb_inside_form_xobject_is_refused_as_unreadable() -> None:
     assert len(bomb) < 100_000
     with pytest.raises(UnreadablePdfError):
         read_boleto(bomb)
+
+
+@pytest.mark.parametrize("style", [0, 1, 2])
+def test_every_style_reads_back_with_its_line_valid(style: int) -> None:
+    spec = _spec(style=style)
+    rendered = render_boleto(spec)
+    fields, findings = read_boleto(rendered.pdf)
+    assert findings == ()
+    assert fields is not None
+    assert fields.digitable_line == rendered.digitable_line
+    assert fields.data.amount == Decimal("1234.56")
+    assert fields.data.due_date == date(2018, 3, 4)

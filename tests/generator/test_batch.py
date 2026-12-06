@@ -1,8 +1,15 @@
 import hashlib
+import io
 import json
 from pathlib import Path
 
-from helix.domain.rules.check_digits import is_valid_cnpj, is_valid_nfe_key
+from pypdf import PdfReader
+
+from helix.domain.rules.check_digits import (
+    is_valid_cnpj,
+    is_valid_digitable_line,
+    is_valid_nfe_key,
+)
 from helix.generator.batch import generate_batch, write_batch
 from helix.generator.nfe import validate_against_xsd
 from helix.generator.olist import SupplierOrder
@@ -113,3 +120,47 @@ def test_one_boleto_per_duplicata_of_each_clean_nfe(supplier_orders: list[Suppli
     assert all(f"{t['file']}" in files for t in boletos)
     assert all(files[t["file"]].startswith(b"%PDF-") for t in boletos)
     assert {e["rule"] for t in boletos for e in t["injected_errors"]} == {"C02"}
+
+
+def test_every_boleto_line_validates_in_all_three_styles(
+    supplier_orders: list[SupplierOrder],
+) -> None:
+    files = _files(supplier_orders)
+    truths = [json.loads(c) for n, c in files.items() if n.startswith("gabarito/")]
+    boletos = [t for t in truths if t["kind"] in {"boleto", "boleto_escaneado"}]
+    assert {t["style"] for t in boletos} == {0, 1, 2}
+    assert all(is_valid_digitable_line(t["expected_fields"]["digitable_line"]) for t in boletos)
+
+
+def test_one_danfe_per_nfe_with_the_same_expected_fields(
+    supplier_orders: list[SupplierOrder],
+) -> None:
+    files = _files(supplier_orders)
+    danfes = [json.loads(c) for n, c in files.items() if n.startswith("gabarito/danfe_")]
+    assert len(danfes) == COUNT
+    for t in danfes:
+        source = json.loads(
+            files[t["danfe_of"].replace("nfe/", "gabarito/").replace(".xml", ".json")]
+        )
+        assert t["expected_fields"] == source["expected_fields"]
+        assert t["injected_errors"] == source["injected_errors"]
+        text = PdfReader(io.BytesIO(files[t["file"]])).pages[0].extract_text()
+        key = t["expected_fields"]["access_key"]
+        assert " ".join(key[i : i + 4] for i in range(0, 44, 4)) in text
+
+
+def test_scanned_copies_are_image_only_and_keep_the_boleto_fields(
+    supplier_orders: list[SupplierOrder],
+) -> None:
+    files = _files(supplier_orders)
+    scans = [json.loads(c) for n, c in files.items() if n.startswith("gabarito/escaneado_")]
+    assert scans
+    for t in scans:
+        original = json.loads(
+            files[t["scan_of"].replace("boleto/", "gabarito/").replace(".pdf", ".json")]
+        )
+        assert t["expected_fields"] == original["expected_fields"]
+        page = PdfReader(io.BytesIO(files[t["file"]])).pages[0]
+        assert page.extract_text() == ""
+        assert len(page.images) == 1
+        assert -3 <= t["scan"]["rotation_degrees"] <= 3

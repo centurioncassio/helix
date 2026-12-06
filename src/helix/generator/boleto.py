@@ -1,8 +1,10 @@
-"""FEBRABAN collection boleto as a native PDF with a text layer, one style (ADR-0007, ADR-0008).
+"""FEBRABAN collection boleto as a native PDF with a text layer, 3 bank styles (ADR-0007, ADR-0008).
 
 The check digits are computed here, independently of the domain validator, so the reader's
 DV check is a real test of the generator (ADR-0007). The PDF is written by hand (one page,
 standard Helvetica, ASCII text) so the bytes are deterministic and no new dependency is needed.
+The styles change position, order and size of the printed fields, never their labels, so the
+native-PDF reader keeps working on all of them.
 """
 
 from dataclasses import dataclass
@@ -12,6 +14,10 @@ from decimal import Decimal
 from helix.generator.identity import VERTEX_CNPJ, VERTEX_NAME, Supplier
 
 _FATOR_BASE = date(1997, 10, 7)
+# FEBRABAN reset: factor 9999 ran out on 2025-02-21; 2025-02-22 is factor 1000 again.
+_FATOR_NEW_BASE = date(2025, 2, 22)
+_FATOR_CYCLE_DAYS = 9000
+STYLES = 3
 _CURRENCY_REAL = "9"
 
 
@@ -26,6 +32,7 @@ class BoletoSpec:
     document_number: str
     order_id: str
     free_field: str  # 25 digits chosen by the (fictitious) bank
+    style: int = 0  # visual layout, 0 to STYLES - 1
 
 
 @dataclass(frozen=True)
@@ -49,9 +56,11 @@ def _barcode_dv(barcode_without_dv: str) -> str:
 
 
 def due_factor(due: date) -> int:
-    """FEBRABAN due-date factor; after 9999 it restarts at 1000 (cycle of 9000 days)."""
-    days = (due - _FATOR_BASE).days
-    return days if days <= 9999 else (days - 1000) % 9000 + 1000
+    """FEBRABAN due-date factor: days since 1997-10-07 up to 9999, then days since the new
+    base 2025-02-22 plus 1000, repeating every 9000 days."""
+    if due < _FATOR_NEW_BASE:
+        return (due - _FATOR_BASE).days
+    return (due - _FATOR_NEW_BASE).days % _FATOR_CYCLE_DAYS + 1000
 
 
 def digitable_line(bank_code: str, due: date, amount: Decimal, free_field: str) -> str:
@@ -110,22 +119,70 @@ def _pdf(lines: list[tuple[int, int, int, str]]) -> bytes:
     return bytes(out)
 
 
+Row = tuple[int, int, int, str]
+
+
+def boleto_rows(spec: BoletoSpec, line: str) -> list[Row]:
+    """The printed text of a boleto as (x, y, font size, ASCII text), in the spec's style."""
+    s = spec.supplier
+    printed = format_line(line)
+    fields = [
+        "Local de pagamento: pagavel em qualquer banco ate o vencimento",
+        f"Beneficiario: {s.name}",
+        f"CNPJ do beneficiario: {format_cnpj(s.cnpj)}",
+        f"Vencimento: {spec.due_date:%d/%m/%Y}",
+        f"Valor do documento: R$ {spec.amount:.2f}",
+        f"Data do documento: {spec.document_date:%d/%m/%Y}",
+        f"Numero do documento: {spec.document_number}",
+        f"Pedido: {spec.order_id}",
+        f"Pagador: {VERTEX_NAME} | CNPJ {format_cnpj(VERTEX_CNPJ)}",
+    ]
+    notice = "Documento ficticio, gerado para demonstracao (Helix)."
+    if spec.style == 0:
+        rows = [(40, 800, 12, f"{s.bank_name} | {s.bank_code}-9 | {printed}")]
+        y = [770, 750, 735, 715, 700, 685, 670, 655, 635]
+        rows += [(40, yy, 9, text) for yy, text in zip(y, fields, strict=True)]
+        return [*rows, (40, 600, 9, notice), (40, 560, 10, f"Linha digitavel: {printed}")]
+    if spec.style == 1:
+        # Bank receipt at the top, payment slip below with the values in a right column.
+        rows = [
+            (40, 805, 14, f"{s.bank_code}-9  {s.bank_name}"),
+            (40, 788, 8, "RECIBO DO PAGADOR"),
+            (40, 772, 8, fields[8]),
+            (40, 760, 8, fields[1]),
+            (40, 735, 8, notice),
+            (40, 700, 14, f"{s.bank_code}-9"),
+            (110, 700, 11, f"Linha digitavel: {printed}"),
+            (40, 680, 8, fields[0]),
+            (40, 665, 8, fields[2]),
+            (40, 650, 8, fields[6]),
+            (40, 635, 8, fields[7]),
+            (360, 680, 9, fields[3]),
+            (360, 665, 9, fields[4]),
+            (360, 650, 9, fields[5]),
+            (40, 610, 8, "FICHA DE COMPENSACAO - autenticacao mecanica"),
+        ]
+        return rows
+    # Style 2: compact slip, digitable line first, payer before beneficiary.
+    rows = [
+        (300, 815, 8, f"Banco {s.bank_name}"),
+        (40, 800, 10, f"Linha digitavel: {printed}"),
+        (40, 780, 10, f"{s.bank_code}-9"),
+        (40, 760, 7, fields[8]),
+        (40, 750, 7, fields[1]),
+        (40, 740, 7, fields[2]),
+        (40, 725, 7, fields[3]),
+        (200, 725, 7, fields[4]),
+        (40, 715, 7, fields[5]),
+        (200, 715, 7, fields[6]),
+        (40, 705, 7, fields[7]),
+        (40, 690, 7, fields[0]),
+        (40, 675, 7, notice),
+    ]
+    return rows
+
+
 def render_boleto(spec: BoletoSpec) -> BoletoResult:
     s = spec.supplier
     line = digitable_line(s.bank_code, spec.due_date, spec.amount, spec.free_field)
-    printed = format_line(line)
-    rows = [
-        (40, 800, 12, f"{s.bank_name} | {s.bank_code}-9 | {printed}"),
-        (40, 770, 9, "Local de pagamento: pagavel em qualquer banco ate o vencimento"),
-        (40, 750, 9, f"Beneficiario: {s.name}"),
-        (40, 735, 9, f"CNPJ do beneficiario: {format_cnpj(s.cnpj)}"),
-        (40, 715, 9, f"Vencimento: {spec.due_date:%d/%m/%Y}"),
-        (40, 700, 9, f"Valor do documento: R$ {spec.amount:.2f}"),
-        (40, 685, 9, f"Data do documento: {spec.document_date:%d/%m/%Y}"),
-        (40, 670, 9, f"Numero do documento: {spec.document_number}"),
-        (40, 655, 9, f"Pedido: {spec.order_id}"),
-        (40, 635, 9, f"Pagador: {VERTEX_NAME} | CNPJ {format_cnpj(VERTEX_CNPJ)}"),
-        (40, 600, 9, "Documento ficticio, gerado para demonstracao (Helix)."),
-        (40, 560, 10, f"Linha digitavel: {printed}"),
-    ]
-    return BoletoResult(_pdf(rows), line)
+    return BoletoResult(_pdf(boleto_rows(spec, line)), line)

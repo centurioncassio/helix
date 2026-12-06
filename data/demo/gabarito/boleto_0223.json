@@ -21,5 +21,6 @@
       "rule": "C02"
     }
   ],
-  "kind": "boleto"
+  "kind": "boleto",
+  "style": 1
 }

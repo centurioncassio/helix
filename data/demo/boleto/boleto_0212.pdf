@@ -12,20 +12,21 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 947 >>
+<< /Length 927 >>
 stream
-BT /F1 12 Tf 40 800 Td (Banco Horizonte \(ficticio\) | 903-9 | 90396.85350 16685.295970 62657.791802 7 71670000002993) Tj ET
-BT /F1 9 Tf 40 770 Td (Local de pagamento: pagavel em qualquer banco ate o vencimento) Tj ET
-BT /F1 9 Tf 40 750 Td (Beneficiario: FORNECEDOR 73A63F72 \(FICTICIO\)) Tj ET
-BT /F1 9 Tf 40 735 Td (CNPJ do beneficiario: 54.120.866/0001-65) Tj ET
-BT /F1 9 Tf 40 715 Td (Vencimento: 22/05/2017) Tj ET
-BT /F1 9 Tf 40 700 Td (Valor do documento: R$ 29.93) Tj ET
-BT /F1 9 Tf 40 685 Td (Data do documento: 23/03/2017) Tj ET
-BT /F1 9 Tf 40 670 Td (Numero do documento: 94/002) Tj ET
-BT /F1 9 Tf 40 655 Td (Pedido: a85e1b0e72e3d941ebc9cbdeb31b728a) Tj ET
-BT /F1 9 Tf 40 635 Td (Pagador: VERTEX STORE \(FICTICIO\) | CNPJ 99.999.999/0001-91) Tj ET
-BT /F1 9 Tf 40 600 Td (Documento ficticio, gerado para demonstracao \(Helix\).) Tj ET
-BT /F1 10 Tf 40 560 Td (Linha digitavel: 90396.85350 16685.295970 62657.791802 7 71670000002993) Tj ET
+BT /F1 8 Tf 300 815 Td (Banco Banco Horizonte \(ficticio\)) Tj ET
+BT /F1 10 Tf 40 800 Td (Linha digitavel: 90396.85350 16685.295970 62657.791802 7 71670000002993) Tj ET
+BT /F1 10 Tf 40 780 Td (903-9) Tj ET
+BT /F1 7 Tf 40 760 Td (Pagador: VERTEX STORE \(FICTICIO\) | CNPJ 99.999.999/0001-91) Tj ET
+BT /F1 7 Tf 40 750 Td (Beneficiario: FORNECEDOR 73A63F72 \(FICTICIO\)) Tj ET
+BT /F1 7 Tf 40 740 Td (CNPJ do beneficiario: 54.120.866/0001-65) Tj ET
+BT /F1 7 Tf 40 725 Td (Vencimento: 22/05/2017) Tj ET
+BT /F1 7 Tf 200 725 Td (Valor do documento: R$ 29.93) Tj ET
+BT /F1 7 Tf 40 715 Td (Data do documento: 23/03/2017) Tj ET
+BT /F1 7 Tf 200 715 Td (Numero do documento: 94/002) Tj ET
+BT /F1 7 Tf 40 705 Td (Pedido: a85e1b0e72e3d941ebc9cbdeb31b728a) Tj ET
+BT /F1 7 Tf 40 690 Td (Local de pagamento: pagavel em qualquer banco ate o vencimento) Tj ET
+BT /F1 7 Tf 40 675 Td (Documento ficticio, gerado para demonstracao \(Helix\).) Tj ET
 endstream
 endobj
 xref
@@ -39,5 +40,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-1335
+1315
 %%EOF

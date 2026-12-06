@@ -1,0 +1,68 @@
+{
+  "danfe_of": "nfe/nfe_0044.xml",
+  "expected_fields": {
+    "access_key": "35180634861521000155550010000000451928862870",
+    "duplicatas": [
+      {
+        "amount": "26.93",
+        "due_date": "2018-07-18",
+        "number": "001"
+      },
+      {
+        "amount": "26.93",
+        "due_date": "2018-08-17",
+        "number": "002"
+      },
+      {
+        "amount": "26.93",
+        "due_date": "2018-09-16",
+        "number": "003"
+      },
+      {
+        "amount": "26.93",
+        "due_date": "2018-10-16",
+        "number": "004"
+      },
+      {
+        "amount": "26.93",
+        "due_date": "2018-11-15",
+        "number": "005"
+      },
+      {
+        "amount": "26.93",
+        "due_date": "2018-12-15",
+        "number": "006"
+      },
+      {
+        "amount": "26.90",
+        "due_date": "2019-01-14",
+        "number": "007"
+      }
+    ],
+    "issued_at": "2018-06-18T11:40:58",
+    "issuer_cnpj": "34861521000155",
+    "number": "45",
+    "order_reference": "69f438e4cdb96fa",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "188.48"
+  },
+  "file": "danfe/danfe_0044.pdf",
+  "injected_errors": [],
+  "kind": "danfe",
+  "order_reference": "69f438e4cdb96fa1ed6bb2dcf499281b",
+  "source_order": {
+    "expected_value": "188.48",
+    "order_id": "69f438e4cdb96fa1ed6bb2dcf499281b",
+    "purchased_at": "2018-06-14T10:44:24",
+    "seller_id": "ea67327e24487bdfac5fbfa37ea124df"
+  },
+  "supplier": {
+    "bank_code": "902",
+    "bank_name": "Banco Meridiano (ficticio)",
+    "cnpj": "34861521000155",
+    "fictitious": true,
+    "name": "FORNECEDOR EA67327E (FICTICIO)",
+    "seller_id": "ea67327e24487bdfac5fbfa37ea124df"
+  }
+}

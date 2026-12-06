@@ -16,5 +16,6 @@
   "expected_outcome": "matched",
   "file": "boleto/boleto_0060.pdf",
   "injected_errors": [],
-  "kind": "boleto"
+  "kind": "boleto",
+  "style": 0
 }
