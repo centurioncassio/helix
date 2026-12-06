@@ -51,6 +51,8 @@ jobs:
         run: uv run --locked pytest -q -rs
       - name: contrato OpenAPI sem diff
         run: uv run --locked python -m helix.adapters.api.openapi --check
+      - name: eval offline (gravações, sem rede nem chave)
+        run: uv run --locked python -m helix.eval --offline
       - name: check_map
         run: uv run --locked python docs/map/check_map.py
 
