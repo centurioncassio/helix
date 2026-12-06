@@ -10,6 +10,7 @@ dependencies = [
     "httpx>=0.29.0",
     "lxml>=6.2.1",
     "nfelib>=3.3.2",
+    "psycopg[binary]>=3.3.9",
     "pypdf>=7.2.0",
     "python-multipart>=0.0.34",
     "python-stdnum>=2.2",

@@ -17,6 +17,22 @@ jobs:
   gates:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: helix
+          POSTGRES_PASSWORD: helix
+          POSTGRES_DB: helix
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U helix"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HELIX_TEST_POSTGRES_URL: postgresql+psycopg://helix:helix@localhost:5432/helix # gitleaks:allow (throwaway CI service)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,7 +48,7 @@ jobs:
       - name: mypy
         run: uv run --locked mypy
       - name: pytest
-        run: uv run --locked pytest -q
+        run: uv run --locked pytest -q -rs
       - name: contrato OpenAPI sem diff
         run: uv run --locked python -m helix.adapters.api.openapi --check
       - name: check_map
