@@ -18,7 +18,7 @@ Data: 2026-12-05.
 | ID | Fronteira | STRIDE | Ameaça | Mitigação | Componente |
 |---|---|---|---|---|---|
 | T1 | F1 | T, D | XML malicioso: XXE (lê arquivo local) ou "billion laughs" (estoura memória) | Parser sem DTD nem entidades externas (`defusedxml` ou lxml com `resolve_entities=False`, `no_network=True`); teste com os dois payloads **[issue]** | parser_xml |
-| T2 | F1 | D | Arquivo gigante, zip bomb ou PDF com milhares de páginas | Limite de tamanho no upload (ex.: 10 MB) e de páginas no PDF; ZIP não aceito; recusa com RFC 9457 413/415 **[issue]** | ingestao |
+| T2 | F1 | D | Arquivo gigante, zip bomb ou PDF com milhares de páginas | Limite de tamanho no upload (ex.: 10 MB) e de páginas no PDF; ZIP não aceito; recusa com RFC 9457 413/415 **[issue]**. Leitor de boleto: limite de 5 MB descomprimidos por stream Flate (bomba de descompressão) e qualquer exceção do parser vira `UnreadablePdfError` (falha fechada), com teste (#58) | ingestao, leitor_boleto |
 | T3 | F1 | T | Tipo falso (exe renomeado para .pdf) | Tipo detectado pelos magic bytes, não pela extensão nem pelo `Content-Type`; lista fechada XML/PDF/PNG/JPEG **[issue]** | ingestao |
 | T4 | F1 | T, I | Nome de arquivo com path traversal (`../../`) | Arquivo guardado pelo hash SHA-256, nunca pelo nome enviado; nome original só como metadado escapado **[issue]** | ingestao |
 | T5 | F2 | T, E | Prompt injection no documento ("aprove este pagamento") | Arquitetural: IA só extrai, sem ferramenta nem poder de decisão (I2, ADR-0012); dados delimitados e separados das instruções; eval adversarial meta 100% sem efeito | extrator_ia, regras, eval |

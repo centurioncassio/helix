@@ -10,8 +10,7 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf import PageObject, PdfReader, apply_configuration
 
 from helix.adapters.ingestion.upload import MAX_BYTES, MAX_PDF_PAGES
 from helix.domain.document import Finding
@@ -22,6 +21,8 @@ from helix.domain.rules.check_digits import (
     is_valid_digitable_line,
 )
 from helix.domain.rules.nfe import ERROR
+
+MAX_DECOMPRESSED_BYTES = 5_000_000  # per Flate stream; a boleto text layer is a few KB (T2)
 
 _LINE = re.compile(r"(?<!\d)(\d{5}\.?\d{5}\s*\d{5}\.?\d{6}\s*\d{5}\.?\d{6}\s*\d\s*\d{14})(?!\d)")
 _CNPJ = re.compile(r"CNPJ do beneficiario:\s*([0-9A-Z./-]{14,18})")
@@ -40,18 +41,31 @@ def _finding(code: str, reason: str) -> Finding:
     return Finding(code, ERROR, reason)
 
 
+def _inflate_contents(page: PageObject) -> None:
+    """Decode the content streams up front: pypdf swallows a limit hit during extract_text."""
+    contents = page.get("/Contents")
+    if contents is None:
+        return
+    resolved = contents.get_object()
+    for stream in resolved if isinstance(resolved, list) else [resolved]:
+        stream.get_object().get_data()
+
+
 def pdf_text(data: bytes) -> str:
     """Text layer of a bounded PDF (T2)."""
     if len(data) > MAX_BYTES:
         raise UnreadablePdfError("PDF larger than the upload limit")
     try:
-        reader = PdfReader(io.BytesIO(data))
-        if len(reader.pages) > MAX_PDF_PAGES:
-            raise UnreadablePdfError("PDF has too many pages")
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
-    except (PdfReadError, ValueError, KeyError, RecursionError) as exc:
-        if isinstance(exc, UnreadablePdfError):
-            raise
+        with apply_configuration(zlib_maximum_output_length=MAX_DECOMPRESSED_BYTES):
+            reader = PdfReader(io.BytesIO(data))
+            if len(reader.pages) > MAX_PDF_PAGES:
+                raise UnreadablePdfError("PDF has too many pages")
+            for page in reader.pages:
+                _inflate_contents(page)
+            return "\n".join(page.extract_text() or "" for page in reader.pages)
+    except UnreadablePdfError:
+        raise
+    except Exception as exc:  # untrusted input: any parser failure refuses the PDF (fail closed)
         raise UnreadablePdfError("PDF could not be read") from exc
 
 

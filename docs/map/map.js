@@ -221,7 +221,8 @@ window.PROJECT_MAP = {
             "0009"
           ],
           "issues": [
-            26
+            26,
+            58
           ],
           "files": [
             "src/helix/adapters/extraction/boleto_pdf.py",
