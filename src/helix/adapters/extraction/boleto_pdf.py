@@ -7,6 +7,7 @@ size and page count are bounded before any text is extracted (T2).
 
 import io
 import re
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -100,50 +101,76 @@ def _date(match: re.Match[str]) -> date:
     return date(int(match.group(3)), int(match.group(2)), int(match.group(1)))
 
 
-def _printed_matches_line(text: str, data: BoletoData) -> tuple[Finding, ...]:
+@dataclass(frozen=True, slots=True)
+class RawBoleto:
+    """Boleto fields as read, before any check; None means the field was not found."""
+
+    lines: frozenset[str]
+    cnpj: str | None
+    document_date: date | None
+    installment: str | None
+    order_id: str | None
+    printed_amount: Decimal | None
+    printed_due: date | None
+
+
+def _printed_matches_line(raw: RawBoleto, data: BoletoData) -> tuple[Finding, ...]:
     """R05: printed amount and due date equal the ones encoded in the digitable line."""
-    due, amount = _DUE.search(text), _AMOUNT.search(text)
     findings = []
-    if amount is None or Decimal(amount.group(1)) != data.amount:
+    if raw.printed_amount is None or raw.printed_amount != data.amount:
         findings.append(_finding("R05", f"printed amount differs from the line's {data.amount}"))
-    if due is None or _date(due) != data.due_date:
+    if raw.printed_due is None or raw.printed_due != data.due_date:
         findings.append(
             _finding("R05", f"printed due date differs from the line's {data.due_date}")
         )
     return tuple(findings)
 
 
+def check_boleto(raw: RawBoleto) -> tuple[BoletoFields | None, tuple[Finding, ...]]:
+    """Check read fields by code (ADR-0009), whatever the extractor; any failure is a finding."""
+    findings: list[Finding] = []
+    if len(raw.lines) != 1:
+        findings.append(_finding("R08", f"expected one digitable line, found {len(raw.lines)}"))
+    elif not is_valid_digitable_line(next(iter(raw.lines))):
+        findings.append(_finding("R04", "digitable line has invalid check digits"))
+    cleaned_cnpj = re.sub(r"[./-]", "", raw.cnpj) if raw.cnpj else ""
+    if not raw.cnpj:
+        findings.append(_finding("R08", "beneficiary CNPJ missing"))
+    elif not is_valid_cnpj(cleaned_cnpj):
+        findings.append(_finding("R01", f"beneficiary CNPJ {cleaned_cnpj!r} is invalid"))
+    for name, value in (("document date", raw.document_date), ("document number", raw.installment)):
+        if value is None:
+            findings.append(_finding("R08", f"{name} missing"))
+    if raw.order_id is None:
+        findings.append(_finding("R08", "order reference missing"))
+    if findings or raw.document_date is None or raw.installment is None or raw.order_id is None:
+        return None, tuple(findings)
+    line = next(iter(raw.lines))
+    decoded = decode_digitable_line(line, raw.document_date)
+    if decoded.due_date is None:
+        return None, (_finding("R08", "digitable line carries no due date"),)
+    data_ = BoletoData(cleaned_cnpj, decoded.amount, decoded.due_date)
+    printed = _printed_matches_line(raw, data_)
+    if printed:
+        return None, printed
+    return BoletoFields(line, data_, raw.order_id, raw.installment), ()
+
+
 def read_boleto(data: bytes) -> tuple[BoletoFields | None, tuple[Finding, ...]]:
     """Extract and check the boleto fields; any missing or invalid field is a finding."""
     text = pdf_text(data)
-    lines = {re.sub(r"\D", "", m) for m in _LINE.findall(text)}
     cnpj = _CNPJ.search(text)
     doc_date = _DOC_DATE.search(text)
     doc_number = _DOC_NUMBER.search(text)
     order = _ORDER.search(text)
-    findings: list[Finding] = []
-    if len(lines) != 1:
-        findings.append(_finding("R08", f"expected one digitable line, found {len(lines)}"))
-    elif not is_valid_digitable_line(next(iter(lines))):
-        findings.append(_finding("R04", "digitable line has invalid check digits"))
-    cleaned_cnpj = re.sub(r"[./-]", "", cnpj.group(1)) if cnpj else ""
-    if not cnpj:
-        findings.append(_finding("R08", "beneficiary CNPJ missing"))
-    elif not is_valid_cnpj(cleaned_cnpj):
-        findings.append(_finding("R01", f"beneficiary CNPJ {cleaned_cnpj!r} is invalid"))
-    for name, match in (("document date", doc_date), ("document number", doc_number)):
-        if match is None:
-            findings.append(_finding("R08", f"{name} missing"))
-    if order is None:
-        findings.append(_finding("R08", "order reference missing"))
-    if findings or not (doc_date and doc_number and order):
-        return None, tuple(findings)
-    line = next(iter(lines))
-    decoded = decode_digitable_line(line, _date(doc_date))
-    if decoded.due_date is None:
-        return None, (_finding("R08", "digitable line carries no due date"),)
-    data_ = BoletoData(cleaned_cnpj, decoded.amount, decoded.due_date)
-    printed = _printed_matches_line(text, data_)
-    if printed:
-        return None, printed
-    return BoletoFields(line, data_, order.group(1), doc_number.group(2)), ()
+    due, amount = _DUE.search(text), _AMOUNT.search(text)
+    raw = RawBoleto(
+        lines=frozenset(re.sub(r"\D", "", m) for m in _LINE.findall(text)),
+        cnpj=cnpj.group(1) if cnpj else None,
+        document_date=_date(doc_date) if doc_date else None,
+        installment=doc_number.group(2) if doc_number else None,
+        order_id=order.group(1) if order else None,
+        printed_amount=Decimal(amount.group(1)) if amount else None,
+        printed_due=_date(due) if due else None,
+    )
+    return check_boleto(raw)

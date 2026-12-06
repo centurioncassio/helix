@@ -239,12 +239,12 @@ window.PROJECT_MAP = {
           "id": "extrator_ia",
           "title": "Extrator por IA",
           "tech": "Gemini multimodal · Pydantic",
-          "status": "planned",
+          "status": "doing",
           "summary": "Lê boleto e escaneado e devolve campos conferidos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt; modo offline gravado.",
-          "question": "Cota gratuita do Gemini não é publicada: o spike mede antes de fixar o tamanho do eval ao vivo.",
+          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61).",
+          "question": "Cota medida: 15 req/min no free tier (429 com RetryInfo); a cota diária não apareceu em 61 chamadas. Falta ligar ao worker; pedido lido errado depende da conciliação (#20).",
           "adrs": [
             "0008"
           ],
@@ -253,7 +253,8 @@ window.PROJECT_MAP = {
           ],
           "files": [
             "src/helix/adapters/extraction/llm/",
-            "prompts/"
+            "prompts/",
+            "data/llm_recordings/"
           ]
         }
       ]

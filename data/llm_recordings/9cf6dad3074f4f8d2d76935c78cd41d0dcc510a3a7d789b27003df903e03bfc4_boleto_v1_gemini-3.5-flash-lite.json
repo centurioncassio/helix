@@ -1,0 +1,7 @@
+{
+  "input_tokens": 843,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 188,
+  "prompt_version": "boleto_v1",
+  "text": "{\n  \"digitable_line\": \"90296914001258622617236044613267474930000001331\",\n  \"beneficiary_cnpj\": \"40013132000172\",\n  \"amount\": \"13.31\",\n  \"due_date\": \"2018-04-13\",\n  \"document_date\": \"2018-03-14\",\n  \"document_number\": \"31/001\",\n  \"order_id\": \"c5e7393e8d0c01dc92c41bc4684f1c45\"\n}"
+}
