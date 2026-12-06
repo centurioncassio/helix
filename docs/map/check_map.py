@@ -13,6 +13,8 @@ from typing import Any
 MAP_FILE = Path("docs/map/map.js")
 ADR_DIR = Path("docs/adr")
 STATUSES = {"done", "doing", "todo", "error", "planned"}
+BLOCK_STATUSES = {"done", "doing", "todo"}
+MAX_BLOCKS = 7
 NOT_BUILT = {"todo", "planned"}  # files may not exist yet: the map is drawn before the code
 COMPONENT_FIELDS = ("id", "title", "tech", "status", "summary", "what", "why", "how")
 LIST_FIELDS = ("adrs", "issues", "files")
@@ -56,6 +58,26 @@ def check(data: dict[str, Any], root: Path) -> list[str]:  # Any: JSON document
         if c.get("status") not in NOT_BUILT:
             files = c.get("files") or []
             errors += [f"{name}: missing path {p}" for p in files if not (root / p).exists()]
+        if "blocks" in c:
+            blocks = c["blocks"]
+            if not isinstance(blocks, list) or not (1 <= len(blocks) <= MAX_BLOCKS):
+                errors.append(f"{name}: blocks must be a list of 1..{MAX_BLOCKS} items")
+            else:
+                for idx, b in enumerate(blocks):
+                    bname = f"{name} block[{idx}]"
+                    if not isinstance(b, dict):
+                        errors.append(f"{bname}: must be an object")
+                        continue
+                    if not isinstance(b.get("title"), str) or not b["title"].strip():
+                        errors.append(f"{bname}: missing title")
+                    if b.get("status") not in BLOCK_STATUSES:
+                        errors.append(f"{bname}: invalid status {b.get('status')}")
+                    if "issue" in b and (
+                        isinstance(b["issue"], bool)
+                        or not isinstance(b["issue"], int)
+                        or b["issue"] <= 0
+                    ):
+                        errors.append(f"{bname}: issue must be a positive integer")
 
     known = set(ids)
     refs = [(k["from"], "link") for k in data["links"]] + [(k["to"], "link") for k in data["links"]]

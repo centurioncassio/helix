@@ -93,6 +93,28 @@ window.PROJECT_MAP = {
             "src/helix/generator/batch.py",
             "src/helix/generator/__main__.py",
             "tests/generator/"
+          ],
+          "blocks": [
+            {
+              "title": "XML NF-e 4.00 validado no XSD",
+              "status": "done",
+              "issue": 7
+            },
+            {
+              "title": "Boleto PDF nativo FEBRABAN",
+              "status": "done",
+              "issue": 26
+            },
+            {
+              "title": "DANFE e boleto escaneado (Pillow)",
+              "status": "done",
+              "issue": 18
+            },
+            {
+              "title": "DANFE escaneado",
+              "status": "todo",
+              "issue": 81
+            }
           ]
         },
         {
@@ -116,6 +138,28 @@ window.PROJECT_MAP = {
           "files": [
             "data/demo/gabarito/",
             "src/helix/generator/batch.py"
+          ],
+          "blocks": [
+            {
+              "title": "Gabarito e erros injetados da NF-e",
+              "status": "done",
+              "issue": 7
+            },
+            {
+              "title": "Gabarito de boleto PDF nativo",
+              "status": "done",
+              "issue": 26
+            },
+            {
+              "title": "Gabarito de DANFE e boleto escaneado",
+              "status": "done",
+              "issue": 18
+            },
+            {
+              "title": "Gabarito de DANFE escaneado",
+              "status": "todo",
+              "issue": 81
+            }
           ]
         }
       ]
@@ -154,7 +198,7 @@ window.PROJECT_MAP = {
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura por código, ou por IA no boleto PDF sem camada de texto → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004",
@@ -164,7 +208,8 @@ window.PROJECT_MAP = {
             10,
             27,
             52,
-            61
+            61,
+            84
           ],
           "files": [
             "src/helix/application/worker.py",
@@ -239,22 +284,36 @@ window.PROJECT_MAP = {
           "id": "extrator_ia",
           "title": "Extrator por IA",
           "tech": "Gemini multimodal · Pydantic",
-          "status": "doing",
+          "status": "done",
           "summary": "Lê boleto e escaneado e devolve campos conferidos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61).",
+          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61). Ligado ao worker: boleto PDF sem camada de texto vai à IA; R08 nos escaneados caiu de 61 para 7.",
           "question": "Cota medida: 15 req/min no free tier (429 com RetryInfo); a cota diária não apareceu em 61 chamadas. Falta ligar ao worker; pedido lido errado depende da conciliação (#20).",
           "adrs": [
             "0008"
           ],
           "issues": [
-            19
+            19,
+            84
           ],
           "files": [
             "src/helix/adapters/extraction/llm/",
+            "src/helix/adapters/extraction/readers.py",
             "prompts/",
             "data/llm_recordings/"
+          ],
+          "blocks": [
+            {
+              "title": "Extrator de boleto escaneado com modo offline",
+              "status": "done",
+              "issue": 19
+            },
+            {
+              "title": "Extrator ligado ao worker (escaneado sai de R08)",
+              "status": "done",
+              "issue": 84
+            }
           ]
         }
       ]
@@ -288,6 +347,28 @@ window.PROJECT_MAP = {
             "src/helix/domain/rules/check_digits.py",
             "src/helix/domain/rules/nfe.py",
             "tests/test_check_digits.py"
+          ],
+          "blocks": [
+            {
+              "title": "Validadores de dígito (CNPJ, chave, linha)",
+              "status": "done",
+              "issue": 6
+            },
+            {
+              "title": "Regras R01–R08 da NF-e",
+              "status": "done",
+              "issue": 12
+            },
+            {
+              "title": "Ajuste R06 (ICMS desonerado e ISSQN)",
+              "status": "done",
+              "issue": 50
+            },
+            {
+              "title": "Teste de mutação no módulo de regras",
+              "status": "todo",
+              "issue": 23
+            }
           ]
         },
         {
@@ -318,6 +399,28 @@ window.PROJECT_MAP = {
             "tests/application/test_reconcile_nfe.py",
             "tests/application/test_reconcile_boleto.py",
             "tests/application/test_process_batch.py"
+          ],
+          "blocks": [
+            {
+              "title": "Invariantes de domínio e valores Decimal",
+              "status": "done",
+              "issue": 5
+            },
+            {
+              "title": "Conciliação NF-e ↔ pedido",
+              "status": "done",
+              "issue": 12
+            },
+            {
+              "title": "Casamento inicial de boleto PDF nativo",
+              "status": "done",
+              "issue": 26
+            },
+            {
+              "title": "Conciliação completa boleto ↔ duplicata",
+              "status": "done",
+              "issue": 20
+            }
           ]
         }
       ]
@@ -467,6 +570,28 @@ window.PROJECT_MAP = {
           "docs/adr/",
           ".github/ISSUE_TEMPLATE/",
           ".github/pull_request_template.md"
+        ],
+        "blocks": [
+          {
+            "title": "Esqueleto Python e gates locais",
+            "status": "done",
+            "issue": 1
+          },
+          {
+            "title": "Templates do GitHub e quadro",
+            "status": "done",
+            "issue": 3
+          },
+          {
+            "title": "Verificação de versões das dependências",
+            "status": "done",
+            "issue": 4
+          },
+          {
+            "title": "README final e checklist de publicação",
+            "status": "todo",
+            "issue": 25
+          }
         ]
       },
       {
@@ -493,6 +618,28 @@ window.PROJECT_MAP = {
           "src/helix/adapters/db/idempotency.py",
           "migrations/versions/0005_idempotencia.py",
           "docs/api/openapi.json"
+        ],
+        "blocks": [
+          {
+            "title": "Upload com validação e corte de 10 MB",
+            "status": "done",
+            "issue": 9
+          },
+          {
+            "title": "API v1: documentos, exceções e títulos",
+            "status": "done",
+            "issue": 14
+          },
+          {
+            "title": "Correção de documento em exceção",
+            "status": "done",
+            "issue": 52
+          },
+          {
+            "title": "Exportação CSV e endpoint ERP simulado",
+            "status": "todo",
+            "issue": 22
+          }
         ]
       },
       {
@@ -518,6 +665,23 @@ window.PROJECT_MAP = {
           "src/helix/adapters/db/",
           "migrations/",
           "alembic.ini"
+        ],
+        "blocks": [
+          {
+            "title": "Esquema SQLite WAL e migrações Alembic",
+            "status": "done",
+            "issue": 8
+          },
+          {
+            "title": "Trilha e migrações portáveis para Postgres",
+            "status": "done",
+            "issue": 46
+          },
+          {
+            "title": "Migração idempotency_keys em modo offline",
+            "status": "done",
+            "issue": 75
+          }
         ]
       },
       {
@@ -546,6 +710,28 @@ window.PROJECT_MAP = {
           "src/helix/adapters/db/trail.py",
           "src/helix/application/verify_trail.py",
           "src/helix/logging.py"
+        ],
+        "blocks": [
+          {
+            "title": "Modelo de trilha append-only (I11)",
+            "status": "done",
+            "issue": 5
+          },
+          {
+            "title": "Trigger que recusa UPDATE/DELETE",
+            "status": "done",
+            "issue": 8
+          },
+          {
+            "title": "Logs JSON estruturados com correlation_id",
+            "status": "done",
+            "issue": 17
+          },
+          {
+            "title": "Portabilidade Postgres e testes de verificação",
+            "status": "done",
+            "issue": 67
+          }
         ]
       },
       {
@@ -591,6 +777,28 @@ window.PROJECT_MAP = {
           "uv.lock",
           ".github/workflows/ci.yml",
           ".github/dependabot.yml"
+        ],
+        "blocks": [
+          {
+            "title": "Pre-commit local (gitleaks, ruff, mypy, pytest)",
+            "status": "done",
+            "issue": 1
+          },
+          {
+            "title": "CI GitHub Actions com supply chain travada",
+            "status": "done",
+            "issue": 2
+          },
+          {
+            "title": "Imagem Postgres do CI fixada por digest",
+            "status": "done",
+            "issue": 77
+          },
+          {
+            "title": "Eval offline no CI",
+            "status": "todo",
+            "issue": 21
+          }
         ]
       },
       {
