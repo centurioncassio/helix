@@ -232,7 +232,7 @@ def test_resend_with_other_bytes_is_c03_by_access_key(engine: Engine, tmp_path: 
     assert payables == len(truths[name]["expected_fields"]["duplicatas"])
 
 
-def test_broken_link_is_reported_by_the_trail_query(engine: Engine, tmp_path: Path) -> None:
+def _processed_trail(engine: Engine, tmp_path: Path) -> Path:
     truths = _truths()
     _seed_orders(engine, truths)
     storage = tmp_path / "storage"
@@ -241,18 +241,62 @@ def test_broken_link_is_reported_by_the_trail_query(engine: Engine, tmp_path: Pa
     _drain(engine, processor)
     clean = verify_trail(engine, storage)
     assert clean.broken == () and clean.total > 0
+    return storage
 
+
+def _nfe_with_two_payables(engine: Engine) -> tuple[str, str, set[str]]:
     with Session(engine) as s:
-        payable = s.scalars(select(PayableRow).order_by(PayableRow.id)).first()
-        assert payable is not None
-        nfe_hash = s.scalar(
-            select(DocumentRow.content_hash).where(DocumentRow.id == payable.nfe_id)
-        )
-        victim = payable.id
-    (storage / str(nfe_hash)).unlink()
+        by_nfe: dict[str, set[str]] = {}
+        for p in s.scalars(select(PayableRow)):
+            by_nfe.setdefault(p.nfe_id, set()).add(p.id)
+        nfe_id = next(n for n, ids in sorted(by_nfe.items()) if len(ids) == 2)
+        content_hash = s.scalar(select(DocumentRow.content_hash).where(DocumentRow.id == nfe_id))
+    assert content_hash is not None
+    return nfe_id, content_hash, by_nfe[nfe_id]
+
+
+def test_missing_stored_file_breaks_exactly_the_titles_of_that_nfe(
+    engine: Engine, tmp_path: Path
+) -> None:
+    storage = _processed_trail(engine, tmp_path)
+    _, content_hash, titles = _nfe_with_two_payables(engine)
+    (storage / content_hash).unlink()
 
     report = verify_trail(engine, storage)
-    print(f"broken trail: {report.complete}/{report.total} complete, {report.broken[0]}")
-    assert report.broken[0].payable_id == victim
-    assert report.complete < report.total
-    assert "stored file missing" in report.broken[0].problems[0]
+    print(f"missing file: {report.complete}/{report.total} complete, broken={len(report.broken)}")
+    assert report.complete == report.total - 2
+    assert {b.payable_id for b in report.broken} == titles
+    assert all("stored file missing" in b.problems[0] for b in report.broken)
+
+
+def test_diverging_sha256_is_reported_for_the_titles_of_that_nfe(
+    engine: Engine, tmp_path: Path
+) -> None:
+    storage = _processed_trail(engine, tmp_path)
+    _, content_hash, titles = _nfe_with_two_payables(engine)
+    path = storage / content_hash
+    path.write_bytes(path.read_bytes() + b" ")
+
+    report = verify_trail(engine, storage)
+    print(f"diverging hash: {report.complete}/{report.total} complete, broken={len(report.broken)}")
+    assert report.complete == report.total - 2
+    assert {b.payable_id for b in report.broken} == titles
+    assert all(b.problems == ("nfe: stored file does not match its hash",) for b in report.broken)
+
+
+def test_document_without_events_is_reported_by_the_trail_query(
+    engine: Engine, tmp_path: Path
+) -> None:
+    storage = _processed_trail(engine, tmp_path)
+    nfe_id, _, titles = _nfe_with_two_payables(engine)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP TRIGGER actions_no_delete")
+        conn.exec_driver_sql("DELETE FROM actions WHERE entity_id = ?", (nfe_id,))
+
+    report = verify_trail(engine, storage)
+    print(f"no events: {report.complete}/{report.total} complete, broken={len(report.broken)}")
+    assert report.complete == report.total - 2
+    assert {b.payable_id for b in report.broken} == titles
+    assert all(
+        b.problems == (f"nfe: document {nfe_id} has no events in the trail",) for b in report.broken
+    )
