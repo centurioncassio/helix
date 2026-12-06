@@ -27,8 +27,10 @@ from helix.adapters.db.documents import (
 from helix.adapters.db.idempotency import find_response, save_response
 from helix.adapters.db.models import DocumentRow
 from helix.adapters.db.payables import StalePayableError, list_payables, load_payable
+from helix.adapters.export.payables_csv import payables_to_csv
 from helix.adapters.ingestion.upload import MAX_BYTES, IngestionRejectedError, ingest_upload
 from helix.application.approval import approval_limit
+from helix.application.export_payable import export_payable
 from helix.application.human_actions import (
     approve_payable,
     correct_document,
@@ -537,5 +539,41 @@ def create_app(
             return _payable_out(p)
 
         return _idempotent(engine, user, idempotency_key, f"refuse:{payable_id}", run)
+
+    @app.get(f"{PREFIX}/exports/payables.csv", response_class=Response)
+    def export_csv() -> Response:
+        """Approved and already exported payables as CSV; formula cells are neutralized (T12)."""
+        rows = [
+            p
+            for p in list_payables(engine)
+            if p.state in (PayableState.APPROVED, PayableState.EXPORTED)
+        ]
+        return Response(
+            payables_to_csv(rows),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="payables.csv"'},
+        )
+
+    @app.post(f"{PREFIX}/erp-sim/payables/{{payable_id}}", response_model=PayableOut)
+    def erp_receive(
+        payable_id: str,
+        user: CurrentUser,
+        idempotency_key: IdempotencyKey = None,
+    ) -> JSONResponse:
+        """Simulated ERP intake: an approved payable becomes exported; a retry is replayed (T11)."""
+
+        def run() -> PayableOut:
+            try:
+                p = export_payable(engine, payable_id, _now())
+            except LookupError as exc:
+                raise _NotFoundError(f"payable {payable_id}") from exc
+            return _payable_out(p)
+
+        return _idempotent(engine, user, idempotency_key, f"erp-send:{payable_id}", run)
+
+    @app.get(f"{PREFIX}/erp-sim/payables")
+    def erp_received() -> list[PayableOut]:
+        """What the simulated ERP holds: each payable at most once."""
+        return [_payable_out(p) for p in list_payables(engine, PayableState.EXPORTED)]
 
     return app
