@@ -36,8 +36,8 @@ def reconcile_boleto(
 
     The payable is found by beneficiary, order and installment number (the boleto's document
     number); amount and due date are then checked by I5, so a divergent boleto is an
-    exception instead of silently matching another installment. With no payable yet, the
-    boleto stays VALIDATED until its NF-e arrives (docs/domain.md).
+    exception instead of silently matching another installment. A validated boleto that
+    matches no payable goes straight to exception (C02, docs/domain.md).
     """
     if document.kind is not DocumentKind.BOLETO:
         raise InvariantViolationError("reconcile_boleto requires a boleto document")
@@ -60,9 +60,9 @@ def match_validated_boleto(
     at: datetime,
     tolerance: Decimal = ZERO_TOLERANCE,
 ) -> BoletoOutcome:
-    """VALIDATED boleto -> reconciled with exactly one payable, exception, or still waiting.
+    """VALIDATED boleto -> reconciled with exactly one payable, or exception.
 
-    Also re-evaluates a boleto that was waiting for its NF-e (docs/domain.md).
+    Also re-evaluates a boleto left VALIDATED by an earlier version (docs/domain.md).
     """
     if document.kind is not DocumentKind.BOLETO or document.state is not DocumentState.VALIDATED:
         raise InvariantViolationError("match_validated_boleto requires a validated boleto")
@@ -78,7 +78,7 @@ def match_validated_boleto(
     if fields.digitable_line in registered_lines:
         findings = (Finding("C03", ERROR, "digitable line already registered"),)
     elif not candidates:
-        return BoletoOutcome(document, None, ())
+        findings = (Finding("C02", ERROR, "no payable matches this boleto"),)
     elif len(candidates) > 1:
         findings = (Finding("C02", ERROR, "more than one payable for this boleto (I6)"),)
     else:

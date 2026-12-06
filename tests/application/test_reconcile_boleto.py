@@ -140,7 +140,7 @@ def test_boleto_of_another_beneficiary_never_matches() -> None:
     _, payable, fields = _clean()
     other = replace(fields, data=replace(fields.data, beneficiary_cnpj="11222333000181"))
     outcome = _run(other, [payable])
-    assert outcome.document.state is DocumentState.VALIDATED
+    assert outcome.document.state is DocumentState.EXCEPTION
     assert outcome.payable is None
 
 
@@ -167,10 +167,11 @@ def test_same_digitable_line_twice_is_a_duplicate_c03() -> None:
     assert [f.code for f in outcome.document.findings] == ["C03"]
 
 
-def test_boleto_without_payable_waits_validated() -> None:
+def test_boleto_without_payable_goes_to_exception_with_c02() -> None:
     _, _, fields = _clean()
     outcome = _run(fields, [])
-    assert outcome.document.state is DocumentState.VALIDATED
+    assert outcome.document.state is DocumentState.EXCEPTION
+    assert [f.code for f in outcome.document.findings] == ["C02"]
     assert outcome.payable is None
 
 
