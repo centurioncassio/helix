@@ -1,6 +1,7 @@
 import json
 import re
-import tracemalloc
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -55,9 +56,48 @@ def test_xxe_is_refused_without_reading_the_file(tmp_path: Path) -> None:
         f'<?xml version="1.0"?><!DOCTYPE NFe [<!ENTITY xxe SYSTEM "{secret.as_uri()}">]>'
         '<NFe xmlns="http://www.portalfiscal.inf.br/nfe"><x>&xxe;</x></NFe>'
     ).encode()
-    with pytest.raises(UnsafeXmlError) as exc:
+    with pytest.raises(UnsafeXmlError, match="DOCTYPE") as exc:
         read_nfe(payload)
     assert "TOP-SECRET-MARKER" not in str(exc.value)
+
+
+_PEAK_RSS_SCRIPT = """
+import sys
+
+def peak_rss():
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class Counters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [
+                (name, ctypes.c_size_t)
+                for name in ("peak_ws", "ws", "a", "b", "c", "d", "pf", "peak_pf")
+            ]
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        fn = ctypes.windll.psapi.GetProcessMemoryInfo
+        fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+        c = Counters()
+        c.cb = ctypes.sizeof(c)
+        fn(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb)
+        return c.peak_ws
+    import resource
+
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return peak if sys.platform == "darwin" else peak * 1024
+
+from helix.adapters.extraction.nfe_xml import UnsafeXmlError, read_nfe
+
+payload = sys.stdin.buffer.read()
+before = peak_rss()
+try:
+    read_nfe(payload)
+except UnsafeXmlError as exc:
+    print(exc)
+print(peak_rss() - before)
+"""
 
 
 def test_billion_laughs_is_refused_without_blowing_memory() -> None:
@@ -68,14 +108,16 @@ def test_billion_laughs_is_refused_without_blowing_memory() -> None:
         f'<?xml version="1.0"?><!DOCTYPE NFe [{"".join(entities)}]>'
         '<NFe xmlns="http://www.portalfiscal.inf.br/nfe"><x>&lol9;</x></NFe>'
     ).encode()
-    tracemalloc.start()
-    try:
-        with pytest.raises(UnsafeXmlError):
-            read_nfe(payload)
-        _, peak = tracemalloc.get_traced_memory()
-    finally:
-        tracemalloc.stop()
-    assert peak < 5_000_000
+    done = subprocess.run(  # noqa: S603 - fixed interpreter and constant script, payload via stdin
+        [sys.executable, "-c", _PEAK_RSS_SCRIPT],
+        input=payload,
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    reason, growth = done.stdout.decode().strip().splitlines()
+    assert "amplification" in reason
+    assert int(growth) < 20_000_000
 
 
 def test_oversized_xml_is_refused_before_parsing() -> None:
