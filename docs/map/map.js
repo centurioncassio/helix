@@ -521,7 +521,8 @@ window.PROJECT_MAP = {
         "issues": [
           5,
           8,
-          17
+          17,
+          67
         ],
         "files": [
           "src/helix/domain/audit.py",
