@@ -82,8 +82,20 @@ def _dec(value: str | None) -> Decimal:
     return Decimal(value) if value else Decimal(0)
 
 
+def _deducted_deson(det: Any) -> Decimal:
+    """vICMSDeson of the item, only when indDeduzDeson=1 says it is deducted from the total."""
+    icms = det.imposto.ICMS
+    if icms is None:
+        return Decimal(0)
+    for group in vars(icms).values():
+        flag = getattr(group, "indDeduzDeson", None)
+        if flag is not None and flag.value == "1":
+            return _dec(group.vICMSDeson)
+    return Decimal(0)
+
+
 def _items_total(inf: Any) -> Decimal:
-    """Sum of item values plus header-only taxes, the composition of vNF (MOC 7.0, W16)."""
+    """Sum of item values plus header-only taxes, the composition of vNF (NF-e 4.00, W16)."""
     items = sum(
         (
             _dec(d.prod.vProd)
@@ -91,6 +103,7 @@ def _items_total(inf: Any) -> Decimal:
             + _dec(d.prod.vSeg)
             + _dec(d.prod.vOutro)
             - _dec(d.prod.vDesc)
+            - _deducted_deson(d)
             for d in inf.det
         ),
         Decimal(0),
