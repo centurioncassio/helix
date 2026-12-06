@@ -129,6 +129,15 @@ def test_i8_analyst_only_up_to_limit() -> None:
     assert p.approve(MANAGER, LOW, AT).entity.state is P.APPROVED
 
 
+def test_i8_analyst_boundary_is_exact() -> None:
+    p = payable(P.AWAITING_APPROVAL)
+    cent = Decimal("0.01")
+    assert p.approve(ANALYST, p.amount, AT).entity.state is P.APPROVED
+    with pytest.raises(InvariantViolationError):
+        p.approve(ANALYST, p.amount - cent, AT)
+    assert p.approve(MANAGER, p.amount - cent, AT).entity.state is P.APPROVED
+
+
 def test_i9_corrector_cannot_approve() -> None:
     p = payable(P.AWAITING_APPROVAL, corrected_by=frozenset({MANAGER.id}))
     with pytest.raises(InvariantViolationError):
