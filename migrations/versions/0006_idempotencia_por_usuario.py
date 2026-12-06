@@ -20,7 +20,7 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    with op.batch_alter_table("idempotency_keys", recreate="always") as batch:
+    with op.batch_alter_table("idempotency_keys") as batch:
         batch.add_column(
             sa.Column("user_id", sa.String(length=64), nullable=False, server_default="")
         )
@@ -33,7 +33,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Downgrade schema."""
     op.execute("DELETE FROM idempotency_keys WHERE user_id <> ''")
-    with op.batch_alter_table("idempotency_keys", recreate="always") as batch:
+    with op.batch_alter_table("idempotency_keys") as batch:
         batch.drop_constraint("pk_idempotency_keys", type_="primary")
         batch.create_primary_key("pk_idempotency_keys", ["key"])
         batch.drop_column("user_id")
