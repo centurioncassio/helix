@@ -13,14 +13,14 @@ window.PROJECT_MAP = {
     {
       "id": "M1",
       "title": "Fatia vertical",
-      "closed": 0,
-      "total": 15
+      "closed": 19,
+      "total": 19
     },
     {
       "id": "M2",
       "title": "Completo",
       "closed": 0,
-      "total": 6
+      "total": 13
     },
     {
       "id": "M3",
