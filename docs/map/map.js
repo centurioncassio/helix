@@ -150,14 +150,16 @@ window.PROJECT_MAP = {
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
-            "0004"
+            "0004",
+            "0015"
           ],
           "issues": [
             10,
             27,
+            52,
             61
           ],
           "files": [
@@ -170,7 +172,10 @@ window.PROJECT_MAP = {
             "src/helix/application/process_document.py",
             "src/helix/adapters/extraction/readers.py",
             "src/helix/adapters/db/orders.py",
-            "migrations/versions/0007_chave_de_negocio.py"
+            "migrations/versions/0007_chave_de_negocio.py",
+            "src/helix/domain/extraction.py",
+            "src/helix/adapters/db/extractions.py",
+            "migrations/versions/0008_extracoes_versionadas.py"
           ]
         }
       ]
@@ -455,13 +460,15 @@ window.PROJECT_MAP = {
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam correção de documento, exportação e erp-sim.",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam exportação e erp-sim.",
         "adrs": [
-          "0011"
+          "0011",
+          "0015"
         ],
         "issues": [
           9,
-          14
+          14,
+          52
         ],
         "files": [
           "src/helix/adapters/api/",

@@ -29,8 +29,8 @@ ILLEGAL = [p for p in PAIRS if p not in DOCUMENT_TRANSITIONS]
 
 
 def test_table_matches_domain_md() -> None:
-    assert len(LEGAL) == 9
-    assert len(ILLEGAL) == 36 - 9
+    assert len(LEGAL) == 10
+    assert len(ILLEGAL) == 36 - 10
 
 
 @pytest.mark.parametrize(("src", "dst"), LEGAL)
@@ -48,6 +48,11 @@ Op = Callable[[Document], Transition[Document]]
 OPS: dict[str, tuple[Op, DocumentState, DocumentState]] = {
     "extraction_succeeded": (lambda d: d.extraction_succeeded(AT), S.RECEIVED, S.EXTRACTED),
     "extraction_retry": (lambda d: d.extraction_failed(3, "timeout", AT), S.RECEIVED, S.RECEIVED),
+    "processing_retry": (
+        lambda d: d.processing_failed(3, "db busy", AT),
+        S.EXTRACTED,
+        S.EXTRACTED,
+    ),
     "validation_passed": (lambda d: d.validation_passed(AT), S.EXTRACTED, S.VALIDATED),
     "validation_failed": (lambda d: d.validation_failed(F, AT), S.EXTRACTED, S.EXCEPTION),
     "reconciled": (lambda d: d.reconciled(AT), S.VALIDATED, S.RECONCILED),
@@ -118,6 +123,14 @@ def test_correct_records_user_before_after_and_clears_findings() -> None:
     assert t.action.kind is ActionKind.CORRECT
     assert t.action.before == {"total": "1"}
     assert t.action.after == {"total": "2"}
+
+
+def test_correct_resets_attempts_and_processing_failure_exhausts_to_exception_i12() -> None:
+    d = doc(S.EXTRACTED).processing_failed(1, "boom", AT).entity
+    assert d.state is S.EXCEPTION and d.attempts == 1
+    assert d.findings[0].code == "PROCESSING_FAILED"
+    fixed = d.correct(ANALYST, {}, {"total": "2"}, AT).entity
+    assert fixed.state is S.EXTRACTED and fixed.attempts == 0
 
 
 def test_receive_creates_document_and_action() -> None:

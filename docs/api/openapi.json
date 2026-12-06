@@ -20,6 +20,22 @@
         "title": "Body_upload_document_api_v1_documents_post",
         "type": "object"
       },
+      "CorrectionIn": {
+        "description": "Fields that override the latest extraction (ADR-0015); the result must still parse.",
+        "properties": {
+          "fields": {
+            "additionalProperties": true,
+            "minProperties": 1,
+            "title": "Fields",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "title": "CorrectionIn",
+        "type": "object"
+      },
       "DocumentKind": {
         "enum": [
           "nfe",
@@ -691,6 +707,235 @@
           }
         },
         "summary": "Get Document"
+      }
+    },
+    "/api/v1/documents/{document_id}/correct": {
+      "post": {
+        "description": "Correct a document in exception; it goes back to the rules (EXTRACTED).",
+        "operationId": "correct_api_v1_documents__document_id__correct_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Helix-User",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "X-Helix-User",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Bad Request",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Not Found",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Conflict",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Content Too Large",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unsupported Media Type",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Unprocessable Content",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Internal Server Error",
+            "headers": {
+              "X-Correlation-ID": {
+                "description": "Correlation id: the valid one received, or a generated UUID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Correct"
       }
     },
     "/api/v1/documents/{document_id}/reject": {

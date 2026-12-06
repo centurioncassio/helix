@@ -4,8 +4,10 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.audit import record_action
+from helix.adapters.db.extractions import insert_extraction
 from helix.adapters.db.models import DocumentRow
 from helix.domain.document import Document, DocumentFormat, DocumentKind, DocumentState, Finding
+from helix.domain.extraction import Extraction
 from helix.domain.transition import Transition
 
 
@@ -54,6 +56,15 @@ def commit_document_transition(
         apply_document_transition(session, source, transition, transition.entity.id)
 
 
+def commit_correction(
+    engine: Engine, source: Document, transition: Transition[Document], extraction: Extraction
+) -> None:
+    """The corrected state, its action and the human extraction version, atomically (ADR-0015)."""
+    with Session(engine) as session, session.begin():
+        apply_document_transition(session, source, transition, transition.entity.id)
+        insert_extraction(session, extraction)
+
+
 def apply_document_transition(
     session: Session,
     source: Document,
@@ -65,6 +76,7 @@ def apply_document_transition(
     doc = transition.entity
     values: dict[str, object] = {
         "state": doc.state.value,
+        "attempts": doc.attempts,
         "findings": [
             {"code": f.code, "severity": f.severity, "reason": f.reason} for f in doc.findings
         ],

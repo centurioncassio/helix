@@ -1,4 +1,4 @@
-"""Use case: one received document through reading, rules, reconciliation and payables (I11).
+"""Use case: a received or corrected document through reading, rules, reconciliation, payables.
 
 Called by the worker as its step. Everything the step decides is returned as one StepResult,
 which the queue commits atomically under the worker's lease, so a crash or a replay never
@@ -10,10 +10,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine
 
 from helix.adapters.db.documents import documents_in, registered_business_keys
+from helix.adapters.db.extractions import latest_extraction
 from helix.adapters.db.orders import load_orders
 from helix.adapters.db.payables import payables_of_order, taken_boleto_ids
 from helix.adapters.db.queue import DocumentMove, StepResult
@@ -22,6 +24,14 @@ from helix.application.reconcile_nfe import order_lookup, reconcile_nfe
 from helix.application.worker import Step, StepFailedError
 from helix.domain.audit import Action, EntityKind
 from helix.domain.document import Document, DocumentFormat, DocumentKind, DocumentState, Finding
+from helix.domain.extraction import (
+    Extraction,
+    ExtractionSource,
+    boleto_to_fields,
+    invoice_to_fields,
+    parse_boleto,
+    parse_invoice,
+)
 from helix.domain.matching import BoletoFields
 from helix.domain.money import ZERO_TOLERANCE
 from helix.domain.payable import Payable, PayableState
@@ -52,22 +62,54 @@ class Processor:
         return self.process
 
     def process(self, document: Document, at: datetime) -> StepResult:
+        if document.state is DocumentState.EXTRACTED:
+            return self._from_extraction(document, at)
         content = (self.storage_dir / document.content_hash).read_bytes()
+        extracted = document.extraction_succeeded(at)
+        lead = (extracted.action,)
         if document.kind is DocumentKind.NFE and document.format is DocumentFormat.XML:
-            return self._nfe(document, content, at)
+            invoice, problems = self.readers.nfe_xml(content)
+            extraction = self._parsed(document, invoice_to_fields(invoice) if invoice else None, at)
+            return self._nfe(extracted.entity, lead, invoice, problems, extraction, at)
         if document.kind is DocumentKind.BOLETO and document.format is DocumentFormat.PDF:
-            return self._boleto(document, content, at)
+            fields, findings = self.readers.boleto_pdf(content)
+            extraction = self._parsed(document, boleto_to_fields(fields) if fields else None, at)
+            return self._boleto(extracted.entity, lead, fields, findings, extraction, at)
         raise StepFailedError(f"no reader yet for {document.kind} {document.format}")
 
-    def _nfe(self, document: Document, content: bytes, at: datetime) -> StepResult:
-        invoice, problems = self.readers.nfe_xml(content)
-        extracted = document.extraction_succeeded(at)
+    def _from_extraction(self, document: Document, at: datetime) -> StepResult:
+        """A corrected document goes back to the rules on its latest extraction (ADR-0015)."""
+        latest = latest_extraction(self.engine, document.id)
+        if latest is None:
+            raise StepFailedError(f"document {document.id}: extracted without an extraction")
+        if document.kind is DocumentKind.NFE:
+            return self._nfe(document, (), parse_invoice(latest.fields), (), None, at)
+        return self._boleto(document, (), parse_boleto(latest.fields), (), None, at)
+
+    def _parsed(
+        self, document: Document, fields: dict[str, Any] | None, at: datetime
+    ) -> Extraction | None:
+        if fields is None:
+            return None
+        latest = latest_extraction(self.engine, document.id)
+        version = 1 if latest is None else latest.version + 1
+        return Extraction(document.id, version, fields, ExtractionSource.PARSER, at)
+
+    def _nfe(
+        self,
+        document: Document,
+        lead: tuple[Action, ...],
+        invoice: InvoiceFields | None,
+        problems: tuple[Finding, ...],
+        extraction: Extraction | None,
+        at: datetime,
+    ) -> StepResult:
         keys = registered_business_keys(self.engine)
         find = order_lookup(load_orders(self.engine))
-        outcome = reconcile_nfe(extracted.entity, invoice, problems, find, keys, at, self.tolerance)
-        actions = (extracted.action, *_of(outcome.actions, EntityKind.DOCUMENT))
+        outcome = reconcile_nfe(document, invoice, problems, find, keys, at, self.tolerance)
+        actions = (*lead, *_of(outcome.actions, EntityKind.DOCUMENT))
         if invoice is None or outcome.document.state is not DocumentState.RECONCILED:
-            return StepResult(outcome.document, actions)
+            return StepResult(outcome.document, actions, extraction=extraction)
         births = tuple(
             Transition(p, a)
             for p, a in zip(outcome.payables, _of(outcome.actions, EntityKind.PAYABLE), strict=True)
@@ -82,6 +124,7 @@ class Processor:
             births=births,
             payable_moves=tuple(moves),
             document_moves=tuple(doc_moves),
+            extraction=extraction,
         )
 
     def _match_waiting_boletos(
@@ -92,10 +135,10 @@ class Processor:
         doc_moves: list[DocumentMove] = []
         lines, taken = set(keys), taken_boleto_ids(self.engine)
         for boleto in documents_in(self.engine, DocumentKind.BOLETO, DocumentState.VALIDATED):
-            stored = (self.storage_dir / boleto.content_hash).read_bytes()
-            fields, _ = self.readers.boleto_pdf(stored)
-            if fields is None:
+            latest = latest_extraction(self.engine, boleto.id)
+            if latest is None:
                 continue
+            fields = parse_boleto(latest.fields)
             res = match_validated_boleto(
                 boleto, fields, current.values(), lines, taken, at, self.tolerance
             )
@@ -111,12 +154,18 @@ class Processor:
             doc_moves.append(DocumentMove(boleto, Transition(res.document, res.actions[0]), key))
         return moves, doc_moves
 
-    def _boleto(self, document: Document, content: bytes, at: datetime) -> StepResult:
-        fields, findings = self.readers.boleto_pdf(content)
-        extracted = document.extraction_succeeded(at)
+    def _boleto(
+        self,
+        document: Document,
+        lead: tuple[Action, ...],
+        fields: BoletoFields | None,
+        findings: tuple[Finding, ...],
+        extraction: Extraction | None,
+        at: datetime,
+    ) -> StepResult:
         payables = payables_of_order(self.engine, fields.order_id) if fields else []
         outcome = reconcile_boleto(
-            extracted.entity,
+            document,
             fields,
             findings,
             payables,
@@ -125,9 +174,9 @@ class Processor:
             at,
             self.tolerance,
         )
-        actions = (extracted.action, *_of(outcome.actions, EntityKind.DOCUMENT))
+        actions = (*lead, *_of(outcome.actions, EntityKind.DOCUMENT))
         if outcome.payable is None or fields is None:
-            return StepResult(outcome.document, actions)
+            return StepResult(outcome.document, actions, extraction=extraction)
         source = next(p for p in payables if p.id == outcome.payable.id)
         matched = Transition(outcome.payable, _of(outcome.actions, EntityKind.PAYABLE)[0])
         return StepResult(
@@ -135,6 +184,7 @@ class Processor:
             actions,
             business_key=fields.digitable_line,
             payable_moves=((source, matched), *self._auto_decide([outcome.payable], at)),
+            extraction=extraction,
         )
 
     def _auto_decide(

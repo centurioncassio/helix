@@ -1,0 +1,101 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+import pytest
+
+from helix.domain.document import DocumentKind
+from helix.domain.errors import InvariantViolationError
+from helix.domain.extraction import (
+    Extraction,
+    ExtractionSource,
+    boleto_to_fields,
+    human_extraction,
+    invoice_to_fields,
+    parse_boleto,
+    parse_fields,
+    parse_invoice,
+)
+from helix.domain.matching import BoletoFields
+from helix.domain.rules.nfe import InvoiceFields
+
+from .conftest import AT, BOLETO_DATA, INSTALLMENT, SUPPLIER
+
+INVOICE = InvoiceFields(
+    issuer_cnpj=SUPPLIER,
+    recipient_cnpj="99999999000191",
+    number="5",
+    series="1",
+    access_key="3" * 44,
+    issued_at=datetime.fromisoformat("2026-12-01T10:00:00+00:00"),
+    total=Decimal("100.00"),
+    items_total=Decimal("100.00"),
+    order_reference="pedido-1",
+    installments=(INSTALLMENT,),
+)
+BOLETO = BoletoFields("1" * 47, BOLETO_DATA, "pedido-1", "001")
+
+
+def test_fields_round_trip_without_losing_decimals() -> None:
+    assert parse_invoice(invoice_to_fields(INVOICE)) == INVOICE
+    assert parse_boleto(boleto_to_fields(BOLETO)) == BOLETO
+    assert invoice_to_fields(INVOICE)["total"] == "100.00"
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"total": "cem"},
+        {"total": 100.0},  # money never as float
+        {"issued_at": "2026-12-01T10:00:00"},  # naive datetime
+        {"installments": "001"},
+        {"installments": [{"number": "001", "due_date": "x", "amount": "1.00"}]},
+        {"number": ""},
+    ],
+)
+def test_invalid_invoice_fields_are_refused(patch: dict[str, Any]) -> None:
+    with pytest.raises(InvariantViolationError, match="invalid nfe fields"):
+        parse_fields(DocumentKind.NFE, {**invoice_to_fields(INVOICE), **patch})
+
+
+def test_missing_boleto_field_is_refused() -> None:
+    fields = boleto_to_fields(BOLETO)
+    del fields["due_date"]
+    with pytest.raises(InvariantViolationError):
+        parse_fields(DocumentKind.BOLETO, fields)
+
+
+def test_human_extraction_must_parse_and_records_author() -> None:
+    e = human_extraction("d1", 2, boleto_to_fields(BOLETO), "u-a", DocumentKind.BOLETO, AT)
+    assert e.source is ExtractionSource.HUMAN and e.created_by == "u-a"
+    with pytest.raises(InvariantViolationError):
+        human_extraction("d1", 2, {"amount": "1.00"}, "u-a", DocumentKind.BOLETO, AT)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"version": 0},
+        {"fields": {}},
+        {"source": ExtractionSource.LLM},  # LLM without prompt/model version
+        {"prompt_version": "p1", "model": "m1"},  # parser with LLM provenance
+        {"created_by": "u-a"},  # parser with a human author
+        {"source": ExtractionSource.HUMAN},  # human without author
+    ],
+)
+def test_extraction_invariants(kwargs: dict[str, Any]) -> None:
+    base: dict[str, Any] = {
+        "document_id": "d1",
+        "version": 1,
+        "fields": {"a": "1"},
+        "source": ExtractionSource.PARSER,
+        "created_at": AT,
+    }
+    with pytest.raises(InvariantViolationError):
+        Extraction(**{**base, **kwargs})
+
+
+def test_extraction_fields_are_read_only() -> None:
+    e = Extraction("d1", 1, {"a": "1"}, ExtractionSource.PARSER, AT)
+    with pytest.raises(TypeError):
+        e.fields["a"] = "2"  # type: ignore[index]  # proving immutability

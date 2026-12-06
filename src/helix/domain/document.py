@@ -38,6 +38,7 @@ DOCUMENT_TRANSITIONS: frozenset[tuple[DocumentState, DocumentState]] = frozenset
         (S.RECEIVED, S.EXTRACTED),
         (S.RECEIVED, S.RECEIVED),
         (S.RECEIVED, S.EXCEPTION),
+        (S.EXTRACTED, S.EXTRACTED),
         (S.EXTRACTED, S.VALIDATED),
         (S.EXTRACTED, S.EXCEPTION),
         (S.VALIDATED, S.RECONCILED),
@@ -54,6 +55,7 @@ ACCEPTED_FORMATS: dict[DocumentKind, frozenset[DocumentFormat]] = {
 }
 
 EXTRACTION_FAILED = "EXTRACTION_FAILED"
+PROCESSING_FAILED = "PROCESSING_FAILED"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -119,10 +121,24 @@ class Document:
         if max_attempts < 1:
             raise InvariantViolationError("max_attempts must be >= 1")
         self._require(S.RECEIVED)
+        return self._retry_or_exception(EXTRACTION_FAILED, max_attempts, reason, at)
+
+    def processing_failed(
+        self, max_attempts: int, reason: str, at: datetime
+    ) -> Transition[Document]:
+        """A failed rules step on an extracted document retries, then becomes an exception (I12)."""
+        if max_attempts < 1:
+            raise InvariantViolationError("max_attempts must be >= 1")
+        self._require(S.EXTRACTED)
+        return self._retry_or_exception(PROCESSING_FAILED, max_attempts, reason, at)
+
+    def _retry_or_exception(
+        self, code: str, max_attempts: int, reason: str, at: datetime
+    ) -> Transition[Document]:
         attempts = self.attempts + 1
         if attempts < max_attempts:
-            return self._move(S.RECEIVED, at, attempts=attempts)
-        finding = Finding(EXTRACTION_FAILED, "error", reason)
+            return self._move(self.state, at, attempts=attempts)
+        finding = Finding(code, "error", reason)
         return self._move(S.EXCEPTION, at, attempts=attempts, findings=(finding,))
 
     def validation_passed(self, at: datetime) -> Transition[Document]:
@@ -154,7 +170,11 @@ class Document:
     ) -> Transition[Document]:
         self._require(S.EXCEPTION)
         doc = replace(
-            self, state=S.EXTRACTED, findings=(), corrected_by=self.corrected_by | {user.id}
+            self,
+            state=S.EXTRACTED,
+            attempts=0,
+            findings=(),
+            corrected_by=self.corrected_by | {user.id},
         )
         return Transition(
             doc,

@@ -54,6 +54,7 @@ stateDiagram-v2
     RECEBIDO --> EXTRAIDO: extração ok
     RECEBIDO --> RECEBIDO: falha transitória (retry com backoff)
     RECEBIDO --> EXCECAO: tentativas esgotadas
+    EXTRAIDO --> EXTRAIDO: falha transitória (retry)
     EXTRAIDO --> VALIDADO: regras ok
     EXTRAIDO --> EXCECAO: achado de validação
     VALIDADO --> CONCILIADO: casou com pedido (NF-e) ou título (boleto)
