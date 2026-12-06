@@ -19,6 +19,7 @@ from helix.adapters.db.models import ActionRow, DocumentRow, OrderRow, PayableRo
 from helix.adapters.extraction.readers import default_readers
 from helix.adapters.ingestion.upload import ingest_upload
 from helix.application.process_document import Processor
+from helix.application.verify_trail import verify_trail
 from helix.application.worker import RetryPolicy, run_once
 from helix.domain.document import DocumentKind
 from helix.generator.batch import DEFAULT_SEED
@@ -171,6 +172,10 @@ def test_demo_batch_end_to_end_matches_gabarito_and_reprocessing_duplicates_noth
     assert states["approved"] + states["awaiting_approval"] == len(matched)
     assert states["awaiting_boleto"] == len(clean_dups) - len(matched)
     assert complete == len(payables)
+    report = verify_trail(engine, storage)
+    print(f"trail: {report.complete}/{report.total} payables complete to the source file")
+    assert report.total == len(payables) > 0
+    assert report.broken == () and report.complete == report.total
 
     # Reprocess: the same batch again is recognised as resends (I1) and nothing is duplicated.
     assert _upload(engine, storage, names) == set(names)
@@ -225,3 +230,29 @@ def test_resend_with_other_bytes_is_c03_by_access_key(engine: Engine, tmp_path: 
     assert rows["copy.xml"].state == "exception"
     assert [f["code"] for f in rows["copy.xml"].findings] == ["C03"]
     assert payables == len(truths[name]["expected_fields"]["duplicatas"])
+
+
+def test_broken_link_is_reported_by_the_trail_query(engine: Engine, tmp_path: Path) -> None:
+    truths = _truths()
+    _seed_orders(engine, truths)
+    storage = tmp_path / "storage"
+    processor = Processor(engine, storage, default_readers(), LIMIT)
+    _upload(engine, storage, _order(list(truths)))
+    _drain(engine, processor)
+    clean = verify_trail(engine, storage)
+    assert clean.broken == () and clean.total > 0
+
+    with Session(engine) as s:
+        payable = s.scalars(select(PayableRow).order_by(PayableRow.id)).first()
+        assert payable is not None
+        nfe_hash = s.scalar(
+            select(DocumentRow.content_hash).where(DocumentRow.id == payable.nfe_id)
+        )
+        victim = payable.id
+    (storage / str(nfe_hash)).unlink()
+
+    report = verify_trail(engine, storage)
+    print(f"broken trail: {report.complete}/{report.total} complete, {report.broken[0]}")
+    assert report.broken[0].payable_id == victim
+    assert report.complete < report.total
+    assert "stored file missing" in report.broken[0].problems[0]

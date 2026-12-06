@@ -510,7 +510,7 @@ window.PROJECT_MAP = {
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
         "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
-        "how": "Tabela actions só de inserção (I11), com trigger que recusa UPDATE/DELETE (T10); logs JSON com correlation_id ligando log, ação e chamada de LLM.",
+        "how": "Tabela actions só de inserção (I11), com trigger que recusa UPDATE/DELETE (T10); logs JSON com correlation_id ligando log, ação e chamada de LLM; verify_trail confere título → NF-e/boleto → arquivo (hash) → eventos e lista os títulos com elo quebrado.",
         "adrs": [
           "0005",
           "0013"
@@ -523,6 +523,8 @@ window.PROJECT_MAP = {
         "files": [
           "src/helix/domain/audit.py",
           "src/helix/adapters/db/audit.py",
+          "src/helix/adapters/db/trail.py",
+          "src/helix/application/verify_trail.py",
           "src/helix/logging.py"
         ]
       },
