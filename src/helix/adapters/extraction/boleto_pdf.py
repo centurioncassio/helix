@@ -9,6 +9,7 @@ import io
 import re
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from pypdf import PageObject, PdfReader, apply_configuration
 
@@ -41,14 +42,40 @@ def _finding(code: str, reason: str) -> Finding:
     return Finding(code, ERROR, reason)
 
 
-def _inflate_contents(page: PageObject) -> None:
-    """Decode the content streams up front: pypdf swallows a limit hit during extract_text."""
-    contents = page.get("/Contents")
-    if contents is None:
+def _inflate_form(form: Any, seen: set[int]) -> None:
+    """Decode a Form XObject and, recursively, the Forms its resources reference."""
+    if id(form) in seen:
         return
-    resolved = contents.get_object()
-    for stream in resolved if isinstance(resolved, list) else [resolved]:
-        stream.get_object().get_data()
+    seen.add(id(form))
+    form.get_data()
+    _inflate_resources(form.get("/Resources"), seen)
+
+
+def _inflate_resources(resources: Any, seen: set[int]) -> None:
+    if resources is None:
+        return
+    xobjects = resources.get_object().get("/XObject")
+    if xobjects is None:
+        return
+    for ref in xobjects.get_object().values():
+        xobject = ref.get_object()
+        if xobject.get("/Subtype") == "/Form":
+            _inflate_form(xobject, seen)
+
+
+def _inflate_contents(page: PageObject) -> None:
+    """Decode content streams and Form XObjects up front (extract_text swallows limit hits)."""
+    contents = page.get("/Contents")
+    if contents is not None:
+        resolved = contents.get_object()
+        for stream in resolved if isinstance(resolved, list) else [resolved]:
+            stream.get_object().get_data()
+    node: Any = page
+    seen: set[int] = set()
+    while node is not None:
+        node = node.get_object()
+        _inflate_resources(node.get("/Resources"), seen)
+        node = node.get("/Parent")
 
 
 def pdf_text(data: bytes) -> str:
