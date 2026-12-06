@@ -321,11 +321,11 @@ window.PROJECT_MAP = {
           "id": "fila",
           "title": "Fila de exceções",
           "tech": "Streamlit",
-          "status": "planned",
+          "status": "done",
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Página Streamlit que só mostra e envia; toda ação é chamada à API.",
+          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo.",
           "adrs": [
             "0010"
           ],
@@ -333,7 +333,9 @@ window.PROJECT_MAP = {
             16
           ],
           "files": [
-            "src/helix/adapters/ui/"
+            "src/helix/adapters/ui/app.py",
+            "src/helix/adapters/ui/client.py",
+            "src/helix/adapters/ui/reasons.py"
           ]
         },
         {
@@ -371,7 +373,7 @@ window.PROJECT_MAP = {
           "id": "titulos",
           "title": "Agenda de pagamentos",
           "tech": "Títulos a pagar",
-          "status": "doing",
+          "status": "done",
           "summary": "Documento aprovado vira título com vencimento",
           "what": "Cria o título (vencimento, valor, fornecedor, pedido) e o mostra na agenda.",
           "why": "Fecha o ciclo do documento até o pagamento agendado.",
@@ -391,7 +393,8 @@ window.PROJECT_MAP = {
             "src/helix/domain/errors.py",
             "src/helix/adapters/db/payables.py",
             "src/helix/application/approval.py",
-            "migrations/versions/0004_titulos.py"
+            "migrations/versions/0004_titulos.py",
+            "src/helix/adapters/ui/app.py"
           ]
         },
         {
