@@ -115,7 +115,7 @@ def test_deson_is_deducted_only_when_indicator_is_one() -> None:
     assert read_nfe(_deson_xml("")).items_total == Decimal("262.11")
 
 
-def test_service_value_enters_through_issqn_total() -> None:
+def test_service_item_value_is_counted_once() -> None:
     raw = _demo_xml()
     det = raw[raw.index("<det ") : raw.index("</det>") + 6]
     service = (
