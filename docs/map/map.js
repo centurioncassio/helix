@@ -567,14 +567,15 @@ window.PROJECT_MAP = {
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
-        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Eval offline, diff do OpenAPI e imagem entram nas issues de eval, API e deploy.",
+        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Imagem postgres do serviço fixada por digest (#77). Eval offline, diff do OpenAPI e imagem entram nas issues de eval, API e deploy.",
         "adrs": [
           "0003",
           "0013"
         ],
         "issues": [
           1,
-          2
+          2,
+          77
         ],
         "files": [
           "pyproject.toml",
