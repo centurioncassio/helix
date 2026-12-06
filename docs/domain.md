@@ -77,10 +77,8 @@ stateDiagram-v2
     AGUARDANDO_APROVACAO --> APROVADO: aprovador com alçada e sem conflito (I8, I9)
     AGUARDANDO_APROVACAO --> RECUSADO: recusa com motivo
     APROVADO --> EXPORTADO: enviado ao ERP / CSV
-    AGUARDANDO_BOLETO --> CANCELADO: NF-e rejeitada
     RECUSADO --> [*]
     EXPORTADO --> [*]
-    CANCELADO --> [*]
 ```
 - APROVADO = agendado na agenda de pagamentos pelo vencimento.
 - Transição fora destes diagramas é rejeitada pelo domínio e tem teste.

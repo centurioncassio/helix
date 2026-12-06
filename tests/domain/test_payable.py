@@ -34,7 +34,7 @@ def payable(
 
 
 def test_table_matches_domain_md() -> None:
-    assert len(LEGAL) == 7
+    assert len(LEGAL) == 6
 
 
 @pytest.mark.parametrize(("src", "dst"), LEGAL)
@@ -50,7 +50,6 @@ def test_illegal_pair_rejected(src: PayableState, dst: PayableState) -> None:
 
 Op = Callable[[Payable], Transition[Payable]]
 B = doc(DS.VALIDATED, DocumentKind.BOLETO, id="b1")
-REJECTED_NFE = doc(DS.REJECTED)
 OPS: dict[str, tuple[Op, PayableState, PayableState]] = {
     "match_boleto": (
         lambda p: p.match_boleto(B, BOLETO_DATA, set(), AT),
@@ -62,7 +61,6 @@ OPS: dict[str, tuple[Op, PayableState, PayableState]] = {
     "approve": (lambda p: p.approve(MANAGER, LIMIT, AT), P.AWAITING_APPROVAL, P.APPROVED),
     "refuse": (lambda p: p.refuse(MANAGER, "sem lastro", AT), P.AWAITING_APPROVAL, P.REFUSED),
     "export": (lambda p: p.export(AT), P.APPROVED, P.EXPORTED),
-    "cancel": (lambda p: p.cancel(REJECTED_NFE, AT), P.AWAITING_BOLETO, P.CANCELLED),
 }
 
 
@@ -143,11 +141,13 @@ def test_i10_refuse_requires_reason() -> None:
         payable(P.AWAITING_APPROVAL).refuse(MANAGER, "", AT)
 
 
-def test_cancel_requires_own_rejected_nfe() -> None:
-    with pytest.raises(InvariantViolationError):
-        payable().cancel(doc(DS.EXCEPTION), AT)
-    with pytest.raises(InvariantViolationError):
-        payable().cancel(doc(DS.REJECTED, id="other"), AT)
+def test_awaiting_boleto_only_goes_to_ready() -> None:
+    targets = {dst for src, dst in PAYABLE_TRANSITIONS if src is P.AWAITING_BOLETO}
+    assert targets == {P.READY}
+    for dst in P:
+        if dst is not P.READY:
+            with pytest.raises(IllegalTransitionError):
+                ensure_payable_transition(P.AWAITING_BOLETO, dst)
 
 
 def test_limit_must_be_decimal() -> None:
