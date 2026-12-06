@@ -200,7 +200,8 @@ window.PROJECT_MAP = {
             "0008"
           ],
           "issues": [
-            11
+            11,
+            50
           ],
           "files": [
             "src/helix/adapters/extraction/nfe_xml.py",
@@ -273,7 +274,8 @@ window.PROJECT_MAP = {
           "issues": [
             6,
             12,
-            23
+            23,
+            50
           ],
           "files": [
             "src/helix/domain/rules/check_digits.py",

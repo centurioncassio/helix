@@ -1,5 +1,7 @@
 import json
+import re
 import tracemalloc
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -89,3 +91,42 @@ def test_oversized_xml_is_refused_before_parsing() -> None:
 def test_invalid_documents_are_refused(payload: bytes) -> None:
     with pytest.raises(UnsafeXmlError):
         read_nfe(payload)
+
+
+_ICMS_SN = re.compile(r"<ICMSSN102>.*?</ICMSSN102>", re.DOTALL)
+
+
+def _demo_xml() -> str:
+    return (DEMO / "nfe" / "nfe_0000.xml").read_bytes().decode("utf-8")
+
+
+def _deson_xml(indicator: str) -> bytes:
+    icms40 = (
+        "<ICMS40><orig>0</orig><CST>40</CST><vICMSDeson>10.00</vICMSDeson>"
+        f"<motDesICMS>9</motDesICMS>{indicator}</ICMS40>"
+    )
+    raw = _demo_xml()
+    assert _ICMS_SN.search(raw)
+    return _ICMS_SN.sub(icms40, raw).encode()
+
+
+def test_deson_is_deducted_only_when_indicator_is_one() -> None:
+    assert read_nfe(_deson_xml("<indDeduzDeson>1</indDeduzDeson>")).items_total == Decimal("252.11")
+    assert read_nfe(_deson_xml("")).items_total == Decimal("262.11")
+
+
+def test_service_value_enters_through_issqn_total() -> None:
+    raw = _demo_xml()
+    det = raw[raw.index("<det ") : raw.index("</det>") + 6]
+    service = (
+        '<det nItem="2"><prod><cProd>S1</cProd><cEAN>SEM GTIN</cEAN><xProd>SERVICO</xProd>'
+        "<NCM>00</NCM><CFOP>5933</CFOP><uCom>UN</uCom><qCom>1.0000</qCom><vUnCom>100.00</vUnCom>"
+        "<vProd>100.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>UN</uTrib><qTrib>1.0000</qTrib>"
+        "<vUnTrib>100.00</vUnTrib><indTot>1</indTot></prod><imposto><ISSQN><vBC>100.00</vBC>"
+        "<vAliq>5.00</vAliq><vISSQN>5.00</vISSQN><cMunFG>0000000</cMunFG><cListServ>01.01</cListServ>"
+        "<indISS>1</indISS><indIncentivo>2</indIncentivo></ISSQN></imposto></det>"
+    )
+    raw = raw.replace(det, det + service).replace(
+        "</ICMSTot>", "</ICMSTot><ISSQNtot><vServ>100.00</vServ></ISSQNtot>"
+    )
+    assert read_nfe(raw.encode()).items_total == Decimal("362.11")
