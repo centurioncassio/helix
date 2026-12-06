@@ -202,7 +202,9 @@ def test_demo_batch_end_to_end_matches_gabarito_and_reprocessing_duplicates_noth
     assert again == len(trail)
 
 
-def test_boleto_before_its_nfe_waits_validated_then_matches(engine: Engine, tmp_path: Path) -> None:
+def test_boleto_before_its_nfe_goes_to_exception_then_matches(
+    engine: Engine, tmp_path: Path
+) -> None:
     truths = _truths()
     _seed_orders(engine, truths)
     boleto = next(n for n, t in truths.items() if t.get("expected_outcome") == "matched")
@@ -212,7 +214,7 @@ def test_boleto_before_its_nfe_waits_validated_then_matches(engine: Engine, tmp_
     _upload(engine, storage, [boleto])
     _drain(engine, processor)
     with Session(engine) as s:
-        assert s.scalar(select(DocumentRow.state)) == "validated"
+        assert s.scalar(select(DocumentRow.state)) == "exception"
     _upload(engine, storage, [nfe])
     _drain(engine, processor)
     with Session(engine) as s:
@@ -358,7 +360,8 @@ def test_scanned_boletos_reconcile_by_the_same_rules_and_wrong_order_id_never_ma
         assert latest is not None
         got = parse_boleto(latest.fields)
         if got.order_id != truth["expected_fields"]["order_id"]:
-            assert doc.state == "validated" and doc.id not in payable_of, (name, doc.state)
+            assert doc.state == "exception" and "C02" in codes, (name, doc.state)
+            assert doc.id not in payable_of
             tally["wrong_order_id_barred" + ("_with_C02" if rules else "")] += 1
         elif rules:
             assert doc.state == "exception" and rules <= codes, (name, doc.findings)

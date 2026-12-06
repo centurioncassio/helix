@@ -64,7 +64,8 @@ stateDiagram-v2
     CONCILIADO --> [*]
     REJEITADO --> [*]
 ```
-- Boleto validado que ainda não tem título para casar fica em VALIDADO e é reavaliado quando a NF-e correspondente chegar.
+- Boleto validado que não casa com nenhum título vai imediatamente a EXCECAO (C02); não há prazo nem casamento por CNPJ+parcela+valor (decisão #86).
+- EXCECAO --> EXTRAIDO também pelo sistema (ator: worker, ao criar títulos novos), só para boleto cuja única exceção é o C02 "sem título" e que passa a ter título candidato (beneficiário, pedido, parcela); depois o fluxo normal revalida e concilia. Qualquer outro documento em EXCECAO (outro motivo, ou NF-e) só sai por correção do analista ou rejeição.
 - Reivindicação pelo worker usa campos de lease (quem e até quando), não um estado extra.
 
 ## Máquina de estados — Título

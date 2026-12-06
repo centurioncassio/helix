@@ -111,10 +111,10 @@ def test_boleto_match_records_validated_reconciled_and_payable_actions_at_the_gi
     assert {a.at for a in outcome.actions} == {AT}
 
 
-def test_boleto_waiting_for_its_nfe_records_only_the_validation_action() -> None:
+def test_boleto_without_payable_records_validated_then_exception_actions() -> None:
     _, _, fields = _clean()
     outcome = reconcile_boleto(_boleto_doc(b"b", "b1"), fields, (), [], frozenset(), set(), AT)
-    assert _states(outcome.actions) == ["validated"]
+    assert _states(outcome.actions) == ["validated", "exception"]
 
 
 def test_boleto_tolerance_reaches_the_match_and_the_payable() -> None:

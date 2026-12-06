@@ -380,7 +380,7 @@ window.PROJECT_MAP = {
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação.",
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação. Boleto validado sem título para casar vai direto à fila de exceção (C02), sem espera pela NF-e (#86).",
           "adrs": [
             "0005",
             "0009"
@@ -389,7 +389,8 @@ window.PROJECT_MAP = {
             5,
             12,
             20,
-            26
+            26,
+            86
           ],
           "files": [
             "src/helix/domain/matching.py",

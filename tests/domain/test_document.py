@@ -7,6 +7,7 @@ from helix.domain.audit import ActionKind, AuditTrail, EntityKind
 from helix.domain.document import (
     DOCUMENT_TRANSITIONS,
     EXTRACTION_FAILED,
+    UNMATCHED_BOLETO_REASON,
     Document,
     DocumentFormat,
     DocumentKind,
@@ -168,3 +169,49 @@ def test_full_happy_path_records_every_transition_i11() -> None:
         S.VALIDATED,
         S.RECONCILED,
     ]
+
+
+def _boleto_in_exception(findings: tuple[Finding, ...]) -> Document:
+    boleto = Document(
+        id="b1",
+        kind=DocumentKind.BOLETO,
+        format=DocumentFormat.PDF,
+        content_hash=HASH_A,
+        state=S.EXTRACTED,
+    )
+    return boleto.validation_failed(findings, AT).entity
+
+
+def test_system_reopens_a_boleto_whose_only_exception_is_c02_without_payable() -> None:
+    d = _boleto_in_exception((Finding("C02", "error", UNMATCHED_BOLETO_REASON),))
+    t = d.reopen_unmatched(AT)
+    assert t.entity.state is S.EXTRACTED and t.entity.findings == ()
+    assert t.action.kind is ActionKind.SYSTEM
+
+
+@pytest.mark.parametrize(
+    "findings",
+    [
+        (Finding("C02", "error", "boleto differs from installment (I5)"),),
+        (Finding("C03", "error", UNMATCHED_BOLETO_REASON),),
+        (
+            Finding("C02", "error", UNMATCHED_BOLETO_REASON),
+            Finding("R04", "error", "bad check digits"),
+        ),
+    ],
+)
+def test_reopen_unmatched_is_rejected_for_other_exceptions(findings: tuple[Finding, ...]) -> None:
+    with pytest.raises(IllegalTransitionError):
+        _boleto_in_exception(findings).reopen_unmatched(AT)
+
+
+def test_reopen_unmatched_is_rejected_for_an_nfe_and_outside_exception() -> None:
+    nfe = (
+        doc(S.EXTRACTED)
+        .validation_failed((Finding("C02", "error", UNMATCHED_BOLETO_REASON),), AT)
+        .entity
+    )
+    with pytest.raises(IllegalTransitionError):
+        nfe.reopen_unmatched(AT)
+    with pytest.raises(IllegalTransitionError):
+        doc(S.VALIDATED).reopen_unmatched(AT)

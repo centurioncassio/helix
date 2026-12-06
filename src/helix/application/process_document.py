@@ -19,11 +19,22 @@ from helix.adapters.db.extractions import latest_extraction
 from helix.adapters.db.orders import load_orders
 from helix.adapters.db.payables import payables_of_order, taken_boleto_ids
 from helix.adapters.db.queue import DocumentMove, StepResult
-from helix.application.reconcile_boleto import match_validated_boleto, reconcile_boleto
+from helix.application.reconcile_boleto import (
+    match_validated_boleto,
+    payable_candidates,
+    reconcile_boleto,
+)
 from helix.application.reconcile_nfe import order_lookup, reconcile_nfe
 from helix.application.worker import Step, StepFailedError
 from helix.domain.audit import Action, EntityKind
-from helix.domain.document import Document, DocumentFormat, DocumentKind, DocumentState, Finding
+from helix.domain.document import (
+    UNMATCHED_BOLETO_REASON,
+    Document,
+    DocumentFormat,
+    DocumentKind,
+    DocumentState,
+    Finding,
+)
 from helix.domain.extraction import (
     Extraction,
     ExtractionSource,
@@ -185,6 +196,16 @@ class Processor:
                 taken.add(boleto.id)
                 key = fields.digitable_line
             doc_moves.append(DocumentMove(boleto, Transition(res.document, res.actions[0]), key))
+        for boleto in documents_in(self.engine, DocumentKind.BOLETO, DocumentState.EXCEPTION):
+            if [(f.code, f.reason) for f in boleto.findings] != [("C02", UNMATCHED_BOLETO_REASON)]:
+                continue
+            latest = latest_extraction(self.engine, boleto.id)
+            if latest is None or not payable_candidates(
+                parse_boleto(latest.fields), current.values()
+            ):
+                continue
+            reopened = boleto.reopen_unmatched(at)
+            doc_moves.append(DocumentMove(boleto, reopened))
         return moves, doc_moves
 
     def _boleto(
