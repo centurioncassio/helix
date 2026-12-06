@@ -1,5 +1,6 @@
 """Alembic environment: URL from HELIX_DATABASE_URL (ADR-0006), metadata from the db adapter."""
 
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -17,7 +18,7 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=config.get_main_option("sqlalchemy.url"),
+        url=os.environ.get("HELIX_DATABASE_URL") or config.get_main_option("sqlalchemy.url"),
         target_metadata=target_metadata,
         literal_binds=True,
         render_as_batch=True,

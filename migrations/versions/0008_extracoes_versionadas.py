@@ -39,15 +39,33 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_extractions")),
         sa.UniqueConstraint("document_id", "version", name=op.f("uq_extractions_document_id")),
     )
-    for operation in ("UPDATE", "DELETE"):
+    # Trigger syntax is dialect-specific; both dialects raise the same message (ADR-0006).
+    postgres = op.get_context().dialect.name == "postgresql"
+    if postgres:
         op.execute(
-            f"CREATE TRIGGER extractions_no_{operation.lower()} BEFORE {operation} "
-            "ON extractions BEGIN SELECT RAISE(ABORT, 'extractions is append-only'); END"
+            "CREATE FUNCTION extractions_append_only() RETURNS trigger AS $$ "
+            "BEGIN RAISE EXCEPTION 'extractions is append-only'; END $$ LANGUAGE plpgsql"
         )
+    for operation in ("UPDATE", "DELETE"):
+        if postgres:
+            op.execute(
+                f"CREATE TRIGGER extractions_no_{operation.lower()} BEFORE {operation} "
+                "ON extractions FOR EACH ROW EXECUTE FUNCTION extractions_append_only()"
+            )
+        else:
+            op.execute(
+                f"CREATE TRIGGER extractions_no_{operation.lower()} BEFORE {operation} "
+                "ON extractions BEGIN SELECT RAISE(ABORT, 'extractions is append-only'); END"
+            )
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.execute("DROP TRIGGER extractions_no_delete")
-    op.execute("DROP TRIGGER extractions_no_update")
+    if op.get_context().dialect.name == "postgresql":
+        op.execute("DROP TRIGGER extractions_no_delete ON extractions")
+        op.execute("DROP TRIGGER extractions_no_update ON extractions")
+        op.execute("DROP FUNCTION extractions_append_only()")
+    else:
+        op.execute("DROP TRIGGER extractions_no_delete")
+        op.execute("DROP TRIGGER extractions_no_update")
     op.drop_table("extractions")
