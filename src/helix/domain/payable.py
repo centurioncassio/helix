@@ -21,7 +21,6 @@ class PayableState(StrEnum):
     AWAITING_APPROVAL = "awaiting_approval"
     REFUSED = "refused"
     EXPORTED = "exported"
-    CANCELLED = "cancelled"
 
 
 P = PayableState
@@ -33,7 +32,6 @@ PAYABLE_TRANSITIONS: frozenset[tuple[PayableState, PayableState]] = frozenset(
         (P.AWAITING_APPROVAL, P.APPROVED),
         (P.AWAITING_APPROVAL, P.REFUSED),
         (P.APPROVED, P.EXPORTED),
-        (P.AWAITING_BOLETO, P.CANCELLED),
     }
 )
 
@@ -129,13 +127,6 @@ class Payable:
     def export(self, at: datetime) -> Transition[Payable]:
         self._require(P.APPROVED)
         return self._move(P.EXPORTED, ActionKind.SYSTEM, at)
-
-    def cancel(self, nfe: Document, at: datetime) -> Transition[Payable]:
-        """The payable is cancelled when its NF-e is rejected."""
-        self._require(P.AWAITING_BOLETO)
-        if nfe.id != self.nfe_id or nfe.state is not DocumentState.REJECTED:
-            raise InvariantViolationError("cancel requires this payable's NF-e to be rejected")
-        return self._move(P.CANCELLED, ActionKind.SYSTEM, at)
 
     def _require(self, source: PayableState) -> None:
         if self.state is not source:
