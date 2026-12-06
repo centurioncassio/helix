@@ -1,0 +1,38 @@
+{
+  "danfe_of": "nfe/nfe_0046.xml",
+  "expected_fields": {
+    "access_key": "35180691321764000134550010000000471485535932",
+    "duplicatas": [
+      {
+        "amount": "197.58",
+        "due_date": "2018-07-16",
+        "number": "001"
+      }
+    ],
+    "issued_at": "2018-06-16T11:16:27",
+    "issuer_cnpj": "91321764000134",
+    "number": "47",
+    "order_reference": "e9bc7c86be84f95",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "197.58"
+  },
+  "file": "danfe/danfe_0046.pdf",
+  "injected_errors": [],
+  "kind": "danfe",
+  "order_reference": "e9bc7c86be84f95e01a59c247ddf6208",
+  "source_order": {
+    "expected_value": "197.58",
+    "order_id": "e9bc7c86be84f95e01a59c247ddf6208",
+    "purchased_at": "2018-06-14T10:40:24",
+    "seller_id": "cf654707ed6a99f112c7ec3d6f314b8b"
+  },
+  "supplier": {
+    "bank_code": "901",
+    "bank_name": "Banco Aurora (ficticio)",
+    "cnpj": "91321764000134",
+    "fictitious": true,
+    "name": "FORNECEDOR CF654707 (FICTICIO)",
+    "seller_id": "cf654707ed6a99f112c7ec3d6f314b8b"
+  }
+}

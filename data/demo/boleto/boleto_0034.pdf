@@ -12,20 +12,23 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 947 >>
+<< /Length 1053 >>
 stream
-BT /F1 12 Tf 40 800 Td (Banco Horizonte \(ficticio\) | 903-9 | 90398.78849 81774.197701 62183.267251 6 75920000004641) Tj ET
-BT /F1 9 Tf 40 770 Td (Local de pagamento: pagavel em qualquer banco ate o vencimento) Tj ET
-BT /F1 9 Tf 40 750 Td (Beneficiario: FORNECEDOR CEAEC554 \(FICTICIO\)) Tj ET
-BT /F1 9 Tf 40 735 Td (CNPJ do beneficiario: 26.679.406/0001-36) Tj ET
-BT /F1 9 Tf 40 715 Td (Vencimento: 21/07/2018) Tj ET
-BT /F1 9 Tf 40 700 Td (Valor do documento: R$ 46.41) Tj ET
-BT /F1 9 Tf 40 685 Td (Data do documento: 21/02/2018) Tj ET
-BT /F1 9 Tf 40 670 Td (Numero do documento: 18/005) Tj ET
-BT /F1 9 Tf 40 655 Td (Pedido: 1806fe61d0bb55b8c6b9ea3fd2da7c0c) Tj ET
-BT /F1 9 Tf 40 635 Td (Pagador: VERTEX STORE \(FICTICIO\) | CNPJ 99.999.999/0001-91) Tj ET
-BT /F1 9 Tf 40 600 Td (Documento ficticio, gerado para demonstracao \(Helix\).) Tj ET
-BT /F1 10 Tf 40 560 Td (Linha digitavel: 90398.78849 81774.197701 62183.267251 6 75920000004641) Tj ET
+BT /F1 14 Tf 40 805 Td (903-9  Banco Horizonte \(ficticio\)) Tj ET
+BT /F1 8 Tf 40 788 Td (RECIBO DO PAGADOR) Tj ET
+BT /F1 8 Tf 40 772 Td (Pagador: VERTEX STORE \(FICTICIO\) | CNPJ 99.999.999/0001-91) Tj ET
+BT /F1 8 Tf 40 760 Td (Beneficiario: FORNECEDOR CEAEC554 \(FICTICIO\)) Tj ET
+BT /F1 8 Tf 40 735 Td (Documento ficticio, gerado para demonstracao \(Helix\).) Tj ET
+BT /F1 14 Tf 40 700 Td (903-9) Tj ET
+BT /F1 11 Tf 110 700 Td (Linha digitavel: 90398.78849 81774.197701 62183.267251 6 75920000004641) Tj ET
+BT /F1 8 Tf 40 680 Td (Local de pagamento: pagavel em qualquer banco ate o vencimento) Tj ET
+BT /F1 8 Tf 40 665 Td (CNPJ do beneficiario: 26.679.406/0001-36) Tj ET
+BT /F1 8 Tf 40 650 Td (Numero do documento: 18/005) Tj ET
+BT /F1 8 Tf 40 635 Td (Pedido: 1806fe61d0bb55b8c6b9ea3fd2da7c0c) Tj ET
+BT /F1 9 Tf 360 680 Td (Vencimento: 21/07/2018) Tj ET
+BT /F1 9 Tf 360 665 Td (Valor do documento: R$ 46.41) Tj ET
+BT /F1 9 Tf 360 650 Td (Data do documento: 21/02/2018) Tj ET
+BT /F1 8 Tf 40 610 Td (FICHA DE COMPENSACAO - autenticacao mecanica) Tj ET
 endstream
 endobj
 xref
@@ -39,5 +42,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-1335
+1442
 %%EOF

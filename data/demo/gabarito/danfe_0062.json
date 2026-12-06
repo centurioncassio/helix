@@ -1,0 +1,88 @@
+{
+  "danfe_of": "nfe/nfe_0062.xml",
+  "expected_fields": {
+    "access_key": "35180446985021000104550010000000631630930678",
+    "duplicatas": [
+      {
+        "amount": "13.18",
+        "due_date": "2018-05-21",
+        "number": "001"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-06-20",
+        "number": "002"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-07-20",
+        "number": "003"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-08-19",
+        "number": "004"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-09-18",
+        "number": "005"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-10-18",
+        "number": "006"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-11-17",
+        "number": "007"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2018-12-17",
+        "number": "008"
+      },
+      {
+        "amount": "13.18",
+        "due_date": "2019-01-16",
+        "number": "009"
+      },
+      {
+        "amount": "13.13",
+        "due_date": "2019-02-15",
+        "number": "010"
+      }
+    ],
+    "issued_at": "2018-04-21T12:21:51",
+    "issuer_cnpj": "46985021000104",
+    "number": "63",
+    "order_reference": "c85882e979893ef",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "131.75"
+  },
+  "file": "danfe/danfe_0062.pdf",
+  "injected_errors": [
+    {
+      "kind": "pedido_inexistente",
+      "rule": "C01"
+    }
+  ],
+  "kind": "danfe",
+  "order_reference": "c85882e979893efadd3b1b3fdef0adb0",
+  "source_order": {
+    "expected_value": "131.75",
+    "order_id": "aade48c1fd0adef0f33df25f995d379c",
+    "purchased_at": "2018-04-20T12:06:22",
+    "seller_id": "440dd6ab244315c632130ecfb63827b1"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "46985021000104",
+    "fictitious": true,
+    "name": "FORNECEDOR 440DD6AB (FICTICIO)",
+    "seller_id": "440dd6ab244315c632130ecfb63827b1"
+  }
+}

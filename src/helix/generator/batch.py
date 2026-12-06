@@ -1,4 +1,5 @@
-"""Seeded NF-e and boleto batch with injected errors and one ground truth per file (ADR-0007)."""
+"""Seeded NF-e, DANFE, boleto and scanned batch with injected errors and one ground truth per
+file (ADR-0007)."""
 
 import hashlib
 import json
@@ -10,10 +11,12 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from helix.generator.boleto import BoletoSpec, render_boleto
+from helix.generator.boleto import STYLES, BoletoSpec, boleto_rows, render_boleto
+from helix.generator.danfe import render_danfe
 from helix.generator.identity import VERTEX_CNPJ, supplier_for
 from helix.generator.nfe import NfeResult, NfeSpec, render_nfe, validate_against_xsd
 from helix.generator.olist import SupplierOrder
+from helix.generator.scan import scan_rows
 
 DEFAULT_SEED = 7
 DEFAULT_COUNT = 100
@@ -52,6 +55,8 @@ _BOLETO_SLOT_ERRORS = {
     3: InjectedError.BOLETO_VALUE_MISMATCH,
     7: InjectedError.BOLETO_DUE_MISMATCH,
 }
+_SCAN_CYCLE = 4
+_SCAN_SLOT = 1  # this boleto of each cycle also gets a scanned copy
 
 
 @dataclass(frozen=True)
@@ -153,9 +158,15 @@ def _dump(data: dict[str, Any]) -> bytes:
 
 
 def _boletos(
-    spec: NfeSpec, result: NfeResult, nfe_file: str, counter: int, rng: random.Random
+    spec: NfeSpec,
+    result: NfeResult,
+    nfe_file: str,
+    counter: int,
+    rng: random.Random,
+    scan_rng: random.Random,
 ) -> list[GeneratedFile]:
-    """One boleto per duplicata of a clean NF-e; every 10th boleto slots 3 and 7 diverge (C02)."""
+    """One boleto per duplicata of a clean NF-e, in 3 styles; in each 10 boletos slots 3 and 7
+    diverge (C02); every 4th boleto also gets a scanned copy with the same expected fields."""
     files: list[GeneratedFile] = []
     for offset, (number, due_text, amount) in enumerate(result.duplicatas):
         index = counter + offset
@@ -174,12 +185,14 @@ def _boletos(
             document_number=f"{spec.number}/{number}",
             order_id=spec.order.order_id,
             free_field=f"{rng.randrange(10**25):025d}",
+            style=index % STYLES,
         )
         rendered = render_boleto(boleto)
         name = f"boleto_{index:04d}"
         truth = {
             "file": f"boleto/{name}.pdf",
             "kind": "boleto",
+            "style": boleto.style,
             "expected_fields": {
                 "digitable_line": rendered.digitable_line,
                 "beneficiary_cnpj": spec.supplier.cnpj,
@@ -199,6 +212,23 @@ def _boletos(
         }
         files.append(GeneratedFile(f"boleto/{name}.pdf", rendered.pdf))
         files.append(GeneratedFile(f"gabarito/{name}.json", _dump(truth)))
+        if index % _SCAN_CYCLE == _SCAN_SLOT:
+            scan = scan_rows(boleto_rows(boleto, rendered.digitable_line), scan_rng)
+            scanned = f"escaneado_{name}"
+            scan_truth = {
+                **truth,
+                "file": f"escaneado/{scanned}.pdf",
+                "kind": "boleto_escaneado",
+                "scan_of": f"boleto/{name}.pdf",
+                "scan": {
+                    "rotation_degrees": scan.rotation,
+                    "noise": scan.noise,
+                    "blur_radius": scan.blur,
+                    "jpeg_quality": scan.jpeg_quality,
+                },
+            }
+            files.append(GeneratedFile(f"escaneado/{scanned}.pdf", scan.pdf))
+            files.append(GeneratedFile(f"gabarito/{scanned}.json", _dump(scan_truth)))
     return files
 
 
@@ -209,6 +239,7 @@ def generate_batch(
     rng = random.Random(seed)  # noqa: S311  # reproducible data generation, not security
     # Own stream, so adding boletos never changes the NF-e bytes of a given seed.
     boleto_rng = random.Random(f"{seed}:boleto")  # noqa: S311  # reproducible data, not security
+    scan_rng = random.Random(f"{seed}:scan")  # noqa: S311  # reproducible data, not security
     boleto_count = 0
     known_refs = frozenset(_order_ref(o.order_id) for o in orders)
     chosen = rng.sample(orders, count)
@@ -230,9 +261,15 @@ def generate_batch(
                 _dump(_truth(f"nfe/{name}.xml", spec, result, errors, extra)),
             )
         )
+        danfe = f"danfe_{index:04d}"
+        danfe_truth = _truth(f"danfe/{danfe}.pdf", spec, result, errors, extra)
+        danfe_truth["kind"] = "danfe"
+        danfe_truth["danfe_of"] = f"nfe/{name}.xml"
+        files.append(GeneratedFile(f"danfe/{danfe}.pdf", render_danfe(result.xml)))
+        files.append(GeneratedFile(f"gabarito/{danfe}.json", _dump(danfe_truth)))
         if not errors:
-            boletos = _boletos(spec, result, f"nfe/{name}.xml", boleto_count, boleto_rng)
-            boleto_count += len(boletos) // 2
+            boletos = _boletos(spec, result, f"nfe/{name}.xml", boleto_count, boleto_rng, scan_rng)
+            boleto_count += sum(f.name.startswith("boleto/") for f in boletos)
             files.extend(boletos)
         if index % _CYCLE == _DUPLICATE_SLOT:
             dup = f"nfe_{index:04d}_reenvio"

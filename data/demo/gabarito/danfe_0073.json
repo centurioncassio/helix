@@ -1,0 +1,83 @@
+{
+  "danfe_of": "nfe/nfe_0073.xml",
+  "expected_fields": {
+    "access_key": "35180619602504000100550010000000741036975442",
+    "duplicatas": [
+      {
+        "amount": "34.03",
+        "due_date": "2018-07-14",
+        "number": "001"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2018-08-13",
+        "number": "002"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2018-09-12",
+        "number": "003"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2018-10-12",
+        "number": "004"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2018-11-11",
+        "number": "005"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2018-12-11",
+        "number": "006"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2019-01-10",
+        "number": "007"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2019-02-09",
+        "number": "008"
+      },
+      {
+        "amount": "34.03",
+        "due_date": "2019-03-11",
+        "number": "009"
+      },
+      {
+        "amount": "34.07",
+        "due_date": "2019-04-10",
+        "number": "010"
+      }
+    ],
+    "issued_at": "2018-06-14T16:36:25",
+    "issuer_cnpj": "19602504000100",
+    "number": "74",
+    "order_reference": "3dca6d9d8b512cc",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "340.34"
+  },
+  "file": "danfe/danfe_0073.pdf",
+  "injected_errors": [],
+  "kind": "danfe",
+  "order_reference": "3dca6d9d8b512cc7f4b303e609b8c0e1",
+  "source_order": {
+    "expected_value": "340.34",
+    "order_id": "3dca6d9d8b512cc7f4b303e609b8c0e1",
+    "purchased_at": "2018-06-12T16:27:45",
+    "seller_id": "b372ee768ed69e46ca8cdbd267aa7a38"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "19602504000100",
+    "fictitious": true,
+    "name": "FORNECEDOR B372EE76 (FICTICIO)",
+    "seller_id": "b372ee768ed69e46ca8cdbd267aa7a38"
+  }
+}

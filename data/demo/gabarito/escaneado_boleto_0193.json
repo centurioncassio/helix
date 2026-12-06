@@ -1,0 +1,33 @@
+{
+  "duplicata": {
+    "amount": "15.11",
+    "due_date": "2018-03-23",
+    "nfe_file": "nfe/nfe_0087.xml",
+    "number": "004"
+  },
+  "expected_fields": {
+    "amount": "26.17",
+    "beneficiary_cnpj": "96392789000142",
+    "digitable_line": "90299977574363724484930216995016274720000002617",
+    "document_number": "88/004",
+    "due_date": "2018-03-23",
+    "order_id": "28cdc94ad78d265b499b509df02643b7"
+  },
+  "expected_outcome": "exception",
+  "file": "escaneado/escaneado_boleto_0193.pdf",
+  "injected_errors": [
+    {
+      "kind": "boleto_valor_divergente",
+      "rule": "C02"
+    }
+  ],
+  "kind": "boleto_escaneado",
+  "scan": {
+    "blur_radius": 0.31,
+    "jpeg_quality": 67,
+    "noise": 0.142,
+    "rotation_degrees": -1.39
+  },
+  "scan_of": "boleto/boleto_0193.pdf",
+  "style": 1
+}

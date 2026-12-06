@@ -73,20 +73,23 @@ window.PROJECT_MAP = {
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
-          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML; boleto FEBRABAN em PDF nativo escrito à mão (1 estilo hoje, mais 2 na #18), um por duplicata de NF-e limpa; escaneado com Pillow; semente fixa.",
+          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML via brazilfiscalreport; boleto FEBRABAN em PDF nativo escrito à mão, 3 estilos, um por duplicata de NF-e limpa, fator de vencimento na base nova (2025-02-22); 1 em 4 boletos ganha cópia escaneada (Pillow: rotação, ruído, desfoque, JPEG, PDF só imagem); DANFE escaneado na #81; semente fixa.",
           "adrs": [
             "0007"
           ],
           "issues": [
             7,
             18,
-            26
+            26,
+            81
           ],
           "files": [
             "src/helix/generator/olist.py",
             "src/helix/generator/identity.py",
             "src/helix/generator/nfe.py",
             "src/helix/generator/boleto.py",
+            "src/helix/generator/danfe.py",
+            "src/helix/generator/scan.py",
             "src/helix/generator/batch.py",
             "src/helix/generator/__main__.py",
             "tests/generator/"
@@ -100,14 +103,15 @@ window.PROJECT_MAP = {
           "summary": "Guarda a resposta certa de cada documento",
           "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado, data incoerente e boleto com valor ou vencimento divergente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
-          "how": "JSON por documento com campos esperados e erros injetados; gerado com a mesma semente dos documentos.",
+          "how": "JSON por documento (NF-e, DANFE, boleto, boleto escaneado) com campos esperados e erros injetados; DANFE e escaneado repetem os campos do original e apontam para ele; mesma semente dos documentos.",
           "adrs": [
             "0007"
           ],
           "issues": [
             7,
             18,
-            26
+            26,
+            81
           ],
           "files": [
             "data/demo/gabarito/",

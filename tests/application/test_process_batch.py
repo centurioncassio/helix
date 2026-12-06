@@ -50,6 +50,8 @@ def _truths() -> dict[str, dict[str, Any]]:
             json.loads(p.read_text(encoding="utf-8"))
             for p in sorted((DEMO / "gabarito").glob("*.json"))
         )
+        # DANFE and scanned copies need the AI extractor; this pipeline reads XML and native PDF.
+        if t["kind"] in {"nfe", "boleto"}
     }
 
 

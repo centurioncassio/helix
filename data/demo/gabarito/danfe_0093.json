@@ -1,0 +1,83 @@
+{
+  "danfe_of": "nfe/nfe_0093.xml",
+  "expected_fields": {
+    "access_key": "41170354120866000165550010000000941161513060",
+    "duplicatas": [
+      {
+        "amount": "29.93",
+        "due_date": "2017-04-22",
+        "number": "001"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-05-22",
+        "number": "002"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-06-21",
+        "number": "003"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-07-21",
+        "number": "004"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-08-20",
+        "number": "005"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-09-19",
+        "number": "006"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-10-19",
+        "number": "007"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-11-18",
+        "number": "008"
+      },
+      {
+        "amount": "29.93",
+        "due_date": "2017-12-18",
+        "number": "009"
+      },
+      {
+        "amount": "29.97",
+        "due_date": "2018-01-17",
+        "number": "010"
+      }
+    ],
+    "issued_at": "2017-03-23T23:23:13",
+    "issuer_cnpj": "54120866000165",
+    "number": "94",
+    "order_reference": "a85e1b0e72e3d94",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "299.34"
+  },
+  "file": "danfe/danfe_0093.pdf",
+  "injected_errors": [],
+  "kind": "danfe",
+  "order_reference": "a85e1b0e72e3d941ebc9cbdeb31b728a",
+  "source_order": {
+    "expected_value": "299.34",
+    "order_id": "a85e1b0e72e3d941ebc9cbdeb31b728a",
+    "purchased_at": "2017-03-18T22:33:43",
+    "seller_id": "73a63f72308aa20a46f4b1632018f196"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "54120866000165",
+    "fictitious": true,
+    "name": "FORNECEDOR 73A63F72 (FICTICIO)",
+    "seller_id": "73a63f72308aa20a46f4b1632018f196"
+  }
+}
