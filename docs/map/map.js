@@ -328,11 +328,11 @@ window.PROJECT_MAP = {
           "id": "regras",
           "title": "Regras de validação",
           "tech": "Código determinístico",
-          "status": "doing",
+          "status": "done",
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. Do boleto, por ora só o dígito da linha digitável; as regras dele vêm no #20.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas.",
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23.",
           "adrs": [
             "0009"
           ],
@@ -346,7 +346,8 @@ window.PROJECT_MAP = {
           "files": [
             "src/helix/domain/rules/check_digits.py",
             "src/helix/domain/rules/nfe.py",
-            "tests/test_check_digits.py"
+            "tests/test_check_digits.py",
+            "tests/domain/test_rules_nfe.py"
           ],
           "blocks": [
             {
@@ -366,7 +367,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Teste de mutação no módulo de regras",
-              "status": "todo",
+              "status": "done",
               "issue": 23
             }
           ]
@@ -398,6 +399,7 @@ window.PROJECT_MAP = {
             "src/helix/application/process_document.py",
             "tests/application/test_reconcile_nfe.py",
             "tests/application/test_reconcile_boleto.py",
+            "tests/application/test_reconcile_outcomes.py",
             "tests/application/test_process_batch.py"
           ],
           "blocks": [

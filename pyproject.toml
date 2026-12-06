@@ -27,6 +27,7 @@ dependencies = [
 dev = [
     "httpx>=0.29.0",
     "hypothesis>=6.170.29",
+    "mutmut==3.10.0",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -65,3 +66,20 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config", "-ra"]
 xfail_strict = true
+
+[tool.mutmut]
+debug = true
+also_copy = ["src/helix/", "data/demo/"]
+source_paths = [
+    "src/helix/domain/rules/",
+    "src/helix/domain/matching.py",
+    "src/helix/application/reconcile_nfe.py",
+    "src/helix/application/reconcile_boleto.py",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/test_check_digits.py",
+    "tests/domain/",
+    "tests/application/test_reconcile_nfe.py",
+    "tests/application/test_reconcile_boleto.py",
+    "tests/application/test_reconcile_outcomes.py",
+]
