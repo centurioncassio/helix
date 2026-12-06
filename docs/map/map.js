@@ -294,11 +294,11 @@ window.PROJECT_MAP = {
           "id": "conciliacao",
           "title": "Conciliação com o pedido",
           "tech": "Regras de casamento",
-          "status": "doing",
+          "status": "done",
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero.",
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação.",
           "adrs": [
             "0005",
             "0009"
@@ -314,8 +314,10 @@ window.PROJECT_MAP = {
             "src/helix/domain/money.py",
             "src/helix/application/reconcile_nfe.py",
             "src/helix/application/reconcile_boleto.py",
+            "src/helix/application/process_document.py",
             "tests/application/test_reconcile_nfe.py",
-            "tests/application/test_reconcile_boleto.py"
+            "tests/application/test_reconcile_boleto.py",
+            "tests/application/test_process_batch.py"
           ]
         }
       ]

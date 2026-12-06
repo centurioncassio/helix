@@ -43,11 +43,24 @@ BoletoReader = Callable[[bytes], tuple[BoletoFields | None, tuple[Finding, ...]]
 
 
 @dataclass(frozen=True, slots=True)
+class ScannedBoletoReader:
+    """AI reader of a scanned boleto: `read(content, correlation_id)` plus the prompt and model
+    versions its extraction is recorded with (docs/domain.md, Extração)."""
+
+    read: Callable[[bytes, str], tuple[BoletoFields | None, tuple[Finding, ...]]]
+    prompt_version: str
+    model: str
+
+
+@dataclass(frozen=True, slots=True)
 class Readers:
-    """Deterministic readers by document kind (ADR-0008): NF-e XML and native-PDF boleto."""
+    """Readers by document kind (ADR-0008): NF-e XML and native-PDF boleto by code; a boleto
+    PDF without a text layer is scanned and goes to the AI reader (data to validate, I2)."""
 
     nfe_xml: NfeReader
     boleto_pdf: BoletoReader
+    boleto_scanned: ScannedBoletoReader | None = None
+    has_text_layer: Callable[[bytes], bool] = lambda _: True
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,8 +85,14 @@ class Processor:
             extraction = self._parsed(document, invoice_to_fields(invoice) if invoice else None, at)
             return self._nfe(extracted.entity, lead, invoice, problems, extraction, at)
         if document.kind is DocumentKind.BOLETO and document.format is DocumentFormat.PDF:
-            fields, findings = self.readers.boleto_pdf(content)
-            extraction = self._parsed(document, boleto_to_fields(fields) if fields else None, at)
+            scanned = self.readers.boleto_scanned
+            if scanned is not None and not self.readers.has_text_layer(content):
+                fields, findings = scanned.read(content, document.id)
+            else:
+                fields, findings = self.readers.boleto_pdf(content)
+                scanned = None
+            as_dict = boleto_to_fields(fields) if fields else None
+            extraction = self._parsed(document, as_dict, at, scanned)
             return self._boleto(extracted.entity, lead, fields, findings, extraction, at)
         raise StepFailedError(f"no reader yet for {document.kind} {document.format}")
 
@@ -87,13 +106,27 @@ class Processor:
         return self._boleto(document, (), parse_boleto(latest.fields), (), None, at)
 
     def _parsed(
-        self, document: Document, fields: dict[str, Any] | None, at: datetime
+        self,
+        document: Document,
+        fields: dict[str, Any] | None,
+        at: datetime,
+        scanned: ScannedBoletoReader | None = None,
     ) -> Extraction | None:
         if fields is None:
             return None
         latest = latest_extraction(self.engine, document.id)
         version = 1 if latest is None else latest.version + 1
-        return Extraction(document.id, version, fields, ExtractionSource.PARSER, at)
+        if scanned is None:
+            return Extraction(document.id, version, fields, ExtractionSource.PARSER, at)
+        return Extraction(
+            document.id,
+            version,
+            fields,
+            ExtractionSource.LLM,
+            at,
+            prompt_version=scanned.prompt_version,
+            model=scanned.model,
+        )
 
     def _nfe(
         self,
