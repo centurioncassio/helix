@@ -517,7 +517,7 @@ window.PROJECT_MAP = {
           "id": "exportacao",
           "title": "Exportação para o ERP",
           "tech": "CSV · API simulada",
-          "status": "planned",
+          "status": "done",
           "summary": "Entrega os títulos ao sistema contábil",
           "what": "Exporta os títulos em CSV e por uma API de ERP simulada.",
           "why": "Mostra a integração que uma empresa real precisaria.",
@@ -529,7 +529,8 @@ window.PROJECT_MAP = {
             22
           ],
           "files": [
-            "src/helix/adapters/export/"
+            "src/helix/adapters/export/",
+            "src/helix/application/export_payable.py"
           ]
         }
       ]

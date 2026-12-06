@@ -385,3 +385,56 @@ def test_app_startup_emits_json_line_on_stdout(
         "stdout-1",
         200,
     )
+
+
+def _approved(engine: Engine) -> str:
+    p = _ready(engine, Decimal("100.00"))
+    auto_decide_payable(engine, p.id, Decimal("1000.00"), AT)
+    return p.id
+
+
+def test_erp_sim_resend_with_same_key_leaves_zero_duplicates(
+    client: TestClient, engine: Engine
+) -> None:
+    pid = _approved(engine)
+    hdr = {**_HDR, "Idempotency-Key": "erp-1"}
+    first = client.post(f"/api/v1/erp-sim/payables/{pid}", headers=hdr)
+    again = client.post(f"/api/v1/erp-sim/payables/{pid}", headers=hdr)
+    assert first.status_code == again.status_code == 200
+    assert first.json() == again.json() and first.json()["state"] == "exported"
+    held = client.get("/api/v1/erp-sim/payables").json()
+    assert [p["id"] for p in held] == [pid]
+    with Session(engine) as s:
+        kinds = s.scalars(select(ActionRow.to_state).where(ActionRow.entity_id == pid)).all()
+    assert kinds.count("exported") == 1
+    other = client.post(
+        f"/api/v1/erp-sim/payables/{pid}", headers={**_HDR, "Idempotency-Key": "erp-2"}
+    )
+    assert _is_problem(other, 409)["code"] == "illegal-transition"
+    assert len(client.get("/api/v1/erp-sim/payables").json()) == 1
+
+
+def test_erp_sim_refuses_unapproved_and_unknown(client: TestClient, engine: Engine) -> None:
+    pid = _awaiting(engine)
+    assert _is_problem(client.post(f"/api/v1/erp-sim/payables/{pid}", headers=_HDR), 409)
+    assert _is_problem(client.post("/api/v1/erp-sim/payables/nope", headers=_HDR), 404)
+
+
+def test_csv_export_neutralizes_formula_cells_t12(client: TestClient, engine: Engine) -> None:
+    pid = _approved(engine)
+    with Session(engine) as s, s.begin():
+        s.get_one(PayableRow, pid).supplier_cnpj = '=HYPERLINK("http://evil","x")'
+        s.get_one(PayableRow, pid).order_id = "@cmd"
+    r = client.get("/api/v1/exports/payables.csv", headers=_HDR)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert "'=HYPERLINK(" in r.text and "'@cmd" in r.text
+    assert ",=HYPERLINK" not in r.text and ",@cmd" not in r.text
+    assert pid in r.text
+
+
+def test_csv_neutralize_covers_all_prefixes() -> None:
+    from helix.adapters.export.payables_csv import neutralize
+
+    for c in ("=1", "+1", "-1", "@a", "\tx", "\rx"):
+        assert neutralize(c) == "'" + c
+    assert neutralize("abc") == "abc"
