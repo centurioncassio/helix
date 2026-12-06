@@ -177,3 +177,60 @@ def test_line_one_digit_changed_fails(pos: int, delta: int) -> None:
         and _mod11_cycle(_barcode(changed)[:4] + _barcode(changed)[5:]) % 11 < 2
     )
     assert both_collapse or not is_valid_digitable_line(changed)
+
+
+_DV_ONE = (0, 1, 10)  # remainders whose DV is 1: 11-0=11, 11-1=10 and 11-10=1
+
+
+def _build_line(bank: int, factor: int, cents: int) -> str:
+    body = f"{bank:03d}900001", "0123456789", "9876543210"
+    fields = [b + str(_mod10(b)) for b in body]
+    draft = fields[0] + fields[1] + fields[2] + "0" + f"{factor:04d}{cents:010d}"
+    return draft[:32] + digitable_line_general_dv(draft) + draft[33:]
+
+
+def _general_remainder(line: str) -> int:
+    code = _barcode(line)
+    return _mod11_cycle(code[:4] + code[5:]) % 11
+
+
+@st.composite
+def _collapsing_lines(draw: st.DrawFn) -> str:
+    """Generated line whose general-DV remainder is 0, 1 or 10 (all yield DV 1)."""
+    bank, factor = draw(st.integers(0, 999)), draw(st.integers(0, 9999))
+    cents = draw(st.integers(0, 10**10 - 1000))
+    line = _build_line(bank, factor, cents)
+    while _general_remainder(line) not in _DV_ONE:
+        cents += 1
+        line = _build_line(bank, factor, cents)
+    return line
+
+
+def _collapse_changes(line: str) -> list[tuple[str, bool]]:
+    """Single-digit changes in positions 33-46, flagged when both remainders yield DV 1."""
+    before = _general_remainder(line)
+    out = []
+    for pos in range(33, 47):
+        for delta in range(1, 10):
+            changed = line[:pos] + _other_digit(line[pos], delta) + line[pos + 1 :]
+            out.append((changed, before in _DV_ONE and _general_remainder(changed) in _DV_ONE))
+    return out
+
+
+@given(_collapsing_lines())
+def test_line_generated_digit_change_detected_unless_dv_collapses(line: str) -> None:
+    assert is_valid_digitable_line(line)
+    for changed, collapses in _collapse_changes(line):
+        assert is_valid_digitable_line(changed) == collapses
+
+
+def test_line_generated_cases_reach_dv_collapse() -> None:
+    # Guards the test above: generated lines must reach changes that collapse onto DV 1.
+    lines = [_build_line(1, 1000, cents) for cents in range(400)]
+    hits = sum(c for line in lines for _, c in _collapse_changes(line))
+    assert hits > 0
+    assert any(
+        c and _general_remainder(line) < 2 and _general_remainder(ch) < 2
+        for line in lines
+        for ch, c in _collapse_changes(line)
+    )
