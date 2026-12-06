@@ -10,3 +10,4 @@ htmlcov/
 data/raw/
 data/*.db*
 data/storage/
+mutants/

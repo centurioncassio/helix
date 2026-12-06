@@ -234,3 +234,13 @@ def test_line_generated_cases_reach_dv_collapse() -> None:
         for line in lines
         for ch, c in _collapse_changes(line)
     )
+
+
+def test_cnpj_check_digits_rejects_a_root_of_the_wrong_length() -> None:
+    with pytest.raises(ValueError, match=r"shorter|longer"):
+        cnpj_check_digits("1122233300")
+
+
+def test_decode_rejects_an_invalid_line_with_a_clear_message() -> None:
+    with pytest.raises(ValueError, match=r"^invalid digitable line$"):
+        decode_digitable_line("1" * 47, date(2026, 12, 5))

@@ -55,3 +55,26 @@ def test_i5_boleto_matches_installment() -> None:
     assert not boleto_matches_installment(other_amount, SUPPLIER, INSTALLMENT)
     other_due = BoletoData(SUPPLIER, D("100.00"), date(2027, 1, 11))
     assert not boleto_matches_installment(other_due, SUPPLIER, INSTALLMENT)
+
+
+def test_tolerance_is_applied_by_every_matching_predicate() -> None:
+    tol = Decimal("0.03")
+    installment = Installment("001", date(2027, 1, 10), Decimal("100.03"))
+    assert not installments_match_total([installment], Decimal("100.00"))
+    assert installments_match_total([installment], Decimal("100.00"), tol)
+    assert not invoice_matches_order("a", "a", Decimal("100.00"), Decimal("100.03"))
+    assert invoice_matches_order("a", "a", Decimal("100.00"), Decimal("100.03"), tol)
+    boleto = BoletoData("c", Decimal("100.00"), date(2027, 1, 10))
+    assert not boleto_matches_installment(boleto, "c", installment)
+    assert boleto_matches_installment(boleto, "c", installment, tol)
+
+
+def test_no_installments_sum_to_decimal_zero() -> None:
+    assert installments_match_total([], Decimal("0.00"))
+
+
+def test_amount_invariant_messages_name_the_field() -> None:
+    with pytest.raises(InvariantViolationError, match="installment amount must be Decimal"):
+        Installment("001", date(2027, 1, 10), 1.5)  # type: ignore[arg-type]
+    with pytest.raises(InvariantViolationError, match="boleto amount must be Decimal"):
+        BoletoData("c", 1.5, date(2027, 1, 10))  # type: ignore[arg-type]
