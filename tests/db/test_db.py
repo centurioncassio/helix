@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -108,3 +109,29 @@ def test_seed_loads_every_supplier_order(
     assert suppliers == len({o.seller_id for o in supplier_orders})
     assert first is not None
     assert first.expected_value == supplier_orders[0].expected_value
+
+
+@pytest.mark.parametrize("value", ["10.00", "0.10", "1234.500"])
+def test_money_keeps_decimal_places(engine: Engine, value: str) -> None:
+    supplier = SupplierRow(
+        seller_id="s1",
+        cnpj="00000000000191",
+        name="Fornecedor",
+        state="SP",
+        bank_code="001",
+        bank_name="Banco",
+    )
+    order = OrderRow(
+        order_id="o1",
+        seller_id="s1",
+        purchased_at=datetime(2026, 12, 5),
+        installments=1,
+        expected_value=Decimal(value),
+    )
+    with Session(engine) as session, session.begin():
+        session.add(supplier)
+        session.flush()
+        session.add(order)
+    with Session(engine) as session:
+        stored = session.scalars(select(OrderRow)).one().expected_value
+    assert str(stored) == value

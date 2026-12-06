@@ -501,7 +501,8 @@ window.PROJECT_MAP = {
           "0015"
         ],
         "issues": [
-          8
+          8,
+          46
         ],
         "files": [
           "src/helix/adapters/db/",
@@ -517,7 +518,7 @@ window.PROJECT_MAP = {
         "summary": "Registra cada passo do documento e quem agiu",
         "what": "Guarda recebido → extraído → validado → conciliado → exceção/aprovado → título, com o autor de cada ação.",
         "why": "Todo pagamento precisa ser explicável até o arquivo de origem.",
-        "how": "Tabela actions só de inserção (I11), com trigger que recusa UPDATE/DELETE (T10); logs JSON com correlation_id ligando log, ação e chamada de LLM; verify_trail confere título → NF-e/boleto → arquivo (hash) → eventos e lista os títulos com elo quebrado.",
+        "how": "Tabela actions só de inserção (I11), com trigger que recusa UPDATE/DELETE (T10), em SQL de SQLite e de Postgres; logs JSON com correlation_id ligando log, ação e chamada de LLM; verify_trail confere título → NF-e/boleto → arquivo (hash) → eventos e lista os títulos com elo quebrado.",
         "adrs": [
           "0005",
           "0013"
@@ -526,6 +527,7 @@ window.PROJECT_MAP = {
           5,
           8,
           17,
+          46,
           67
         ],
         "files": [
