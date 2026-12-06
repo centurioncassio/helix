@@ -1,0 +1,56 @@
+{
+  "accuracy": {
+    "boleto_escaneado.amount": 0.8688524590163934,
+    "boleto_escaneado.beneficiary_cnpj": 0.7540983606557377,
+    "boleto_escaneado.digitable_line": 0.8852459016393442,
+    "boleto_escaneado.document_number": 0.819672131147541,
+    "boleto_escaneado.due_date": 0.8852459016393442,
+    "boleto_escaneado.order_id": 0.6557377049180327,
+    "boleto_nativo_estilo0.amount": 1.0,
+    "boleto_nativo_estilo0.beneficiary_cnpj": 1.0,
+    "boleto_nativo_estilo0.digitable_line": 1.0,
+    "boleto_nativo_estilo0.due_date": 1.0,
+    "boleto_nativo_estilo0.installment": 1.0,
+    "boleto_nativo_estilo0.order_id": 1.0,
+    "boleto_nativo_estilo1.amount": 1.0,
+    "boleto_nativo_estilo1.beneficiary_cnpj": 1.0,
+    "boleto_nativo_estilo1.digitable_line": 1.0,
+    "boleto_nativo_estilo1.due_date": 1.0,
+    "boleto_nativo_estilo1.installment": 1.0,
+    "boleto_nativo_estilo1.order_id": 1.0,
+    "boleto_nativo_estilo2.amount": 1.0,
+    "boleto_nativo_estilo2.beneficiary_cnpj": 1.0,
+    "boleto_nativo_estilo2.digitable_line": 1.0,
+    "boleto_nativo_estilo2.due_date": 1.0,
+    "boleto_nativo_estilo2.installment": 1.0,
+    "boleto_nativo_estilo2.order_id": 1.0,
+    "nfe_xml.access_key": 1.0,
+    "nfe_xml.duplicatas": 1.0,
+    "nfe_xml.issued_at": 1.0,
+    "nfe_xml.issuer_cnpj": 1.0,
+    "nfe_xml.number": 1.0,
+    "nfe_xml.order_reference": 1.0,
+    "nfe_xml.recipient_cnpj": 1.0,
+    "nfe_xml.series": 1.0,
+    "nfe_xml.total": 1.0
+  },
+  "automation": {
+    "escaneado": 0.3442622950819672,
+    "nativo": 0.7902298850574713
+  },
+  "counts": {
+    "injection.total": 6
+  },
+  "detection": {
+    "C01.precision": 1.0,
+    "C01.recall": 1.0,
+    "C02.precision": 1.0,
+    "C02.recall": 1.0,
+    "C03.precision": 1.0,
+    "C03.recall": 1.0,
+    "R01.precision": 1.0,
+    "R01.recall": 1.0,
+    "R07.precision": 1.0,
+    "R07.recall": 1.0
+  }
+}

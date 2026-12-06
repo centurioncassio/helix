@@ -738,11 +738,11 @@ window.PROJECT_MAP = {
         "id": "eval",
         "title": "Medição de acerto",
         "tech": "Eval vs. gabarito",
-        "status": "planned",
+        "status": "done",
         "summary": "Mede extração e detecção de erros com números",
         "what": "Compara extração e detecções com o gabarito: acurácia por campo, precisão e recall, % automação.",
         "why": "Qualidade da IA medida, nunca afirmada.",
-        "how": "Offline no CI com respostas gravadas (falha abaixo da meta); ao vivo sob demanda e quando muda prompt/modelo; inclui casos de prompt injection.",
+        "how": "#21: `python -m helix.eval --offline` (passo do CI) roda o lote demo pelo caminho real (SQLite temporário) com as gravações; mede acurácia por campo e tipo, precisão/recall por regra, % automação, tempo e campo errado aprovado; falha abaixo de src/helix/eval/baseline.json, com campo errado aprovado ou injection com efeito. `--live` usa a chave do .env e grava o que falta; `--build-adversarial` gera 6 boletos escaneados com injection visível e oculta (data/demo/adversarial). DANFE ainda sem extrator: fora da medição.",
         "adrs": [
           "0012"
         ],
@@ -750,7 +750,9 @@ window.PROJECT_MAP = {
           21
         ],
         "files": [
-          "src/helix/eval/"
+          "src/helix/eval/",
+          "data/demo/adversarial/",
+          "tests/eval/test_gate.py"
         ]
       },
       {
@@ -761,7 +763,7 @@ window.PROJECT_MAP = {
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
-        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Imagem postgres do serviço fixada por digest (#77). Eval offline, diff do OpenAPI e imagem entram nas issues de eval, API e deploy.",
+        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Imagem postgres do serviço fixada por digest (#77). Eval offline no CI (#21). Diff do OpenAPI e imagem entram nas issues de API e deploy.",
         "adrs": [
           "0003",
           "0013"
@@ -769,6 +771,7 @@ window.PROJECT_MAP = {
         "issues": [
           1,
           2,
+          21,
           77
         ],
         "files": [
