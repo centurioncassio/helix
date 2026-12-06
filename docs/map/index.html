@@ -6,107 +6,605 @@
 <title>Mapa do projeto</title>
 <style>
   :root {
-    --bg: #0d1117; --panel: #161b22; --card: #1c2230; --line: #30363d; --text: #e6edf3;
-    --muted: #8b949e; --soft: #c9d1d9; --accent: #58a6ff;
-    --done: #3fb950; --doing: #d29922; --todo: #8b949e; --error: #f85149; --planned: #a371f7;
+    --bg: #080d18;
+    --bg-glow: radial-gradient(900px 320px at 18% -10%, rgba(56, 189, 248, .10), transparent 65%),
+               radial-gradient(700px 260px at 88% -15%, rgba(167, 139, 250, .08), transparent 65%);
+    --panel: #0f172a;
+    --panel-2: #131e33;
+    --card: #162138;
+    --card-hover: #1b2945;
+    --line: #26344d;
+    --line-soft: rgba(148, 163, 184, .16);
+    --text: #f1f5f9;
+    --soft: #cbd5e1;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, .14);
+    --accent-border: rgba(56, 189, 248, .42);
+    --link-dim: #475569;
+    --done: #34d399;
+    --doing: #fbbf24;
+    --todo: #94a3b8;
+    --error: #f87171;
+    --planned: #a78bfa;
+    --shadow: 0 4px 18px rgba(0, 0, 0, .32);
+    --radius: 10px;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-glow: radial-gradient(900px 300px at 15% -10%, rgba(2, 132, 199, .08), transparent 65%),
+               radial-gradient(700px 260px at 88% -15%, rgba(124, 58, 237, .06), transparent 65%);
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --card: #ffffff;
+    --card-hover: #f8fafc;
+    --line: #cbd5e1;
+    --line-soft: rgba(15, 23, 42, .09);
+    --text: #0f172a;
+    --soft: #334155;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, .10);
+    --accent-border: rgba(2, 132, 199, .38);
+    --link-dim: #94a3b8;
+    --done: #059669;
+    --doing: #b45309;
+    --todo: #475569;
+    --error: #dc2626;
+    --planned: #7c3aed;
+    --shadow: 0 2px 12px rgba(15, 23, 42, .08);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { padding: 14px 24px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
-  header h1 { margin: 0; font-size: 20px; }
-  header .tag { color: var(--soft); font-size: 13px; max-width: 520px; }
-  .progress { display: flex; gap: 10px; align-items: center; margin-left: auto; flex-wrap: wrap; }
-  .ms { font-size: 12px; color: var(--muted); }
-  .ms b { color: var(--text); font-weight: 600; }
-  .ms .bar { width: 70px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 3px; }
-  .ms .bar i { display: block; height: 100%; background: var(--done); }
-  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 2px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    background-image: var(--bg-glow);
+    background-attachment: fixed;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Header & Controls */
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .topbar {
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .brand { min-width: 220px; flex: 1 1 280px; }
+  .brand-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.015em; }
+  .brand .updated { font-size: 11px; color: var(--muted); }
+  .brand .tag { color: var(--soft); font-size: 13px; margin-top: 2px; max-width: 640px; }
+
+  .top-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+
+  /* Global Progress Widget */
+  .prog-widget {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 7px 12px;
+    max-width: 100%;
+  }
+  .prog-pct {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.1;
+    min-width: 56px;
+  }
+  .prog-pct strong {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .prog-pct span { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .prog-detail { display: flex; flex-direction: column; gap: 5px; min-width: 190px; flex: 1 1 190px; }
+  .seg-bar {
+    display: flex;
+    gap: 3px;
+    height: 7px;
+    width: 100%;
+  }
+  .seg {
+    flex: 1;
+    background: var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .seg i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--done), var(--accent));
+    border-radius: 999px;
+    transition: width .25s ease;
+  }
+  .ms-list { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ms-item { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ms-item b { color: var(--text); font-weight: 600; }
+  .ms-live { font-size: 10px; color: var(--done); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+  .ms-live.saved { color: var(--muted); }
+
+  .info-btn, .theme-btn {
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color .15s, background .15s;
+  }
+  .info-btn { padding: 4px 8px; font-size: 11px; color: var(--soft); }
+  .info-btn:hover, .theme-btn:hover { border-color: var(--accent); background: var(--card-hover); }
+  .info-btn:focus-visible, .theme-btn:focus-visible, button.chip:focus-visible, .blk-toggle:focus-visible, .search-wrap input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* Formula Popover */
+  .popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    background: var(--panel);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 14px 16px;
+    z-index: 40;
+    font-size: 12px;
+    color: var(--soft);
+  }
+  .popover.open { display: block; }
+  .popover h4 { margin: 0 0 8px; font-size: 13px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+  .popover .formula-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 0;
+    border-top: 1px solid var(--line-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .popover .formula-row b { color: var(--text); }
+  .popover .formula-total {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 13px;
+  }
+  .popover .phase-mini { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+  .popover .phase-mini-row { display: grid; grid-template-columns: 1fr 70px 34px; align-items: center; gap: 8px; margin-top: 4px; }
+  .popover .mini-bar { height: 5px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .popover .mini-bar i { display: block; height: 100%; background: var(--accent); }
+  .popover .note { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+  /* Secondary Toolbar */
+  .toolbar {
+    padding: 8px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    background: var(--panel-2);
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ctrl-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-right: 2px; }
+  .ctrl-sep { width: 1px; height: 20px; background: var(--line); }
+
+  .search-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .search-wrap input {
+    width: 190px;
+    padding: 4px 26px 4px 28px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    transition: border-color .15s, width .15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); outline: none; }
+  .search-wrap .s-icon { position: absolute; left: 9px; color: var(--muted); pointer-events: none; font-size: 12px; }
+  .search-wrap .s-clear {
+    position: absolute;
+    right: 6px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0 3px;
+    display: none;
+  }
+  .search-wrap.has-val .s-clear { display: inline; }
+
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color .15s, opacity .15s, background .15s;
+  }
   button.chip { cursor: pointer; font: inherit; font-size: 12px; }
-  .chip.off { opacity: .35; }
+  button.chip:hover { border-color: var(--accent); background: var(--card-hover); }
+  button.chip.sel { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .chip.off { opacity: .38; }
+  button.chip:disabled { opacity: .38; cursor: default; pointer-events: none; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
-  main { display: grid; grid-template-columns: 1fr 400px; height: calc(100vh - 66px); }
-  #mapWrap { position: relative; overflow: auto; padding: 18px 24px 48px; }
+
+  /* Main Layout */
+  main {
+    display: grid;
+    grid-template-columns: 1fr 410px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #mapWrap { position: relative; overflow: auto; padding: 18px 22px 48px; scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
   #links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
-  .phase { margin-bottom: 22px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 4px; background: rgba(22,27,34,.5); }
+
+  /* Phases & Layers */
+  .phase {
+    margin-bottom: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 16px 6px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .phase.foundation {
+    border-style: dashed;
+    border-color: var(--accent-border);
+  }
   .phase > .ph { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-  .phase > .ph .n { font-size: 12px; color: var(--accent); font-weight: 700; }
-  .phase > .ph h2 { margin: 0; font-size: 16px; }
+  .phase > .ph .n {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: .06em;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .phase > .ph h2 { margin: 0; font-size: 15px; font-weight: 700; }
   .phase > .ph .when { font-size: 12px; color: var(--muted); }
+  .phase > .ph .ph-pct {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
   .phase > .ph p { margin: 0; width: 100%; font-size: 12px; color: var(--soft); }
-  .phase.foundation { border-style: dashed; }
-  .layer { display: grid; grid-template-columns: 160px 1fr; gap: 14px; padding: 8px 0; border-top: 1px solid rgba(48,54,61,.6); }
-  .lhead { cursor: pointer; padding: 4px 8px; border-radius: 6px; align-self: start; }
-  .lhead:hover, .lhead.sel { background: var(--panel); }
-  .lhead h3 { margin: 0; font-size: 13px; }
-  .lhead .tech { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
-  .lhead .tech span { font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(88,166,255,.12); border: 1px solid rgba(88,166,255,.45); border-radius: 999px; padding: 1px 8px; }
-  .lhead .learnflag { font-size: 11px; color: var(--planned); }
-  .cards { display: flex; flex-wrap: wrap; gap: 10px; }
-  .card { position: relative; width: 196px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--st); border-radius: 7px; padding: 7px 10px; cursor: pointer; transition: opacity .15s, border-color .15s; z-index: 1; }
-  .card:hover { border-color: var(--accent); border-left-color: var(--st); }
+
+  .layer {
+    display: grid;
+    grid-template-columns: 168px 1fr;
+    gap: 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .lhead { cursor: pointer; padding: 6px 8px; border-radius: 8px; align-self: start; transition: background .15s; }
+  .lhead:hover, .lhead.sel { background: var(--panel-2); }
+  .lhead.sel { outline: 1px solid var(--accent-border); }
+  .lhead h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .lhead .tech { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 3px; }
+  .lhead .tech span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .lhead .learnflag { font-size: 11px; color: var(--planned); font-weight: 500; }
+
+  /* Component Cards */
+  .cards { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+  .card {
+    position: relative;
+    width: 214px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--st);
+    border-radius: 9px;
+    padding: 9px 11px;
+    cursor: pointer;
+    transition: opacity .15s, border-color .15s, background .15s, box-shadow .15s;
+    z-index: 1;
+  }
+  .card:hover { border-color: var(--accent); border-left-color: var(--st); background: var(--card-hover); }
   .card.sel { box-shadow: 0 0 0 2px var(--accent); }
-  .card.dim { opacity: .22; } .card.hidden { display: none; }
-  .card h4 { margin: 0; font-size: 13px; }
-  .card p { margin: 2px 0 0; font-size: 12px; color: var(--soft); line-height: 1.35; }
-  .card .flag { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--st); font-weight: 600; }
+  .card.dim { opacity: .24; }
+  .card.hidden { display: none; }
+  .card h4 { margin: 0; font-size: 13px; font-weight: 650; color: var(--text); }
+  .card p { margin: 3px 0 0; font-size: 12px; color: var(--soft); line-height: 1.38; }
+  .card .flag { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 11px; color: var(--st); font-weight: 600; }
+
+  /* Expandable Sub-blocks inside Card */
+  .blk-wrap { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line-soft); }
+  .blk-toggle {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    padding: 2px 0;
+    color: var(--soft);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+  }
+  .blk-toggle:hover { color: var(--text); }
+  .blk-caret { font-size: 10px; color: var(--accent); width: 10px; display: inline-block; transition: transform .15s; }
+  .card.blocks-open .blk-caret { transform: rotate(90deg); }
+  .blk-count { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .blk-mini {
+    flex: 1;
+    height: 5px;
+    background: var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+  .blk-mini .b-done { background: var(--done); height: 100%; }
+  .blk-mini .b-doing { background: var(--doing); height: 100%; }
+  .blk-list {
+    display: none;
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card.blocks-open .blk-list { display: flex; }
+  .blk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--soft);
+    padding: 3px 5px;
+    border-radius: 5px;
+    background: var(--panel-2);
+  }
+  .blk-item .dot { margin-top: 4px; width: 6px; height: 6px; }
+  .blk-item .blk-title { flex: 1; }
+  .blk-item a.blk-issue {
+    font-size: 10.5px;
+    color: var(--accent);
+    text-decoration: none;
+    font-family: ui-monospace, Consolas, monospace;
+    white-space: nowrap;
+  }
+  .blk-item a.blk-issue:hover { text-decoration: underline; }
+
   .badges { position: absolute; top: -9px; right: -6px; display: flex; gap: 3px; }
-  .badges span { background: var(--bg); color: var(--accent); border: 1.5px solid var(--accent); border-radius: 999px; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; }
+  .badges span {
+    background: var(--bg);
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    padding: 0 5px;
+  }
   .badges span.cur { background: var(--accent); color: var(--bg); }
-  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 20px 22px; }
+
+  .empty-state {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .empty-state.show { display: block; }
+
+  /* Detail Sidebar */
+  aside {
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+    overflow: auto;
+    padding: 20px 22px 36px;
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+  }
   aside h2 { margin: 2px 0 6px; font-size: 18px; }
   aside .crumb { color: var(--muted); font-size: 12px; }
   aside .lead { font-size: 15px; color: var(--text); margin: 10px 0 4px; }
-  aside h5 { margin: 16px 0 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  aside h5 { margin: 16px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   aside p { margin: 0; color: var(--soft); }
-  .box { border-radius: 6px; padding: 10px 12px; margin-top: 14px; }
+  .box { border-radius: 8px; padding: 10px 12px; margin-top: 14px; }
   .box h5 { margin-top: 0; }
-  .learn { background: rgba(163,113,247,.1); border: 1px solid rgba(163,113,247,.4); } .learn h5 { color: var(--planned); }
-  .question { background: rgba(210,153,34,.1); border: 1px solid rgba(210,153,34,.4); } .question h5 { color: var(--doing); }
+  .learn { background: rgba(167, 139, 250, .10); border: 1px solid rgba(167, 139, 250, .38); }
+  .learn h5 { color: var(--planned); }
+  .question { background: rgba(251, 191, 36, .10); border: 1px solid rgba(251, 191, 36, .38); }
+  .question h5 { color: var(--doing); }
+  .aside-blocks { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 5px; }
+  .aside-blocks li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .aside-blocks li .st-lbl { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .aside-blocks li a { font-size: 11px; color: var(--accent); text-decoration: none; font-family: ui-monospace, Consolas, monospace; }
+  .aside-blocks li a:hover { text-decoration: underline; }
+
   details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
-  details > summary { cursor: pointer; color: var(--accent); font-size: 13px; list-style: none; }
-  details > summary::before { content: "▸ "; } details[open] > summary::before { content: "▾ "; }
-  details.learn, details.question { border-top: 1px solid rgba(163,113,247,.4); padding: 10px 12px; }
+  details > summary { cursor: pointer; color: var(--accent); font-size: 13px; list-style: none; font-weight: 500; }
+  details > summary::before { content: "▸ "; }
+  details[open] > summary::before { content: "▾ "; }
+  details.learn, details.question { border-top: 1px solid rgba(167, 139, 250, .38); padding: 10px 12px; }
   details.learn > summary { color: var(--planned); }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pills a { font-size: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; color: var(--accent); text-decoration: none; }
+  .pills a { font-size: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; color: var(--accent); text-decoration: none; }
+  .pills a:hover { border-color: var(--accent); }
   .pills a.mono { font-family: ui-monospace, Consolas, monospace; color: var(--soft); }
   a.go { color: var(--accent); cursor: pointer; text-decoration: none; }
   a.go:hover { text-decoration: underline; }
-  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--card); padding: 0 4px; border-radius: 3px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line-soft); padding: 0 4px; border-radius: 4px; }
   .flows { display: grid; gap: 8px; margin-top: 8px; }
-  .flowbtn { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit; }
-  .flowbtn:hover { border-color: var(--accent); }
-  .flowbtn b { display: block; } .flowbtn small { color: var(--muted); }
+  .flowbtn { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; color: var(--text); cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
+  .flowbtn:hover { border-color: var(--accent); background: var(--card-hover); }
+  .flowbtn b { display: block; }
+  .flowbtn small { color: var(--muted); }
   ol.steps { padding-left: 0; list-style: none; margin: 12px 0; }
   ol.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 7px 6px; border-radius: 6px; cursor: pointer; color: var(--soft); }
   ol.steps li .num { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
-  ol.steps li.cur { background: var(--card); color: var(--text); }
+  ol.steps li.cur { background: var(--panel-2); color: var(--text); }
   ol.steps li.cur .num { background: var(--accent); color: var(--bg); }
   ol.steps li small { display: block; color: var(--accent); font-size: 11px; }
   .nav { display: flex; gap: 8px; }
   .nav button { flex: 1; background: var(--card); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px; cursor: pointer; font: inherit; }
+  .nav button:hover:not(:disabled) { border-color: var(--accent); }
   .nav button:disabled { opacity: .35; cursor: default; }
   .back { font-size: 12px; }
-  .docnav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .docnav span { font-size: 12px; color: var(--muted); }
-  .docnav button.sel { border-color: var(--accent); color: var(--accent); }
   .doc ul { margin: 4px 0 0; padding-left: 18px; color: var(--soft); }
   .doc li { margin: 3px 0; }
   .adr { border-top: 1px solid var(--line); padding: 10px 0; }
-  .adr b { color: var(--text); } .adr p { font-size: 13px; margin-top: 3px; }
+  .adr b { color: var(--text); }
+  .adr p { font-size: 13px; margin-top: 3px; }
   .adr .where { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .src { display: inline-block; margin-top: 18px; font-size: 12px; color: var(--accent); text-decoration: none; }
-  @media (max-width: 1000px) { main { grid-template-columns: 1fr; height: auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+
+  @media (max-width: 1024px) {
+    html, body { height: auto; }
+    main { grid-template-columns: minmax(0, 1fr); overflow: visible; height: auto; }
+    #mapWrap { overflow: visible; min-width: 0; }
+    aside { border-left: 0; border-top: 1px solid var(--line); overflow: visible; min-width: 0; }
+    .ctrl-sep { display: none; }
+  }
+  @media (max-width: 680px) {
+    body { overflow-x: hidden; }
+    header { position: static; max-width: 100%; }
+    .brand { min-width: 0; }
+    .topbar, .toolbar { padding: 10px 14px; }
+    #mapWrap { padding: 14px 14px 36px; }
+    .layer { grid-template-columns: 1fr; gap: 8px; }
+    .card { width: 100%; }
+    .top-right { width: 100%; margin-left: 0; }
+    .prog-widget { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 8px 10px; }
+    .prog-detail { flex: 1 1 100%; min-width: 0; order: 3; }
+    .seg-bar { min-width: 0; }
+    .search-wrap, .search-wrap input { width: 100%; }
+    .popover { left: 0; right: auto; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <div><h1 id="title"></h1><div class="tag" id="tagline"></div></div>
-  <nav class="docnav" id="docnav"></nav>
-  <div class="progress" id="progress"></div>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-row">
+        <h1 id="title"></h1>
+        <span class="updated" id="updated"></span>
+      </div>
+      <div class="tag" id="tagline"></div>
+    </div>
+    <div class="top-right">
+      <div class="prog-widget" id="progWidget">
+        <div class="prog-pct">
+          <strong id="progTotal">0%</strong>
+          <span>Progresso</span>
+        </div>
+        <div class="prog-detail">
+          <div class="seg-bar" id="segBar" aria-label="Progresso por marco"></div>
+          <div class="ms-list" id="milestones"></div>
+        </div>
+        <button class="info-btn" id="formulaBtn" type="button" aria-expanded="false" aria-controls="formulaPop" title="Ver fórmula do progresso">Como calculamos</button>
+        <div class="popover" id="formulaPop" role="dialog" aria-label="Como calculamos o progresso"></div>
+      </div>
+      <button class="theme-btn" id="themeBtn" type="button" title="Alternar tema claro/escuro" aria-label="Alternar tema"></button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="ctrl-group">
+      <label class="search-wrap" id="searchWrap">
+        <span class="s-icon" aria-hidden="true">⌕</span>
+        <input id="searchInput" type="search" placeholder="Buscar componente... (/)" aria-label="Buscar componente">
+        <button class="s-clear" id="searchClear" type="button" aria-label="Limpar busca">×</button>
+      </label>
+    </div>
+    <span class="ctrl-sep" aria-hidden="true"></span>
+    <div class="ctrl-group" id="statusFilters"></div>
+    <span class="ctrl-sep" id="blocksSep" aria-hidden="true"></span>
+    <div class="ctrl-group" id="blockControls">
+      <button class="chip" id="collapseAllBtn" type="button" disabled>Recolher tudo</button>
+    </div>
+    <span class="ctrl-sep" aria-hidden="true"></span>
+    <nav class="ctrl-group" id="docnav" aria-label="Documentos do projeto"></nav>
+  </div>
 </header>
 <main>
-  <div id="mapWrap"><svg id="links"></svg><div id="map"></div></div>
+  <div id="mapWrap">
+    <svg id="links"></svg>
+    <div class="empty-state" id="emptyState">Nenhum componente corresponde aos filtros atuais.</div>
+    <div id="map"></div>
+  </div>
   <aside id="detail"></aside>
 </main>
 <script src="map.js"></script>
@@ -114,60 +612,209 @@
 (() => {
   const M = window.PROJECT_MAP;
   const STATUS = { done: "Feito", doing: "Em andamento", todo: "Pendente", error: "Com erro", planned: "Planejado" };
+  const BLOCK_STATUS = { done: "Feito", doing: "Em andamento", todo: "Pendente" };
+  const BLOCK_WEIGHT = { done: 1, doing: 0.5, todo: 0 };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const fmtPct = (v) => (v * 100).toFixed(1).replace(".", ",") + "%";
+  const fmtNum = (v) => Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ",");
+  const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   const foundation = { ...M.foundation, phase: "fundacao" };
   const layers = [...M.layers, foundation];
+  const phases = [{ id: "fundacao", title: foundation.title, when: "Sempre", summary: foundation.summary }, ...M.phases];
   const comps = new Map();
   layers.forEach((l) => l.components.forEach((c) => comps.set(c.id, { ...c, layer: l })));
-  const hidden = new Set();
-  let state = { mode: "home" };
 
-  // Header: title, milestones, status filter (only statuses in use).
+  const hidden = new Set();
+  const expanded = new Set();
+  let query = "";
+  let state = { mode: "home" };
+  let currentMilestones = M.milestones || [];
+  let milestonesLive = false;
+
+  // Theme management
+  const THEME_KEY = "project_map_theme";
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $("themeBtn").innerHTML = theme === "light"
+      ? `<span aria-hidden="true">☾</span><span>Escuro</span>`
+      : `<span aria-hidden="true">☀</span><span>Claro</span>`;
+    drawLinks();
+  }
+  const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })();
+  const initialTheme = savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  applyTheme(initialTheme);
+  $("themeBtn").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem(THEME_KEY, next); } catch {}
+    applyTheme(next);
+  });
+
+  // Progress computation (deterministic from map.js + live milestones)
+  function compScore(c) {
+    if (c.status === "done") return 1;
+    if (c.status === "doing") {
+      if (Array.isArray(c.blocks) && c.blocks.length) {
+        const sum = c.blocks.reduce((acc, b) => acc + (BLOCK_WEIGHT[b.status] ?? 0), 0);
+        return sum / c.blocks.length;
+      }
+      return 0.5;
+    }
+    return 0;
+  }
+
+  function computeProgress(msList) {
+    const closed = msList.reduce((a, m) => a + (Number(m.closed) || 0), 0);
+    const total = msList.reduce((a, m) => a + (Number(m.total) || 0), 0);
+    const hasMs = total > 0;
+    const pMarcos = hasMs ? closed / total : null;
+
+    const allComps = [...comps.values()];
+    const compSum = allComps.reduce((a, c) => a + compScore(c), 0);
+    const pComp = allComps.length ? compSum / allComps.length : 0;
+
+    const phaseBreakdown = phases.map((ph, i) => {
+      const pcs = layers.filter((l) => l.phase === ph.id).flatMap((l) => l.components);
+      const p = pcs.length ? pcs.reduce((a, c) => a + compScore(c), 0) / pcs.length : 0;
+      return { id: ph.id, label: ph.id === "fundacao" ? "BASE" : `Fase ${i}`, title: ph.title, pct: p };
+    });
+    const pFases = phaseBreakdown.length
+      ? phaseBreakdown.reduce((a, x) => a + x.pct, 0) / phaseBreakdown.length
+      : 0;
+
+    const wMarcos = hasMs ? 0.50 : 0;
+    const wComp = hasMs ? 0.35 : 0.70;
+    const wFases = hasMs ? 0.15 : 0.30;
+    const totalRatio = (hasMs ? wMarcos * pMarcos : 0) + wComp * pComp + wFases * pFases;
+
+    return {
+      totalRatio,
+      totalPct: Math.round(totalRatio * 100),
+      hasMs, closed, total, pMarcos,
+      compSum, compCount: allComps.length, pComp,
+      pFases, phaseBreakdown,
+      wMarcos, wComp, wFases,
+    };
+  }
+
+  function renderProgress() {
+    const p = computeProgress(currentMilestones);
+    $("progTotal").textContent = `${p.totalPct}%`;
+
+    const msTotal = currentMilestones.reduce((a, m) => a + (Number(m.total) || 0), 0);
+    $("segBar").innerHTML = currentMilestones.map((m) => {
+      const pct = m.total ? (100 * m.closed / m.total) : 0;
+      const grow = msTotal && m.total ? m.total : 1;
+      return `<div class="seg" style="flex:${grow}" title="${esc(m.id)} ${esc(m.title)}: ${m.closed}/${m.total} (${Math.round(pct)}%)"><i style="width:${pct}%"></i></div>`;
+    }).join("");
+
+    $("milestones").innerHTML = currentMilestones.map((m) =>
+      `<span class="ms-item" title="${esc(m.title)}"><b>${esc(m.id)}</b> ${m.closed}/${m.total}</span>`
+    ).join("") +
+      `<span class="ms-live${milestonesLive ? "" : " saved"}" title="${milestonesLive ? "Lido agora da API do GitHub" : "Valores salvos em map.js"}">${milestonesLive ? "ao vivo" : "salvo"}</span>`;
+
+    $("formulaPop").innerHTML = `
+      <h4>Como calculamos <span>${fmtPct(p.totalRatio)}</span></h4>
+      ${p.hasMs ? `<div class="formula-row"><span>Marcos (${p.closed}/${p.total} issues) · peso 50%</span><b>${fmtPct(p.pMarcos)}</b></div>` : ""}
+      <div class="formula-row"><span>Componentes (${fmtNum(p.compSum)}/${p.compCount}) · peso ${Math.round(p.wComp * 100)}%</span><b>${fmtPct(p.pComp)}</b></div>
+      <div class="formula-row"><span>Fases (${p.phaseBreakdown.length} etapas) · peso ${Math.round(p.wFases * 100)}%</span><b>${fmtPct(p.pFases)}</b></div>
+      <div class="formula-total"><span>Total ponderado</span><span>${p.totalPct}%</span></div>
+      <div class="phase-mini">
+        ${p.phaseBreakdown.map((ph) => `
+          <div class="phase-mini-row">
+            <span title="${esc(ph.title)}">${esc(ph.label)} · ${esc(ph.title)}</span>
+            <div class="mini-bar"><i style="width:${Math.round(ph.pct * 100)}%"></i></div>
+            <span style="text-align:right;font-variant-numeric:tabular-nums">${Math.round(ph.pct * 100)}%</span>
+          </div>`).join("")}
+      </div>
+      <div class="note">Calculado automaticamente de <code>map.js</code>. Pesos: feito = 1; em andamento = média dos blocos (ou 0,5 sem blocos); pendente/planejado = 0.</div>`;
+
+    p.phaseBreakdown.forEach((ph) => {
+      const el = document.querySelector(`[data-phase-pct="${ph.id}"]`);
+      if (el) el.textContent = `${Math.round(ph.pct * 100)}%`;
+    });
+  }
+
+  // Header metadata & controls
   document.title = `${M.project} — Mapa do projeto`;
   $("title").textContent = `${M.project} — Mapa do projeto`;
+  $("updated").textContent = `atualizado em ${M.updated}`;
   $("tagline").textContent = M.tagline;
+
   const counts = {};
   comps.forEach((c) => { counts[c.status] = (counts[c.status] || 0) + 1; });
-  $("progress").innerHTML = `<span class="progress" id="milestones"></span>` +
+  $("statusFilters").innerHTML = `<span class="ctrl-label">Status</span>` +
     Object.keys(STATUS).filter((k) => counts[k]).map((k) =>
-      `<button class="chip" data-st="${k}" title="Mostrar/ocultar"><span class="dot" style="background:var(--${k})"></span>${STATUS[k]} · ${counts[k]}</button>`).join("") +
-    `<span class="ms">atualizado em ${esc(M.updated)}</span>`;
+      `<button class="chip" type="button" data-st="${k}" title="Mostrar/ocultar ${STATUS[k]}"><span class="dot" style="background:var(--${k})"></span>${STATUS[k]} · ${counts[k]}</button>`
+    ).join("");
 
-  // Milestones: live from GitHub when the API answers (public repo), else the values in map.js.
-  function renderMilestones(list, live) {
-    $("milestones").innerHTML = list.map((m) => `<div class="ms" title="${esc(m.title)}"><b>${esc(m.id)}</b> ${esc(m.title)} · ${m.closed}/${m.total}
-      <div class="bar"><i style="width:${m.total ? 100 * m.closed / m.total : 0}%"></i></div></div>`).join("") +
-      `<span class="ms" title="${live ? "Lido agora da API do GitHub" : "Valores salvos em map.js (sem acesso à API)"}">${live ? "marcos ao vivo" : "marcos de " + esc(M.updated)}</span>`;
-  }
-  renderMilestones(M.milestones, false);
-  const repoPath = (M.repo.match(/github\.com\/([^/]+\/[^/#?]+)/) || [])[1];
-  if (repoPath) {
-    fetch(`https://api.github.com/repos/${repoPath}/milestones?state=all&per_page=100`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((gh) => {
-        const live = M.milestones.map((m) => {
-          const g = gh.find((x) => x.title === `${m.id} ${m.title}` || x.title.startsWith(`${m.id} `));
-          return g ? { ...m, closed: Number(g.closed_issues), total: Number(g.closed_issues) + Number(g.open_issues) } : m;
-        });
-        renderMilestones(live, true);
-      })
-      .catch(() => {});
+  $("docnav").innerHTML = `<span class="ctrl-label">Docs</span>` +
+    M.docs.map((d) => `<button class="chip" type="button" data-doc="${d.id}">${esc(d.title)}</button>`).join("");
+
+  const anyBlocks = [...comps.values()].some((c) => Array.isArray(c.blocks) && c.blocks.length);
+  if (!anyBlocks) {
+    $("blockControls").style.display = "none";
+    $("blocksSep").style.display = "none";
   }
 
-  $("docnav").innerHTML = `<span>Entender o projeto:</span>` +
-    M.docs.map((d) => `<button class="chip" data-doc="${d.id}">${esc(d.title)}</button>`).join("");
+  // Formula popover toggle
+  $("formulaBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = $("formulaPop").classList.toggle("open");
+    $("formulaBtn").setAttribute("aria-expanded", String(open));
+  });
+  $("formulaPop").addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => {
+    if ($("formulaPop").classList.contains("open")) {
+      $("formulaPop").classList.remove("open");
+      $("formulaBtn").setAttribute("aria-expanded", "false");
+    }
+  });
 
-  // Map: phases → layers → cards.
-  const phases = [{ id: "fundacao", title: foundation.title, when: "Sempre", summary: foundation.summary }, ...M.phases];
+  // Render blocks snippet for card
+  function renderCardBlocks(c) {
+    if (!Array.isArray(c.blocks) || !c.blocks.length) return "";
+    const done = c.blocks.filter((b) => b.status === "done").length;
+    const doing = c.blocks.filter((b) => b.status === "doing").length;
+    const total = c.blocks.length;
+    const wDone = (100 * done / total).toFixed(1);
+    const wDoing = (100 * doing / total).toFixed(1);
+    return `
+      <div class="blk-wrap">
+        <button class="blk-toggle" type="button" data-toggle-blocks="${c.id}" aria-expanded="false">
+          <span class="blk-caret" aria-hidden="true">▸</span>
+          <span class="blk-count">${done}/${total} blocos</span>
+          <span class="blk-mini" aria-hidden="true">
+            <span class="b-done" style="width:${wDone}%"></span>
+            <span class="b-doing" style="width:${wDoing}%"></span>
+          </span>
+        </button>
+        <ul class="blk-list">
+          ${c.blocks.map((b) => `
+            <li class="blk-item">
+              <span class="dot" style="background:var(--${b.status})" title="${BLOCK_STATUS[b.status] || b.status}"></span>
+              <span class="blk-title">${esc(b.title)}</span>
+              ${b.issue ? `<a class="blk-issue" href="${M.repo}/issues/${b.issue}" target="_blank" rel="noopener">#${b.issue}</a>` : ""}
+            </li>`).join("")}
+        </ul>
+      </div>`;
+  }
+
+  // Map: phases -> layers -> cards
   let layerNo = 0;
   $("map").innerHTML = phases.map((ph, i) => {
     const ls = layers.filter((l) => l.phase === ph.id);
-    return `<section class="phase${ph.id === "fundacao" ? " foundation" : ""}">
-      <div class="ph"><span class="n">${ph.id === "fundacao" ? "BASE" : "FASE " + i}</span><h2>${esc(ph.title)}</h2>
-        <span class="when">· ${esc(ph.when)}</span><p>${esc(ph.summary)}</p></div>
-      ${ls.map((l) => `<div class="layer">
+    return `<section class="phase${ph.id === "fundacao" ? " foundation" : ""}" data-phase="${ph.id}">
+      <div class="ph">
+        <span class="n">${ph.id === "fundacao" ? "BASE" : "FASE " + i}</span>
+        <h2>${esc(ph.title)}</h2>
+        <span class="when">· ${esc(ph.when)}</span>
+        <span class="ph-pct" data-phase-pct="${ph.id}"></span>
+        <p>${esc(ph.summary)}</p>
+      </div>
+      ${ls.map((l) => `<div class="layer" data-layer-wrap="${l.id}">
         <div class="lhead" data-layer="${l.id}">
           <h3>${ph.id === "fundacao" ? "" : ++layerNo + ". "}${esc(l.title)}</h3>
           <div class="tech">${(l.tech || "").split("·").map((t) => t.trim()).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div>
@@ -176,23 +823,108 @@
         <div class="cards">${l.components.map((c) => `
           <div class="card" data-id="${c.id}" style="--st:var(--${c.status})">
             <div class="badges"></div>
-            <h4>${esc(c.title)}</h4><p>${esc(c.summary)}</p>
+            <h4>${esc(c.title)}</h4>
+            <p>${esc(c.summary)}</p>
             ${c.status !== "done" ? `<span class="flag">● ${STATUS[c.status]}</span>` : ""}
+            ${renderCardBlocks(c)}
           </div>`).join("")}</div>
       </div>`).join("")}
     </section>`;
   }).join("");
 
-  $("progress").addEventListener("click", (e) => {
+  renderProgress();
+
+  // Live milestones from GitHub API (public repos)
+  const repoPath = (M.repo.match(/github\.com\/([^/]+\/[^/#?]+)/) || [])[1];
+  if (repoPath) {
+    fetch(`https://api.github.com/repos/${repoPath}/milestones?state=all&per_page=100`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((gh) => {
+        currentMilestones = M.milestones.map((m) => {
+          const g = gh.find((x) => x.title === `${m.id} ${m.title}` || x.title.startsWith(`${m.id} `));
+          return g ? { ...m, closed: Number(g.closed_issues), total: Number(g.closed_issues) + Number(g.open_issues) } : m;
+        });
+        milestonesLive = true;
+        renderProgress();
+      })
+      .catch(() => {});
+  }
+
+  // Collapse all button state
+  function syncCollapseBtn() {
+    const btn = $("collapseAllBtn");
+    if (!btn) return;
+    btn.disabled = expanded.size === 0;
+    btn.textContent = expanded.size ? `Recolher tudo (${expanded.size})` : "Recolher tudo";
+  }
+
+  $("collapseAllBtn").addEventListener("click", () => {
+    expanded.clear();
+    document.querySelectorAll(".card.blocks-open").forEach((el) => {
+      el.classList.remove("blocks-open");
+      const t = el.querySelector(".blk-toggle");
+      if (t) t.setAttribute("aria-expanded", "false");
+    });
+    syncCollapseBtn();
+    drawLinks();
+  });
+
+  // Filtering (status + search)
+  function matchesQuery(c, q) {
+    if (!q) return true;
+    const hay = [
+      c.title, c.summary, c.tech, c.what, c.layer.title,
+      ...(Array.isArray(c.blocks) ? c.blocks.map((b) => b.title) : [])
+    ].join(" ").toLowerCase();
+    return hay.includes(q);
+  }
+
+  function applyFilters() {
+    const q = query.trim().toLowerCase();
+    let visible = 0;
+    document.querySelectorAll(".card").forEach((el) => {
+      const c = comps.get(el.dataset.id);
+      const hide = hidden.has(c.status) || !matchesQuery(c, q);
+      el.classList.toggle("hidden", hide);
+      if (!hide) visible++;
+    });
+    document.querySelectorAll(".layer").forEach((el) => {
+      const hasCard = el.querySelector(".card:not(.hidden)") !== null;
+      el.style.display = hasCard ? "" : "none";
+    });
+    document.querySelectorAll(".phase").forEach((el) => {
+      const hasLayer = [...el.querySelectorAll(".layer")].some((l) => l.style.display !== "none");
+      el.style.display = hasLayer ? "" : "none";
+    });
+    $("emptyState").classList.toggle("show", visible === 0);
+    drawLinks();
+  }
+
+  $("statusFilters").addEventListener("click", (e) => {
     const chip = e.target.closest("[data-st]"); if (!chip) return;
     const st = chip.dataset.st;
     hidden.has(st) ? hidden.delete(st) : hidden.add(st);
     chip.classList.toggle("off", hidden.has(st));
-    document.querySelectorAll(".card").forEach((el) => el.classList.toggle("hidden", hidden.has(comps.get(el.dataset.id).status)));
-    drawLinks();
+    applyFilters();
   });
 
-  // Lines: drawn only for the selected component or the active flow.
+  $("searchInput").addEventListener("input", (e) => {
+    query = e.target.value;
+    $("searchWrap").classList.toggle("has-val", query.length > 0);
+    applyFilters();
+  });
+  $("searchClear").addEventListener("click", () => {
+    query = "";
+    $("searchInput").value = "";
+    $("searchWrap").classList.remove("has-val");
+    applyFilters();
+    $("searchInput").focus();
+  });
+
+  // SVG links
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
   function box(id) {
     const el = document.querySelector(`.card[data-id="${id}"]`);
     if (!el || el.classList.contains("hidden")) return null;
@@ -212,7 +944,11 @@
   }
   function drawLinks() {
     const wrap = $("mapWrap"), svg = $("links");
-    svg.setAttribute("width", wrap.scrollWidth); svg.setAttribute("height", wrap.scrollHeight);
+    if (!wrap || !svg) return;
+    svg.setAttribute("width", 0);
+    svg.setAttribute("height", 0);
+    svg.setAttribute("width", wrap.scrollWidth);
+    svg.setAttribute("height", wrap.scrollHeight);
     let edges = [];
     if (state.mode === "comp") edges = M.links.filter((k) => k.from === state.id || k.to === state.id).map((k) => ({ ...k, strong: true }));
     if (state.mode === "flow") {
@@ -221,25 +957,29 @@
         if (steps[i - 1].at !== steps[i].at) edges.push({ from: steps[i - 1].at, to: steps[i].at, strong: i === state.step || i - 1 === state.step });
       }
     }
-    svg.innerHTML = `<defs>${["#58a6ff", "#3d5a80"].map((c, i) => `<marker id="ah${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join("")}</defs>` +
+    const cStrong = cssVar("--accent") || "#38bdf8";
+    const cDim = cssVar("--link-dim") || "#475569";
+    const cBg = cssVar("--bg") || "#080d18";
+    svg.innerHTML = `<defs>${[cStrong, cDim].map((c, i) => `<marker id="ah${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join("")}</defs>` +
       edges.map((k) => {
         const a = box(k.from), b = box(k.to); if (!a || !b) return "";
-        const p = path(a, b), c = k.strong ? "#58a6ff" : "#3d5a80";
+        const p = path(a, b), c = k.strong ? cStrong : cDim;
         return `<path d="${p.d}" fill="none" stroke="${c}" stroke-width="${k.strong ? 2 : 1.5}" marker-end="url(#ah${k.strong ? 0 : 1})"/>` +
-          (k.label ? `<text x="${p.mx}" y="${p.my}" fill="#58a6ff" font-size="11" paint-order="stroke" stroke="#0d1117" stroke-width="3">${esc(k.label)}</text>` : "");
+          (k.label ? `<text x="${p.mx}" y="${p.my}" fill="${cStrong}" font-size="11" font-weight="600" paint-order="stroke" stroke="${cBg}" stroke-width="3">${esc(k.label)}</text>` : "");
       }).join("");
   }
 
-  const issueLink = (n) => `<a href="${M.repo}/issues/${n}" target="_blank">#${n}</a>`;
-  const adrLink = (a) => `<a href="${M.repo}/blob/main/docs/adr/${M.adrs[a].file}" target="_blank">ADR-${esc(a)} · ${esc(M.adrs[a].title)}</a>`;
-  const fileLink = (f) => `<a class="mono" href="${M.repo}/${f.endsWith("/") ? "tree" : "blob"}/main/${f}" target="_blank">${esc(f)}</a>`;
+  const issueLink = (n) => `<a href="${M.repo}/issues/${n}" target="_blank" rel="noopener">#${n}</a>`;
+  const adrLink = (a) => `<a href="${M.repo}/blob/main/docs/adr/${M.adrs[a].file}" target="_blank" rel="noopener">ADR-${esc(a)} · ${esc(M.adrs[a].title)}</a>`;
+  const fileLink = (f) => `<a class="mono" href="${M.repo}/${f.endsWith("/") ? "tree" : "blob"}/main/${f}" target="_blank" rel="noopener">${esc(f)}</a>`;
   const goLink = (id) => `<a class="go" data-go="${id}">${esc(comps.get(id).title)}</a>`;
   const backLink = `<a class="go back" data-home>← visão geral</a>`;
 
   function mark(fn) {
     document.querySelectorAll(".card").forEach((el) => {
       const r = fn(el.dataset.id) || {};
-      el.classList.toggle("sel", !!r.sel); el.classList.toggle("dim", !!r.dim);
+      el.classList.toggle("sel", !!r.sel);
+      el.classList.toggle("dim", !!r.dim);
       el.querySelector(".badges").innerHTML = (r.badges || []).map((b) => `<span class="${b.cur ? "cur" : ""}">${b.n}</span>`).join("");
     });
     document.querySelectorAll(".lhead").forEach((el) => el.classList.toggle("sel", state.mode === "layer" && el.dataset.layer === state.id));
@@ -254,6 +994,15 @@
     mark((x) => ({ sel: x === id, dim: !near.has(x) && x !== id }));
     const inc = nb.filter((k) => k.to === id).map((k) => goLink(k.from)).join(", ");
     const out = nb.filter((k) => k.from === id).map((k) => goLink(k.to)).join(", ");
+    const blocksHtml = Array.isArray(c.blocks) && c.blocks.length ? `
+      <h5>Blocos principais (${c.blocks.filter((b) => b.status === "done").length}/${c.blocks.length})</h5>
+      <ul class="aside-blocks">${c.blocks.map((b) => `
+        <li>
+          <span class="dot" style="background:var(--${b.status})"></span>
+          <span>${esc(b.title)}</span>
+          <span class="st-lbl">${BLOCK_STATUS[b.status] || b.status}</span>
+          ${b.issue ? `<a href="${M.repo}/issues/${b.issue}" target="_blank" rel="noopener">#${b.issue}</a>` : ""}
+        </li>`).join("")}</ul>` : "";
     const tech = [
       `<h5>Como foi feito</h5><p>${md(c.how)}</p>`,
       `<h5>Tecnologia</h5><p>${esc(c.tech)}</p>`,
@@ -268,6 +1017,7 @@
       <p class="lead">${esc(c.summary)}</p>
       <h5>O que faz</h5><p>${md(c.what)}</p>
       <h5>Por que assim</h5><p>${md(c.why)}</p>
+      ${blocksHtml}
       ${inc || out ? `<h5>Liga com</h5><p>${inc ? `Recebe de ${inc}.` : ""} ${out ? `Entrega para ${out}.` : ""}</p>` : ""}
       ${c.learn ? `<div class="box learn"><h5>Para aprender</h5><p>${md(c.learn)}</p></div>` : ""}
       ${c.question ? `<div class="box question"><h5>Para questionar</h5><p>${md(c.question)}</p></div>` : ""}
@@ -301,11 +1051,13 @@
       <p class="lead">${esc(f.intro)}</p>
       <ol class="steps">${f.steps.map((s, i) => `<li data-step="${i}" class="${i === step ? "cur" : ""}">
         <span class="num">${i + 1}</span><span><small>${esc(comps.get(s.at).title)}</small>${esc(s.text)}</span></li>`).join("")}</ol>
-      <div class="nav"><button data-step="${step - 1}" ${step === 0 ? "disabled" : ""}>← anterior</button>
-        <button data-step="${step + 1}" ${step === f.steps.length - 1 ? "disabled" : ""}>próximo →</button></div>
+      <div class="nav"><button type="button" data-step="${step - 1}" ${step === 0 ? "disabled" : ""}>← anterior</button>
+        <button type="button" data-step="${step + 1}" ${step === f.steps.length - 1 ? "disabled" : ""}>próximo →</button></div>
       <p style="margin-top:12px;font-size:12px;color:var(--muted)">Use ← → no teclado. Detalhes deste passo: ${goLink(f.steps[step].at)}.</p>`;
     const b = box(f.steps[step].at), wrap = $("mapWrap");
-    if (b && (b.y < wrap.scrollTop || b.y + b.h > wrap.scrollTop + wrap.clientHeight)) wrap.scrollTo({ top: b.y - wrap.clientHeight / 3, behavior: "smooth" });
+    if (b && (b.y < wrap.scrollTop || b.y + b.h > wrap.scrollTop + wrap.clientHeight)) {
+      wrap.scrollTo({ top: b.y - wrap.clientHeight / 3, behavior: reducedMotion() ? "auto" : "smooth" });
+    }
     drawLinks();
   }
 
@@ -317,7 +1069,7 @@
     if (d.kind === "adrs") {
       body = Object.entries(M.adrs).map(([n, a]) => {
         const where = [...comps.values()].filter((c) => c.adrs.includes(n)).map((c) => goLink(c.id)).join(", ");
-        return `<div class="adr"><b>${esc(a.title)}</b> <a class="go" href="${M.repo}/blob/main/docs/adr/${a.file}" target="_blank" style="font-size:12px">ADR-${n}</a>
+        return `<div class="adr"><b>${esc(a.title)}</b> <a class="go" href="${M.repo}/blob/main/docs/adr/${a.file}" target="_blank" rel="noopener" style="font-size:12px">ADR-${n}</a>
           <p>${md(a.decision)}</p><p><span style="color:var(--muted)">Por quê:</span> ${md(a.why)}</p>
           ${where ? `<div class="where">No mapa: ${where}</div>` : ""}</div>`;
       }).join("");
@@ -326,7 +1078,7 @@
     }
     $("detail").innerHTML = `${backLink}<div class="crumb" style="margin-top:10px">Documento</div><h2>${esc(d.title)}</h2>
       ${d.intro ? `<p class="lead">${esc(d.intro)}</p>` : ""}<div class="doc">${body}</div>
-      <a class="src" href="${M.repo}/blob/main/${d.source}" target="_blank">Ver o documento completo: ${esc(d.source)} ↗</a>`;
+      <a class="src" href="${M.repo}/blob/main/${d.source}" target="_blank" rel="noopener">Ver o documento completo: ${esc(d.source)} ↗</a>`;
     $("detail").scrollTop = 0;
     drawLinks();
   }
@@ -336,11 +1088,11 @@
     mark(() => ({}));
     $("detail").innerHTML = `<h2>Como ler este mapa</h2>
       <p>O projeto tem <b>${M.phases.length} fases</b>, de cima para baixo: ${M.phases.map((p) => esc(p.title.toLowerCase())).join(", ")}. A ${esc(M.foundation.title.toLowerCase())}, no topo, vem antes e vale para todas.</p>
-      <p style="margin-top:8px">Clique numa <b>etapa</b> (coluna da esquerda) para entender o papel dela, ou num <b>cartão</b> para ver o que faz, por que e com o que se liga.</p>
+      <p style="margin-top:8px">Clique numa <b>etapa</b> (coluna da esquerda) para entender o papel dela, ou num <b>cartão</b> para ver o que faz, por que e com o que se liga.${anyBlocks ? " Cartões com barra de blocos podem ser expandidos sem sair do mapa." : ""}</p>
       <h5>Entender o projeto</h5>
-      <div class="flows">${M.docs.map((d) => `<button class="flowbtn" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join("")}</div>
+      <div class="flows">${M.docs.map((d) => `<button class="flowbtn" type="button" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join("")}</div>
       <h5>Siga um fluxo, passo a passo</h5>
-      <div class="flows">${M.flows.map((f) => `<button class="flowbtn" data-flow="${f.id}"><b>${esc(f.title)}</b><small>${f.steps.length} passos · ${esc(f.intro)}</small></button>`).join("")}</div>
+      <div class="flows">${M.flows.map((f) => `<button class="flowbtn" type="button" data-flow="${f.id}"><b>${esc(f.title)}</b><small>${f.steps.length} passos · ${esc(f.intro)}</small></button>`).join("")}</div>
       <h5>Cores</h5>
       <p>${Object.keys(STATUS).map((k) => `<span style="margin-right:10px;white-space:nowrap"><span class="dot" style="background:var(--${k})"></span> ${STATUS[k]}</span>`).join("")}</p>`;
     drawLinks();
@@ -348,6 +1100,19 @@
 
   document.addEventListener("click", (e) => {
     const t = e.target;
+    if (t.closest("a.blk-issue")) return;
+    const bt = t.closest("[data-toggle-blocks]");
+    if (bt) {
+      e.stopPropagation();
+      const id = bt.dataset.toggleBlocks;
+      const card = bt.closest(".card");
+      const open = card.classList.toggle("blocks-open");
+      bt.setAttribute("aria-expanded", String(open));
+      open ? expanded.add(id) : expanded.delete(id);
+      syncCollapseBtn();
+      drawLinks();
+      return;
+    }
     if (t.closest("[data-home]")) return showHome();
     const dc = t.closest("[data-doc]"); if (dc) return showDoc(dc.dataset.doc);
     const fl = t.closest("[data-flow]"); if (fl) return showFlow(fl.dataset.flow);
@@ -359,8 +1124,28 @@
     const lh = t.closest(".lhead"); if (lh) return showLayer(lh.dataset.layer);
     if (t.closest("#mapWrap")) showHome();
   });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") return showHome();
+    if (e.key === "/" && document.activeElement !== $("searchInput")) {
+      e.preventDefault();
+      $("searchInput").focus();
+      return;
+    }
+    if (e.key === "Escape") {
+      if ($("formulaPop").classList.contains("open")) {
+        $("formulaPop").classList.remove("open");
+        $("formulaBtn").setAttribute("aria-expanded", "false");
+        return;
+      }
+      if (document.activeElement === $("searchInput") && query) {
+        query = "";
+        $("searchInput").value = "";
+        $("searchWrap").classList.remove("has-val");
+        applyFilters();
+        return;
+      }
+      return showHome();
+    }
     if (state.mode !== "flow") return;
     const n = M.flows.find((f) => f.id === state.id).steps.length;
     if (e.key === "ArrowRight" && state.step < n - 1) showFlow(state.id, state.step + 1);
