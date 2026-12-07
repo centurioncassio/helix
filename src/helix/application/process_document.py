@@ -47,6 +47,7 @@ from helix.domain.extraction import (
 from helix.domain.matching import BoletoFields
 from helix.domain.money import ZERO_TOLERANCE
 from helix.domain.payable import Payable, PayableState
+from helix.domain.rules.boleto import validate_boleto
 from helix.domain.rules.nfe import InvoiceFields
 from helix.domain.transition import Transition
 
@@ -134,7 +135,8 @@ class Processor:
         if document.kind is DocumentKind.NFE:
             invoice = parse_invoice(latest.fields)
             return self._nfe(document, (), invoice, (), None, at, latest.source)
-        return self._boleto(document, (), parse_boleto(latest.fields), (), None, at)
+        boleto = parse_boleto(latest.fields)
+        return self._boleto(document, (), boleto, validate_boleto(boleto), None, at)
 
     def _parsed(
         self,

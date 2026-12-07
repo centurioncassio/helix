@@ -15,7 +15,11 @@ from helix.adapters.db.extractions import latest_extraction
 from helix.adapters.db.payables import commit_payable_transition, load_payable
 from helix.domain.audit import User
 from helix.domain.document import Document
-from helix.domain.extraction import human_extraction, require_confirmed_installments
+from helix.domain.extraction import (
+    human_extraction,
+    require_confirmed_installments,
+    typed_fields,
+)
 from helix.domain.payable import Payable
 
 
@@ -58,6 +62,7 @@ def correct_document(
     """EXCEPTION -> EXTRACTED with a new human extraction; the worker reruns the rules (ADR-0015).
 
     The patch overrides top-level fields of the latest extraction; before/after go to the trail.
+    Without an extraction (the reading was refused) the patch must bring every required field.
     """
     source = load_document(engine, document_id)
     if source is None:
@@ -65,7 +70,7 @@ def correct_document(
     latest = latest_extraction(engine, document_id)
     require_confirmed_installments(latest, patch)
     before = {} if latest is None else dict(latest.fields)
-    after = {**before, **patch}
+    after = {**before, **typed_fields(patch)}
     transition = source.correct(user, before, after, at)
     version = 1 if latest is None else latest.version + 1
     extraction = human_extraction(

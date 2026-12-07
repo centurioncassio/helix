@@ -311,7 +311,7 @@ window.PROJECT_MAP = {
           "summary": "Lê boleto e DANFE escaneados e devolve campos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61). Ligado ao worker: boleto PDF sem camada de texto vai à IA; R08 nos escaneados caiu de 61 para 7. DANFE escaneado (#88, prompt danfe_v2, n=25): chave, número, série, total e emissão 84%; pedido 72%; CNPJ do destinatário e duplicatas 68%; CNPJ do emitente 64%. A soma dos itens é do código.",
+          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61). Ligado ao worker: boleto PDF sem camada de texto vai à IA; R08 nos escaneados caiu de 61 para 7. DANFE escaneado (#88, prompt danfe_v2, n=25): chave, número, série, total e emissão 84%; pedido 72%; CNPJ do destinatário e duplicatas 68%; CNPJ do emitente 64%. A soma dos itens é do código. Resposta recusada não grava nada: o humano preenche os campos pela fila (#97).",
           "question": "Cota medida: 15 req/min no free tier (429 com RetryInfo); a cota diária não apareceu em 61 chamadas. Ligado ao worker (#84); pedido lido errado é barrado pela conciliação (#20) e o destino desses documentos está em #86.",
           "adrs": [
             "0008"
@@ -319,7 +319,8 @@ window.PROJECT_MAP = {
           "issues": [
             19,
             84,
-            88
+            88,
+            97
           ],
           "files": [
             "src/helix/adapters/extraction/llm/",
@@ -361,9 +362,9 @@ window.PROJECT_MAP = {
           "tech": "Código determinístico",
           "status": "done",
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
-          "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. Do boleto, por ora só o dígito da linha digitável; as regras dele vêm no #20.",
+          "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. No boleto, confere os dígitos do CNPJ e da linha digitável, e se valor e vencimento batem com ela.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88).",
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97).",
           "adrs": [
             "0009"
           ],
@@ -373,9 +374,11 @@ window.PROJECT_MAP = {
             23,
             40,
             50,
-            88
+            88,
+            97
           ],
           "files": [
+            "src/helix/domain/rules/boleto.py",
             "src/helix/domain/rules/check_digits.py",
             "src/helix/domain/rules/nfe.py",
             "tests/test_check_digits.py",
@@ -486,14 +489,15 @@ window.PROJECT_MAP = {
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24).",
+          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24).",
           "adrs": [
             "0010"
           ],
           "issues": [
             16,
             24,
-            88
+            88,
+            97
           ],
           "files": [
             "src/helix/adapters/ui/app.py",
@@ -652,7 +656,7 @@ window.PROJECT_MAP = {
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam exportação e erp-sim. Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88).",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam exportação e erp-sim. Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88). A correção também preenche documento sem extração: exige todos os campos obrigatórios e diz quais faltam (#97).",
         "adrs": [
           "0011",
           "0015"
@@ -661,7 +665,8 @@ window.PROJECT_MAP = {
           9,
           14,
           52,
-          88
+          88,
+          97
         ],
         "files": [
           "src/helix/adapters/api/",

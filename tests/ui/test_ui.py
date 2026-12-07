@@ -2,16 +2,22 @@
 
 import json
 import re
+from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import pytest
 from api.test_correction import REAL_REF, _nfe_in_exception, _work
 from application.test_reconcile_nfe import DEMO
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
 from streamlit.testing.v1 import AppTest
 
+from helix.adapters.db.models import ActionRow, DocumentRow, ExtractionRow, PayableRow
+from helix.adapters.extraction.readers import default_readers
 from helix.adapters.ui.reasons import REASONS, business_reason
+from helix.application.verify_trail import verify_trail
 
 _ROOT = Path(__file__).resolve().parents[2]
 _APP = str(_ROOT / "src/helix/adapters/ui/app.py")
@@ -236,3 +242,229 @@ def test_api_client_has_an_explicit_timeout(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(httpx, "Client", spy)
     AppTest.from_file(_APP, default_timeout=30).run()
     assert seen == [30.0]
+
+
+REFUSED_DANFE = "danfe_escaneado_0010"  # the recorded AI answer fails the schema
+REFUSED_BOLETO = "escaneado_boleto_0005"
+
+
+def _truth(stem: str) -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads((DEMO / "gabarito" / f"{stem}.json").read_text("utf-8"))
+    return loaded
+
+
+def _send_file(client: TestClient, file: str, kind: str) -> str:
+    content = (DEMO / file).read_bytes()
+    r = client.post(
+        "/api/v1/documents", files={"file": (Path(file).name, content)}, data={"kind": kind}
+    )
+    doc_id: str = r.json()["document_id"]
+    return doc_id
+
+
+def _refused(client: TestClient, engine: Engine, tmp_path: Path, stem: str) -> str:
+    """A scan whose AI answer is refused: exception with no extraction at all."""
+    kind = "nfe" if stem.startswith("danfe") else "boleto"
+    doc_id = _send_file(client, f"escaneado/{stem}.pdf", kind)
+    assert _work(engine, tmp_path) == "exception"
+    assert client.get(f"/api/v1/documents/{doc_id}").json()["extracted_fields"] is None
+    return doc_id
+
+
+def _printed(stem: str) -> dict[str, str]:
+    """What a human reads on the paper, by widget key: the form has none of it."""
+    t = _truth(stem)["expected_fields"]
+    if not stem.startswith("danfe"):
+        names = ("digitable_line", "beneficiary_cnpj", "order_id", "due_date", "amount")
+        number = t["document_number"].split("/")[1]
+        return {f"field-{n}": t[n] for n in names} | {"field-installment_number": number}
+    same = ("access_key", "issuer_cnpj", "recipient_cnpj", "number", "series", "total")
+    typed = {f"field-{n}": t[n] for n in (*same, "order_reference")}
+    typed |= {"field-issued_at": t["issued_at"][:10], "field-items_total": t["total"]}
+    for i, row in enumerate(t["duplicatas"]):
+        typed |= {f"dup-{i}-{n}": row[n] for n in ("number", "due_date", "amount")}
+    return typed
+
+
+def _fill(at: AppTest, doc_id: str, typed: dict[str, str]) -> AppTest:
+    rows = len([k for k in typed if k.startswith("dup-") and k.endswith("-number")])
+    if rows > 1:
+        at.number_input(key=f"count-{doc_id}").set_value(rows).run()
+    for key, value in typed.items():
+        at.text_input(key=f"{key}-{doc_id}").set_value(value)
+    at.button(key=f"confirm-{doc_id}").click().run()
+    assert not at.exception
+    return at
+
+
+def _nothing_recorded(engine: Engine, doc_id: str) -> None:
+    with Session(engine) as s:
+        assert s.get_one(DocumentRow, doc_id).state == "exception"
+        assert not s.scalars(select(ExtractionRow).where(ExtractionRow.document_id == doc_id)).all()
+        assert not s.scalars(select(ActionRow).where(ActionRow.kind == "correct")).all()
+        assert not s.scalars(select(PayableRow).where(PayableRow.nfe_id == doc_id)).all()
+
+
+def test_refused_danfe_is_filled_by_hand_fixed_and_reconciled(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    """#97: blank form -> a wrong amount is R06 -> fixed on the same form -> payables are born."""
+    doc_id = _refused(client, engine, tmp_path, REFUSED_DANFE)
+    at = _app(client)
+    inputs = [t for t in at.text_input if t.key and t.key.startswith(("field-", "dup-"))]
+    assert len(inputs) == 12 and all(t.value == "" for t in inputs)
+
+    typed = _printed(REFUSED_DANFE)
+    _fill(at, doc_id, typed | {"dup-0-amount": "1.00"})
+    assert not at.error
+    assert _work(engine, tmp_path) == "exception"
+    doc = client.get(f"/api/v1/documents/{doc_id}").json()
+    assert [f["code"] for f in doc["findings"]] == ["R06"]
+    assert client.get("/api/v1/payables").json() == []
+
+    at = _app(client)
+    at.text_input(key=f"dup-0-amount-{doc_id}").set_value(typed["dup-0-amount"])
+    at.button(key=f"confirm-{doc_id}").click().run()
+    assert not at.exception and not at.error
+    assert _work(engine, tmp_path) == "reconciled"
+
+    truth = _truth(REFUSED_DANFE)["expected_fields"]["duplicatas"]
+    payables = client.get("/api/v1/payables").json()
+    assert sorted((p["installment_number"], p["due_date"], p["amount"]) for p in payables) == [
+        (d["number"], d["due_date"], d["amount"]) for d in truth
+    ]
+    with Session(engine) as s:
+        first = s.scalars(
+            select(ActionRow).where(ActionRow.kind == "correct").order_by(ActionRow.id)
+        ).first()
+        assert first is not None and first.user_id == "u-analyst-1"
+        assert first.before == {} and first.after["total"] == typed["field-total"]
+        sources = s.execute(
+            select(ExtractionRow.source, ExtractionRow.created_by, ExtractionRow.model)
+        ).all()
+        assert all(p.corrected_by == ["u-analyst-1"] for p in s.scalars(select(PayableRow)))
+    assert [tuple(r) for r in sources] == [("human", "u-analyst-1", None)] * 2
+    assert verify_trail(engine, tmp_path / "files").broken == ()
+
+
+def test_refused_boleto_is_filled_by_hand_and_every_boleto_rule_still_applies(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    """#97: R01, R04 and R05 bar typed values as they bar read ones; then roles and I9 apply."""
+    _send_file(client, _truth(REFUSED_BOLETO)["duplicata"]["nfe_file"], "nfe")
+    assert _work(engine, tmp_path) == "reconciled"
+    doc_id = _refused(client, engine, tmp_path, REFUSED_BOLETO)
+    typed = _printed(REFUSED_BOLETO)
+    line, cnpj = typed["field-digitable_line"], typed["field-beneficiary_cnpj"]
+    wrong = [
+        ("R05", {"field-amount": "1.00"}),
+        ("R05", {"field-due_date": "2018-01-01"}),
+        ("R04", {"field-digitable_line": line[:-1] + str((int(line[-1]) + 1) % 10)}),
+        ("R01", {"field-beneficiary_cnpj": cnpj[:-1] + str((int(cnpj[-1]) + 1) % 10)}),
+    ]
+    for code, patch in wrong:
+        at = _fill(_app(client), doc_id, typed | patch)
+        assert not at.error
+        assert _work(engine, tmp_path) == "exception"
+        doc = client.get(f"/api/v1/documents/{doc_id}").json()
+        assert [f["code"] for f in doc["findings"]] == [code], patch
+    printed = {  # separators as the paper shows them
+        "field-digitable_line": f"{line[:5]}.{line[5:10]} {line[10:15]}.{line[15:21]} "
+        f"{line[21:26]}.{line[26:32]} {line[32]} {line[33:]}",
+        "field-beneficiary_cnpj": f"{cnpj[:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:]}",
+    }
+    at = _fill(_app(client), doc_id, typed | printed)
+    assert not at.error
+    assert _work(engine, tmp_path) == "reconciled"
+    fields = client.get(f"/api/v1/documents/{doc_id}").json()["extracted_fields"]
+    assert (fields["digitable_line"], fields["beneficiary_cnpj"]) == (line, cnpj)
+    payable = next(p for p in client.get("/api/v1/payables").json() if p["boleto_id"] == doc_id)
+    assert payable["state"] == "awaiting_approval"  # a human touched it: never automatic (I7)
+    approve = f"/api/v1/payables/{payable['id']}/approve"
+    r = client.post(approve, headers={"X-Helix-User": "u-analyst-1"})
+    assert r.status_code == 422 and "I9" in r.json()["detail"]
+
+
+@pytest.mark.parametrize("stem", [REFUSED_DANFE, REFUSED_BOLETO])
+def test_incomplete_fill_is_refused_naming_the_blank_field_and_records_nothing(
+    client: TestClient, engine: Engine, tmp_path: Path, stem: str
+) -> None:
+    doc_id = _refused(client, engine, tmp_path, stem)
+    typed = _printed(stem)
+    for key in typed:
+        at = _fill(_app(client), doc_id, typed | {key: "  "})
+        label = at.text_input(key=f"{key}-{doc_id}").label
+        error = at.error[0].value.replace(chr(92), "")
+        assert "422: missing required fields" in error and label in error, key
+    _nothing_recorded(engine, doc_id)
+
+
+def test_fill_by_an_unknown_user_or_without_installments_is_refused_by_the_api(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    doc_id = _refused(client, engine, tmp_path, REFUSED_DANFE)
+    t = _printed(REFUSED_DANFE)
+    fields: dict[str, Any] = {
+        k.removeprefix("field-"): v for k, v in t.items() if k.startswith("field-")
+    }
+    row = {n: t[f"dup-0-{n}"] for n in ("number", "due_date", "amount")}
+    url = f"/api/v1/documents/{doc_id}/correct"
+    ana = {"X-Helix-User": "u-analyst-1"}
+    complete = {"fields": {**fields, "installments": [row]}}
+    assert client.post(url, headers={"X-Helix-User": "intruder"}, json=complete).status_code == 401
+    timed = {**complete["fields"], "issued_at": "2018-08-17T10:00:00-03:00"}
+    for refused in (fields, {**fields, "installments": []}, timed):
+        r = client.post(url, headers=ana, json={"fields": refused})
+        assert r.status_code == 422 and r.json()["code"] == "invariant-violation"
+    _nothing_recorded(engine, doc_id)
+
+
+def test_every_refused_scan_of_the_batch_has_a_way_out_on_the_screen(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    """#97: filled as printed, the clean ones reconcile and the wrong boletos still stop at C02."""
+    readers = default_readers()
+    assert readers.danfe_scanned and readers.boleto_scanned
+    ids: dict[str, str] = {}
+    for path in sorted((DEMO / "escaneado").glob("*.pdf")):
+        scan = readers.danfe_scanned if path.stem.startswith("danfe") else readers.boleto_scanned
+        if scan.read(path.read_bytes(), path.stem)[0] is None:
+            ids[path.stem] = _refused(client, engine, tmp_path, path.stem)
+    danfes = [s for s in ids if s.startswith("danfe")]
+    boletos = [s for s in ids if s not in danfes]
+    assert (len(danfes), len(boletos)) == (7, 16)
+
+    filled_nfes = {_truth(s)["danfe_of"] for s in danfes}
+    for file in sorted({_truth(s)["duplicata"]["nfe_file"] for s in boletos} - filled_nfes):
+        _send_file(client, file, "nfe")
+    while _work(engine, tmp_path) is not None:
+        pass
+    tally: Counter[str] = Counter()
+    for stem in (*danfes, *boletos):
+        at = _fill(_app(client), ids[stem], _printed(stem))
+        assert not at.error, stem
+        while _work(engine, tmp_path) is not None:
+            pass
+        doc = client.get(f"/api/v1/documents/{ids[stem]}").json()
+        injected = [e["rule"] for e in _truth(stem)["injected_errors"]]
+        assert [f["code"] for f in doc["findings"]] == injected, stem
+        assert doc["state"] == ("exception" if injected else "reconciled"), stem
+        tally[f"{stem.split('_0')[0]}:{doc['state']}"] += 1
+    print("\nrefused scans filled by hand:", dict(tally))
+    assert tally == {
+        "danfe_escaneado:reconciled": 7,
+        "escaneado_boleto:reconciled": 9,
+        "escaneado_boleto:exception": 7,
+    }
+
+
+def test_underscore_emphasis_in_the_file_name_is_shown_as_text(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    content = (DEMO / "escaneado" / f"{REFUSED_BOLETO}.pdf").read_bytes()
+    name = "_a_ __b__.pdf"
+    client.post("/api/v1/documents", files={"file": (name, content)}, data={"kind": "boleto"})
+    assert _work(engine, tmp_path) == "exception"
+    shown = _app(client).subheader[0].value
+    assert not re.search(r"(?<!\\)_", shown)
+    assert shown.replace(chr(92), "") == "_a_ __b__.pdf (boleto)"

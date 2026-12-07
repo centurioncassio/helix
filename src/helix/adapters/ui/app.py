@@ -22,6 +22,20 @@ INVOICE_LABELS = {
     "items_total": "Soma dos itens (R$)",
     "total": "Total da nota (R$)",
 }
+BOLETO_LABELS = {
+    "digitable_line": "Linha digitável",
+    "beneficiary_cnpj": "CNPJ do beneficiário",
+    "order_id": "Pedido",
+    "installment_number": "Parcela (ex.: 001)",
+    "due_date": "Vencimento (AAAA-MM-DD)",
+    "amount": "Valor (R$)",
+}
+FIELD_HELP = {
+    "items_total": "Produtos + frete + seguro + outras despesas + IPI + ICMS ST - desconto.",
+    "total": "Use ponto nos centavos, sem separador de milhar: 1234.56",
+    "amount": "Use ponto nos centavos, sem separador de milhar: 1234.56",
+    "installment_number": "O que vem depois da barra no número do documento: 6/001 é 001.",
+}
 INSTALLMENT_LABELS = {
     "number": "Duplicata",
     "due_date": "Vencimento (AAAA-MM-DD)",
@@ -59,45 +73,21 @@ def _api(user_id: str) -> HelixApi:
 
 def _plain(text: str) -> str:
     """Text from the document, the file name or the API, shown as text and never as Markdown."""
-    return re.sub(r"[^\w\s]", lambda m: chr(92) + m.group(0), text)
+    return re.sub(r"[^\w\s]|_", lambda m: chr(92) + m.group(0), text)
 
 
-def _installments_editable(doc: dict[str, Any]) -> bool:
-    """A DANFE keeps its installment form until the NF-e reconciles: a typo must be fixable."""
-    fields = doc.get("extracted_fields") or {}
-    return (
-        doc["kind"] == "nfe"
-        and doc["format"] != "xml"
-        and isinstance(fields.get("installments"), list)
-    )
-
-
-def _guard(action: object) -> None:
+def _guard(action: object, hint: str = "") -> None:
     try:
         action()  # type: ignore[operator]
     except ApiError as exc:
-        st.error(_plain(str(exc)))
+        st.error(_plain(str(exc)) + hint)
     else:
         st.rerun()
 
 
-def _confirmation_form(api: HelixApi, doc: dict[str, Any]) -> None:
-    """What the AI read, prefilled and editable; confirming sends the installments, even unchanged.
-
-    The values come from the document (untrusted): they only go into input widgets, which show
-    plain text, never into Markdown or HTML.
-    """
-    key, read = doc["id"], doc["extracted_fields"]
-    patch: dict[str, Any] = {}
-    columns = st.columns(3)
-    for i, (name, label) in enumerate(INVOICE_LABELS.items()):
-        before = read.get(name) or ""
-        value = columns[i % 3].text_input(label, value=before, key=f"field-{name}-{key}")
-        if value != before:
-            patch[name] = value
-    known = read["installments"]
+def _installment_inputs(key: str, known: list[dict[str, Any]]) -> list[dict[str, str]]:
     count = st.number_input(
-        "Quantidade de duplicatas", min_value=1, value=len(known), step=1, key=f"count-{key}"
+        "Quantidade de duplicatas", min_value=1, value=len(known) or 1, step=1, key=f"count-{key}"
     )
     installments = []
     for n in range(int(count)):
@@ -109,8 +99,42 @@ def _confirmation_form(api: HelixApi, doc: dict[str, Any]) -> None:
                 for cell, (name, label) in cells
             }
         )
-    if st.button("Confirmar campos conferidos", key=f"confirm-{key}", type="primary"):
-        _guard(lambda: api.correct(key, {**patch, "installments": installments}))
+    return installments
+
+
+def _fields_form(api: HelixApi, doc: dict[str, Any]) -> None:
+    """Every field of a PDF: prefilled with the latest extraction, or blank when there is none.
+
+    Confirming sends the installments of a DANFE, even unchanged. The values come from the
+    document (untrusted): they only go into input widgets, which show plain text, never into
+    Markdown or HTML.
+    """
+    key, read, is_nfe = doc["id"], doc["extracted_fields"], doc["kind"] == "nfe"
+    if read is None:
+        st.info("Nenhum campo foi aproveitado da leitura. Preencha todos, conferindo no documento.")
+    labels = INVOICE_LABELS if is_nfe else BOLETO_LABELS
+    before = {name: (read or {}).get(name) or "" for name in labels}
+    columns = st.columns(3)
+    typed = {
+        name: columns[i % 3].text_input(
+            label, value=before[name], key=f"field-{name}-{key}", help=FIELD_HELP.get(name)
+        )
+        for i, (name, label) in enumerate(labels.items())
+    }
+    blank = [labels[name] for name, value in typed.items() if not value.strip()]
+    patch: dict[str, Any] = {n: v for n, v in typed.items() if read is None or v != before[n]}
+    if is_nfe:
+        patch["installments"] = _installment_inputs(key, (read or {}).get("installments") or [])
+        blank += [
+            f"{INSTALLMENT_LABELS[name]} da linha {n}"
+            for n, row in enumerate(patch["installments"], start=1)
+            for name, value in row.items()
+            if not value.strip()
+        ]
+    action = "Enviar campos preenchidos" if read is None else "Confirmar campos conferidos"
+    if st.button(action, key=f"confirm-{key}", type="primary"):
+        hint = _plain(f" Campos em branco: {', '.join(blank)}.") if blank else ""
+        _guard(lambda: api.correct(key, patch), hint)
 
 
 def _exceptions_page(api: HelixApi) -> None:
@@ -125,8 +149,8 @@ def _exceptions_page(api: HelixApi) -> None:
                 st.markdown(f"- {business_reason(f['code'])}")
                 st.text(f"Detalhe: {f['reason']}")  # may quote the document: never as Markdown
             key = doc["id"]
-            if _installments_editable(doc):
-                _confirmation_form(api, doc)
+            if doc["format"] != "xml":
+                _fields_form(api, doc)
             else:
                 name = st.text_input("Campo a corrigir", key=f"name-{key}")
                 value = st.text_input("Novo valor", key=f"value-{key}")
