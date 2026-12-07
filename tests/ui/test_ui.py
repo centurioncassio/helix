@@ -409,6 +409,32 @@ def test_incomplete_fill_is_refused_naming_the_blank_field_and_records_nothing(
     _nothing_recorded(engine, doc_id)
 
 
+@pytest.mark.parametrize("amounts", [("19.89", "19.89"), ("1.00", "38.78")])
+def test_installment_number_typed_twice_is_refused_then_fixed_on_the_same_form(
+    client: TestClient, engine: Engine, tmp_path: Path, amounts: tuple[str, str]
+) -> None:
+    """Review of #97: equal rows lost a payable, different ones left the document stuck."""
+    doc_id = _refused(client, engine, tmp_path, REFUSED_DANFE)
+    printed = _printed(REFUSED_DANFE)
+    typed = {k: v for k, v in printed.items() if not k.startswith("dup-2")}
+    typed |= {f"dup-1-{n}": typed[f"dup-0-{n}"] for n in ("number", "due_date")}
+    typed |= {f"dup-{n}-amount": amount for n, amount in enumerate(amounts)}
+    at = _fill(_app(client), doc_id, typed)
+    assert "installment number '001' repeated" in at.error[0].value.replace(chr(92), "")
+    _nothing_recorded(engine, doc_id)
+    assert _work(engine, tmp_path) is None
+
+    at.text_input(key=f"dup-1-number-{doc_id}").set_value("002")
+    at.button(key=f"confirm-{doc_id}").click().run()
+    assert not at.exception and not at.error
+    assert _work(engine, tmp_path) == "reconciled"
+    payables = client.get("/api/v1/payables").json()
+    assert sorted((p["installment_number"], p["amount"]) for p in payables) == [
+        ("001", amounts[0]),
+        ("002", amounts[1]),
+    ]
+
+
 def test_fill_by_an_unknown_user_or_without_installments_is_refused_by_the_api(
     client: TestClient, engine: Engine, tmp_path: Path
 ) -> None:

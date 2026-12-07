@@ -92,7 +92,8 @@ def decode_digitable_line(value: str, reference: date) -> DigitableLine:
     """Decode amount and due date of a valid line.
 
     The due-date factor repeats every 9000 days (1000 restarts on 2025-02-22), so the
-    occurrence nearest to `reference` is returned. Factor 0000 means no due date.
+    occurrence nearest to `reference` within the calendar is returned. Factor 0000 means no
+    due date.
     """
     if not is_valid_digitable_line(value):
         raise ValueError("invalid digitable line")
@@ -103,4 +104,7 @@ def decode_digitable_line(value: str, reference: date) -> DigitableLine:
         return DigitableLine(amount, None)
     due = _FATOR_BASE + timedelta(days=factor)
     cycles = round((reference - due).days / _FATOR_CYCLE_DAYS)
+    first = -((due - date.min).days // _FATOR_CYCLE_DAYS)
+    last = (date.max - due).days // _FATOR_CYCLE_DAYS
+    cycles = min(max(cycles, first), last)
     return DigitableLine(amount, due + timedelta(days=_FATOR_CYCLE_DAYS * cycles))

@@ -364,7 +364,7 @@ window.PROJECT_MAP = {
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. No boleto, confere os dígitos do CNPJ e da linha digitável, e se valor e vencimento batem com ela.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97).",
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97). Número de duplicata repetido na mesma nota é R08 em qualquer origem e recusado na correção (#97).",
           "adrs": [
             "0009"
           ],

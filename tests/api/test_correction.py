@@ -1,6 +1,7 @@
 """Document correction through the API (#52, ADR-0015): trail, rules rerun, 409 and I9."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,8 @@ from helix.adapters.db.models import ActionRow, DocumentRow, ExtractionRow, Paya
 from helix.adapters.extraction.readers import default_readers
 from helix.application.process_document import Processor
 from helix.application.worker import RetryPolicy, run_once
+from helix.domain.document import Finding
+from helix.domain.rules.nfe import InvoiceFields
 
 _ROOT = Path(__file__).resolve().parents[2]
 LIMIT = Decimal("1000.00")
@@ -172,3 +175,97 @@ def test_scanned_confirmed_then_the_xml_of_the_same_nfe_is_c03_without_new_payab
     findings = client.get(f"/api/v1/documents/{xml_id}").json()["findings"]
     assert [f["code"] for f in findings] == ["C03"]
     assert client.get("/api/v1/payables").json() == before
+
+
+@pytest.mark.parametrize("amounts", [("61.615", "61.615"), ("1.00", "122.23")])
+def test_xml_read_with_a_repeated_installment_number_is_r08_without_payable(
+    client: TestClient, engine: Engine, tmp_path: Path, amounts: tuple[str, str]
+) -> None:
+    xml = (DEMO / "nfe" / "nfe_0004.xml").read_text("utf-8")
+    start, end = xml.index("<dup>"), xml.index("</dup>") + len("</dup>")
+    dup = xml[start:end]
+    rows = "".join(dup.replace("123.23", a) for a in amounts)
+    bad = (xml[:start] + rows + xml[end:]).encode()
+    r = client.post("/api/v1/documents", files={"file": ("n.xml", bad)}, data={"kind": "nfe"})
+    assert _work(engine, tmp_path) == "exception"
+    doc = client.get(f"/api/v1/documents/{r.json()['document_id']}").json()
+    assert [f["code"] for f in doc["findings"]] == ["R08"]
+    assert client.get("/api/v1/payables").json() == []
+
+
+@pytest.mark.parametrize("scanned", [False, True])
+@pytest.mark.parametrize("first", ["half", "one"])
+def test_danfe_read_with_a_repeated_installment_number_is_r08_without_payable(
+    client: TestClient, engine: Engine, tmp_path: Path, scanned: bool, first: str
+) -> None:
+    base = default_readers()
+    assert base.danfe_scanned is not None
+    real = base.danfe_scanned.read
+
+    def repeated(
+        read: tuple[InvoiceFields | None, tuple[Finding, ...]],
+    ) -> tuple[InvoiceFields | None, tuple[Finding, ...]]:
+        invoice, findings = read
+        assert invoice is not None and findings == ()
+        row = invoice.installments[0]
+        part = invoice.total / 2 if first == "half" else Decimal("1.00")
+        rows = (replace(row, amount=part), replace(row, amount=invoice.total - part))
+        return replace(invoice, installments=rows), ()
+
+    readers = replace(
+        base,
+        danfe_pdf=lambda data: repeated(base.danfe_pdf(data)),
+        danfe_scanned=replace(base.danfe_scanned, read=lambda d, c: repeated(real(d, c))),
+    )
+    file = "escaneado/danfe_escaneado_0006.pdf" if scanned else "danfe/danfe_0004.pdf"
+    r = client.post(
+        "/api/v1/documents",
+        files={"file": ("d.pdf", (DEMO / file).read_bytes())},
+        data={"kind": "nfe"},
+    )
+    processor = Processor(engine, tmp_path / "files", readers, LIMIT)
+    run_once(engine, "w1", processor.step(), AT, RetryPolicy())
+    doc = client.get(f"/api/v1/documents/{r.json()['document_id']}").json()
+    assert doc["state"] == "exception"
+    expected = ["R08", "CONFIRMATION_REQUIRED"] if scanned else ["R08"]
+    assert [f["code"] for f in doc["findings"]] == expected
+    assert client.get("/api/v1/payables").json() == []
+
+
+@pytest.mark.parametrize("scanned", [False, True])
+@pytest.mark.parametrize("equal", [True, False])
+def test_correction_with_a_repeated_installment_number_is_422_and_changes_nothing(
+    client: TestClient, engine: Engine, tmp_path: Path, scanned: bool, equal: bool
+) -> None:
+    """The scan is the confirmation of a DANFE read by AI; the other one is an XML."""
+    if scanned:
+        doc_id = _scanned_in_exception(client, engine, tmp_path, "0006")
+    else:
+        doc_id = _nfe_in_exception(client, engine, tmp_path)
+    before = client.get(f"/api/v1/documents/{doc_id}").json()
+    read = before["extracted_fields"]
+    total = Decimal(read["total"])
+    part = total / 2 if equal else Decimal("1.00")
+    row = read["installments"][0]
+    rows = [{**row, "amount": str(part)}, {**row, "number": " 001 ", "amount": str(total - part)}]
+    r = _correct(client, doc_id, {"installments": rows})
+    assert r.status_code == 422 and r.json()["code"] == "invariant-violation"
+    assert "installment number '001' repeated 2 times" in r.json()["detail"]
+    assert client.get(f"/api/v1/documents/{doc_id}").json() == before
+    with Session(engine) as s:
+        assert len(s.scalars(select(ExtractionRow)).all()) == 1
+        assert not s.scalars(select(ActionRow).where(ActionRow.kind == "correct")).all()
+    assert _work(engine, tmp_path) is None
+
+
+@pytest.mark.parametrize("field", ["total", "items_total", "installments"])
+def test_negative_money_in_a_correction_is_422_and_changes_nothing(
+    client: TestClient, engine: Engine, tmp_path: Path, field: str
+) -> None:
+    doc_id = _nfe_in_exception(client, engine, tmp_path)
+    row = {"number": "001", "due_date": "2018-06-20", "amount": "-1.00"}
+    r = _correct(client, doc_id, {field: [row] if field == "installments" else "-1.00"})
+    assert r.status_code == 422 and "non-negative" in r.json()["detail"]
+    with Session(engine) as s:
+        assert s.get_one(DocumentRow, doc_id).state == "exception"
+        assert len(s.scalars(select(ExtractionRow)).all()) == 1

@@ -172,3 +172,21 @@ def test_boleto_rules_over_typed_fields() -> None:
     blank_due = line[:33] + "0000" + line[37:]
     blank_due = blank_due[:32] + digitable_line_general_dv(blank_due) + blank_due[33:]
     assert [f.code for f in validate_boleto(replace(good, digitable_line=blank_due))] == ["R08"]
+
+
+@pytest.mark.parametrize("due", [date.max, date.min])
+def test_due_date_at_the_edge_of_the_calendar_is_r05(due: date) -> None:
+    line = "90193680847326547394983531952857875610000012323"
+    data = BoletoData("46539063000111", Decimal("123.23"), due)
+    findings = validate_boleto(BoletoFields(line, data, "pedido-1", "001"))
+    assert [f.code for f in findings] == ["R05"]
+
+
+@pytest.mark.parametrize("name", ["total", "items_total"])
+def test_negative_invoice_money_is_refused_and_zero_is_not(name: str) -> None:
+    fields = invoice_to_fields(INVOICE)
+    with pytest.raises(InvariantViolationError, match=f"^{name} must be a finite, non-negative"):
+        parse_invoice({**fields, name: "-0.01"})
+    with pytest.raises(InvariantViolationError, match=f"^{name} must be a finite, non-negative"):
+        parse_invoice({**fields, name: "NaN"})
+    assert getattr(parse_invoice({**fields, name: "0.00"}), name) == 0
