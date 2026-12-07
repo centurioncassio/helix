@@ -39,3 +39,11 @@ XML de NF-e é estruturado; boleto e documento escaneado só existem como PDF ou
 ## Adendo (2026-12-05) — boleto em PDF nativo no M1 (pré-mortem)
 - Boleto em **PDF nativo** (com camada de texto) é lido por código: linha digitável e CNPJ do beneficiário extraídos do texto e confirmados pelo DV (ADR-0009). A IA fica para boleto e DANFE **escaneados**.
 - Motivo: fecha a fatia do M1 com título PRONTO (I5) sem IA, e segue o princípio deste ADR — IA só onde não há dado estruturado.
+
+## Adendo (2026-12-07) — DANFE nativo por código, escaneado por IA (#88)
+- **DANFE nativo** (PDF com texto) é lido por código; **DANFE escaneado** (PDF sem texto) vai à IA com o prompt `danfe_v2` e schema próprio. Descartados: as duas por IA; não fazer.
+- O modelo copia a chave (11 grupos de 4) e os CNPJs como impressos, e o código tira a pontuação. Pedindo os 44 dígitos juntos, 18 de 25 chaves vieram com o tamanho errado.
+- A soma dos itens é feita pelo código, nunca pelo modelo.
+- O DANFE imprime só a **data** de emissão: ela é lida, gravada (`AAAA-MM-DD`) e comparada sem hora. Nenhuma hora é inventada. O XML segue com data e hora. Descartado: gravar 00:00.
+- DANFE lido sem duplicatas vira R08: conciliado sem título, ele bloquearia o XML da mesma nota (C03).
+- DANFE escaneado sempre passa por confirmação humana antes de criar título: ver o adendo do [ADR-0009](0009-regras-e-confianca.md).

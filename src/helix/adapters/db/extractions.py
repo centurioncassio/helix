@@ -1,6 +1,9 @@
 """Versioned extractions (ADR-0015): append-only writes and the latest version per document."""
 
-from sqlalchemy import Engine, select
+from collections.abc import Collection
+from typing import Any
+
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from helix.adapters.db.models import ExtractionRow
@@ -20,6 +23,23 @@ def insert_extraction(session: Session, extraction: Extraction) -> None:
             created_by=extraction.created_by,
         )
     )
+
+
+def latest_fields(engine: Engine, document_ids: Collection[str]) -> dict[str, dict[str, Any]]:
+    """Fields of the latest version per document, in one query; no extraction = no entry."""
+    last = (
+        select(ExtractionRow.document_id, func.max(ExtractionRow.version).label("version"))
+        .where(ExtractionRow.document_id.in_(document_ids))
+        .group_by(ExtractionRow.document_id)
+        .subquery()
+    )
+    stmt = select(ExtractionRow.document_id, ExtractionRow.fields).join(
+        last,
+        (ExtractionRow.document_id == last.c.document_id)
+        & (ExtractionRow.version == last.c.version),
+    )
+    with Session(engine) as session:
+        return {document_id: fields for document_id, fields in session.execute(stmt)}
 
 
 def latest_extraction(engine: Engine, document_id: str) -> Extraction | None:

@@ -20,7 +20,7 @@ Fonte de verdade das regras de negócio. Toda invariante aqui vive no código do
 |---|---|---|
 | Documento | id, tipo (NF-e/boleto), formato (XML/PDF/imagem), hash SHA-256 do conteúdo, estado, tentativas | Hash único: o mesmo arquivo nunca vira dois documentos |
 | Extração | documento, campos extraídos, origem (parser/LLM), versão do prompt/modelo | Saída de LLM só entra após validação de schema |
-| NF-e (dados) | CNPJ emitente, CNPJ destinatário, número, série, chave de acesso, emissão, itens, total, duplicatas, nº do pedido | |
+| NF-e (dados) | CNPJ emitente, CNPJ destinatário, número, série, chave de acesso, emissão, itens, total, duplicatas, nº do pedido | Emissão com data e hora no XML; só data no DANFE, que não imprime a hora |
 | Boleto (dados) | linha digitável, CNPJ beneficiário, valor, vencimento, nº do documento/pedido | |
 | Achado | documento, código da regra, severidade, motivo | Toda exceção tem ≥ 1 achado |
 | Título | id, fornecedor, pedido, NF-e, duplicata, boleto (quando casado), valor, vencimento, estado | Um título por duplicata |
@@ -66,6 +66,7 @@ stateDiagram-v2
 ```
 - Boleto validado que não casa com nenhum título vai imediatamente a EXCECAO (C02); não há prazo nem casamento por CNPJ+parcela+valor (decisão #86).
 - EXCECAO --> EXTRAIDO também pelo sistema (ator: worker, ao criar títulos novos), só para boleto cuja única exceção é o C02 "sem título" e que passa a ter título candidato (beneficiário, pedido, parcela); depois o fluxo normal revalida e concilia. Qualquer outro documento em EXCECAO (outro motivo, ou NF-e) só sai por correção do analista ou rejeição.
+- NF-e lida por IA (DANFE escaneado) vai sempre a EXCECAO (`CONFIRMATION_REQUIRED`), mesmo com as regras ok: só sai com a correção que declara as duplicatas, alteradas ou não, e depois revalida e concilia (ADR-0009).
 - Reivindicação pelo worker usa campos de lease (quem e até quando), não um estado extra.
 
 ## Máquina de estados — Título

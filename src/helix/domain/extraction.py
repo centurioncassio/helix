@@ -1,5 +1,6 @@
 """Extraction entity (docs/domain.md, ADR-0015): versioned, append-only fields of a document."""
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -8,12 +9,13 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Any
 
-from helix.domain.document import DocumentKind
+from helix.domain.document import CONFIRMATION_REQUIRED, DocumentFormat, DocumentKind, Finding
 from helix.domain.errors import InvariantViolationError
 from helix.domain.matching import BoletoData, BoletoFields, Installment
-from helix.domain.rules.nfe import InvoiceFields
+from helix.domain.rules.nfe import ERROR, InvoiceFields, IssueMoment
 
 Fields = Mapping[str, Any]
+_DATE_ONLY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 class ExtractionSource(StrEnum):
@@ -46,11 +48,45 @@ class Extraction:
         object.__setattr__(self, "fields", MappingProxyType(dict(self.fields)))
 
 
+def confirmation_needed(source: ExtractionSource, invoice: InvoiceFields) -> tuple[Finding, ...]:
+    """No rule can confirm the due dates an AI read in a DANFE, so a human does (ADR-0009, #88).
+
+    Depends only on who produced the latest extraction: reprocessing never releases the NF-e.
+    """
+    if source is not ExtractionSource.LLM:
+        return ()
+    read = "; ".join(f"{i.number} due {i.due_date} amount {i.amount}" for i in invoice.installments)
+    return (Finding(CONFIRMATION_REQUIRED, ERROR, f"check the installments read by AI: {read}"),)
+
+
+def require_confirmed_installments(latest: Extraction | None, patch: Fields) -> None:
+    """The first human version of an NF-e read by AI must state its installments, even unchanged;
+    otherwise fixing another field would release due dates that nobody checked."""
+    if latest is None or latest.source is not ExtractionSource.LLM:
+        return
+    if "installments" in latest.fields and "installments" not in patch:
+        raise InvariantViolationError("confirm or correct the installments read by AI")
+
+
 def human_extraction(
-    document_id: str, version: int, fields: Fields, user_id: str, kind: DocumentKind, at: datetime
+    document_id: str,
+    version: int,
+    fields: Fields,
+    user_id: str,
+    kind: DocumentKind,
+    format: DocumentFormat,
+    at: datetime,
 ) -> Extraction:
-    """A human correction: the fields must still parse as a valid document of its kind."""
-    parse_fields(kind, fields)
+    """A human correction: the fields must still parse as a valid document of its kind.
+
+    The issue keeps the precision of the source: an XML has date and time, a DANFE only the date.
+    """
+    parsed = parse_fields(kind, fields)
+    if isinstance(parsed, InvoiceFields):
+        has_time = isinstance(parsed.issued_at, datetime)
+        if has_time != (format is DocumentFormat.XML):
+            expected = "date and time" if format is DocumentFormat.XML else "the date only"
+            raise InvariantViolationError(f"issued_at of an NF-e {format} must have {expected}")
     return Extraction(document_id, version, fields, ExtractionSource.HUMAN, at, created_by=user_id)
 
 
@@ -117,6 +153,17 @@ def _money(fields: Fields, key: str) -> Decimal:
     return value
 
 
+def _issued_at(fields: Fields) -> IssueMoment:
+    """`YYYY-MM-DD` stays a date (DANFE); anything else must be a timezone-aware datetime."""
+    text = _str(fields, "issued_at")
+    if _DATE_ONLY.fullmatch(text):
+        return date.fromisoformat(text)
+    issued_at = datetime.fromisoformat(text)
+    if issued_at.tzinfo is None:
+        raise ValueError("issued_at must be timezone-aware")
+    return issued_at
+
+
 def _invoice(fields: Fields) -> InvoiceFields:
     reference = fields.get("order_reference")
     if reference is not None and not isinstance(reference, str):
@@ -124,16 +171,13 @@ def _invoice(fields: Fields) -> InvoiceFields:
     raw = fields["installments"]
     if not isinstance(raw, list):
         raise ValueError("installments must be a list")
-    issued_at = datetime.fromisoformat(_str(fields, "issued_at"))
-    if issued_at.tzinfo is None:
-        raise ValueError("issued_at must be timezone-aware")
     return InvoiceFields(
         issuer_cnpj=_str(fields, "issuer_cnpj"),
         recipient_cnpj=_str(fields, "recipient_cnpj"),
         number=_str(fields, "number"),
         series=_str(fields, "series"),
         access_key=_str(fields, "access_key"),
-        issued_at=issued_at,
+        issued_at=_issued_at(fields),
         total=_money(fields, "total"),
         items_total=_money(fields, "items_total"),
         order_reference=reference,

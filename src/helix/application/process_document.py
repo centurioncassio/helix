@@ -39,6 +39,7 @@ from helix.domain.extraction import (
     Extraction,
     ExtractionSource,
     boleto_to_fields,
+    confirmation_needed,
     invoice_to_fields,
     parse_boleto,
     parse_invoice,
@@ -54,23 +55,25 @@ BoletoReader = Callable[[bytes], tuple[BoletoFields | None, tuple[Finding, ...]]
 
 
 @dataclass(frozen=True, slots=True)
-class ScannedBoletoReader:
-    """AI reader of a scanned boleto: `read(content, correlation_id)` plus the prompt and model
+class ScannedReader[T]:
+    """AI reader of a scanned document: `read(content, correlation_id)` plus the prompt and model
     versions its extraction is recorded with (docs/domain.md, Extração)."""
 
-    read: Callable[[bytes, str], tuple[BoletoFields | None, tuple[Finding, ...]]]
+    read: Callable[[bytes, str], tuple[T | None, tuple[Finding, ...]]]
     prompt_version: str
     model: str
 
 
 @dataclass(frozen=True, slots=True)
 class Readers:
-    """Readers by document kind (ADR-0008): NF-e XML and native-PDF boleto by code; a boleto
+    """Readers by document kind (ADR-0008): NF-e XML and native PDF (boleto, DANFE) by code; a
     PDF without a text layer is scanned and goes to the AI reader (data to validate, I2)."""
 
     nfe_xml: NfeReader
     boleto_pdf: BoletoReader
-    boleto_scanned: ScannedBoletoReader | None = None
+    danfe_pdf: NfeReader
+    boleto_scanned: ScannedReader[BoletoFields] | None = None
+    danfe_scanned: ScannedReader[InvoiceFields] | None = None
     has_text_layer: Callable[[bytes], bool] = lambda _: True
 
 
@@ -95,17 +98,33 @@ class Processor:
             invoice, problems = self.readers.nfe_xml(content)
             extraction = self._parsed(document, invoice_to_fields(invoice) if invoice else None, at)
             return self._nfe(extracted.entity, lead, invoice, problems, extraction, at)
+        if document.kind is DocumentKind.NFE and document.format is DocumentFormat.PDF:
+            r = self.readers
+            invoice, problems, ai = self._read_pdf(document, content, r.danfe_pdf, r.danfe_scanned)
+            as_dict = invoice_to_fields(invoice) if invoice else None
+            extraction = self._parsed(document, as_dict, at, ai)
+            return self._nfe(extracted.entity, lead, invoice, problems, extraction, at)
         if document.kind is DocumentKind.BOLETO and document.format is DocumentFormat.PDF:
-            scanned = self.readers.boleto_scanned
-            if scanned is not None and not self.readers.has_text_layer(content):
-                fields, findings = scanned.read(content, document.id)
-            else:
-                fields, findings = self.readers.boleto_pdf(content)
-                scanned = None
+            r = self.readers
+            fields, findings, ai_boleto = self._read_pdf(
+                document, content, r.boleto_pdf, r.boleto_scanned
+            )
             as_dict = boleto_to_fields(fields) if fields else None
-            extraction = self._parsed(document, as_dict, at, scanned)
+            extraction = self._parsed(document, as_dict, at, ai_boleto)
             return self._boleto(extracted.entity, lead, fields, findings, extraction, at)
         raise StepFailedError(f"no reader yet for {document.kind} {document.format}")
+
+    def _read_pdf[T](
+        self,
+        document: Document,
+        content: bytes,
+        native: Callable[[bytes], tuple[T | None, tuple[Finding, ...]]],
+        scanned: ScannedReader[T] | None,
+    ) -> tuple[T | None, tuple[Finding, ...], ScannedReader[T] | None]:
+        """Read by code or by AI (ADR-0008); the third value is the AI reader, when it was used."""
+        if scanned is not None and not self.readers.has_text_layer(content):
+            return *scanned.read(content, document.id), scanned
+        return *native(content), None
 
     def _from_extraction(self, document: Document, at: datetime) -> StepResult:
         """A corrected document goes back to the rules on its latest extraction (ADR-0015)."""
@@ -113,7 +132,8 @@ class Processor:
         if latest is None:
             raise StepFailedError(f"document {document.id}: extracted without an extraction")
         if document.kind is DocumentKind.NFE:
-            return self._nfe(document, (), parse_invoice(latest.fields), (), None, at)
+            invoice = parse_invoice(latest.fields)
+            return self._nfe(document, (), invoice, (), None, at, latest.source)
         return self._boleto(document, (), parse_boleto(latest.fields), (), None, at)
 
     def _parsed(
@@ -121,7 +141,7 @@ class Processor:
         document: Document,
         fields: dict[str, Any] | None,
         at: datetime,
-        scanned: ScannedBoletoReader | None = None,
+        scanned: ScannedReader[Any] | None = None,
     ) -> Extraction | None:
         if fields is None:
             return None
@@ -147,10 +167,15 @@ class Processor:
         problems: tuple[Finding, ...],
         extraction: Extraction | None,
         at: datetime,
+        source: ExtractionSource = ExtractionSource.PARSER,
     ) -> StepResult:
         keys = registered_business_keys(self.engine)
         find = order_lookup(load_orders(self.engine))
-        outcome = reconcile_nfe(document, invoice, problems, find, keys, at, self.tolerance)
+        origin = extraction.source if extraction else source
+        confirmation = confirmation_needed(origin, invoice) if invoice else ()
+        outcome = reconcile_nfe(
+            document, invoice, problems, find, keys, at, self.tolerance, confirmation
+        )
         actions = (*lead, *_of(outcome.actions, EntityKind.DOCUMENT))
         if invoice is None or outcome.document.state is not DocumentState.RECONCILED:
             return StepResult(outcome.document, actions, extraction=extraction)

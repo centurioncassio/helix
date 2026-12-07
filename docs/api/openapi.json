@@ -54,6 +54,19 @@
             "title": "Content Hash",
             "type": "string"
           },
+          "extracted_fields": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest extraction, read-only; null when nothing was extracted. Money is a string; `issued_at` has no time when the document prints none (DANFE).",
+            "title": "Extracted Fields"
+          },
           "findings": {
             "items": {
               "$ref": "#/components/schemas/FindingOut"

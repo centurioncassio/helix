@@ -1,8 +1,9 @@
 """Exact-output tests of R01-R08, C01 and C03: code, severity and reason (#23)."""
 
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
+from typing import Self
 
 import pytest
 
@@ -130,6 +131,55 @@ def test_r07_issue_before_purchase_naive_and_aware() -> None:
     assert check_issue_after_purchase(aware, order) == ()
     aware_early = replace(VALID, issued_at=datetime(2026, 11, 2, 12, 59, tzinfo=UTC))
     assert len(check_issue_after_purchase(aware_early, order)) == 1
+
+
+@pytest.mark.parametrize(
+    ("purchased_at", "issued", "passes"),
+    [
+        (datetime(2026, 11, 2, 23, 59), date(2026, 11, 2), True),  # same day, any hour
+        (datetime(2026, 11, 2, 0, 0), date(2026, 11, 1), False),  # the day before
+        (datetime(2026, 11, 2, 23, 59), date(2026, 11, 3), True),
+        # The purchase day is the one in Sao Paulo: 01:00 UTC is still the previous day there.
+        (datetime(2026, 11, 3, 1, 0, tzinfo=UTC), date(2026, 11, 2), True),
+        (datetime(2026, 11, 3, 3, 0, tzinfo=UTC), date(2026, 11, 2), False),
+    ],
+)
+def test_r07_issue_without_time_is_compared_by_day(
+    purchased_at: datetime, issued: date, passes: bool
+) -> None:
+    """#88: a DANFE prints the issue date only."""
+    order = replace(ORDER, purchased_at=purchased_at)
+    findings = check_issue_after_purchase(replace(VALID, issued_at=issued), order)
+    if passes:
+        assert findings == ()
+    else:
+        assert findings == (err("R07", f"issued {issued} before purchase {purchased_at:%Y-%m-%d}"),)
+
+
+class _OnTokyoMachine(datetime):
+    """A datetime whose *local* zone is UTC+9, whatever the zone of the machine running the test."""
+
+    def astimezone(self, tz: tzinfo | None = None) -> Self:
+        return super().astimezone(tz or timezone(timedelta(hours=9)))
+
+
+def test_r07_purchase_day_does_not_depend_on_the_machine_zone() -> None:
+    order = replace(ORDER, purchased_at=_OnTokyoMachine(2026, 11, 2, 23, 59))
+    assert check_issue_after_purchase(replace(VALID, issued_at=date(2026, 11, 2)), order) == ()
+
+
+def test_r07_due_date_and_r03_with_an_issue_without_time() -> None:
+    danfe = replace(VALID, issued_at=date(2026, 11, 2))
+    assert validate_invoice(danfe) == ()
+    same = replace(danfe, installments=(Installment("001", date(2026, 11, 2), TOTAL),))
+    assert check_due_dates(same) == ()
+    early = replace(danfe, installments=(Installment("001", date(2026, 11, 1), TOTAL),))
+    assert check_due_dates(early) == (
+        err("R07", "installment 001 due 2026-11-01 before issue 2026-11-02"),
+    )
+    assert check_key_fields(replace(danfe, issued_at=date(2026, 10, 2))) == (
+        err("R03", "issued_at (AAMM) '2610' differs from the access key '2611'"),
+    )
 
 
 @pytest.mark.parametrize(

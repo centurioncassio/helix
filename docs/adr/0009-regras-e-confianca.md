@@ -43,3 +43,11 @@ O documento-base previa um "limiar de confiança" para mandar a extração da IA
 - A IA errar um dígito vira exceção com motivo claro, não aprovação silenciosa (I2, I12).
 - Campos sem codificação cruzada (ex.: itens da DANFE escaneada) dependem de R06 e C01 para serem confirmados.
 - Tolerância diferente de zero exige novo ADR com o motivo medido.
+
+## Adendo (2026-12-07) — emissão sem hora e confirmação do DANFE escaneado (#88)
+- **R07 com emissão só com data (DANFE):** compara por dia, e o dia da compra é o do fuso de São Paulo. Emitida no dia da compra passa; no dia anterior, exceção. Com data e hora (XML), segue comparando o instante.
+- **A correção humana mantém a precisão da fonte:** XML exige data e hora; DANFE, só a data.
+- **DANFE escaneado nunca cria título sozinho.** Nenhuma regra confirma o vencimento da duplicata: no eval, 2 de 25 notas tiveram vencimento lido errado sem achado. Toda nota cuja última extração é da IA recebe `CONFIRMATION_REQUIRED` e vai à exceção, mesmo com as regras ok.
+- A confirmação é a correção do ADR-0015 contendo `installments`, alterado ou não. Corrigir só outro campo é recusado. Reprocessar sem confirmação não libera a nota.
+- Custo: a automação do DANFE escaneado cai de 36% para 0%. Descartado: aceitar o título e deixar o C02 barrar o boleto.
+- Para o humano conferir, `DocumentOut` ganha `extracted_fields` (objeto ou nulo, só leitura, mudança aditiva) e a fila de exceções mostra os campos preenchidos, com as duplicatas editáveis.

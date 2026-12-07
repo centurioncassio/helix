@@ -5,7 +5,7 @@ Every rule is a pure function returning findings; an empty result means the rule
 
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -18,6 +18,13 @@ ERROR = "error"
 ORDER_TZ = ZoneInfo("America/Sao_Paulo")
 """Olist purchase timestamps are naive local time in Brazil."""
 
+type IssueMoment = datetime | date
+"""When the NF-e was issued: date and time (XML) or a plain `date` (DANFE prints no time)."""
+
+
+def issue_day(issued: IssueMoment) -> date:
+    return issued.date() if isinstance(issued, datetime) else issued
+
 
 @dataclass(frozen=True, slots=True)
 class InvoiceFields:
@@ -28,7 +35,7 @@ class InvoiceFields:
     number: str
     series: str
     access_key: str
-    issued_at: datetime
+    issued_at: IssueMoment
     total: Decimal
     items_total: Decimal
     order_reference: str | None
@@ -101,7 +108,7 @@ def check_installments_total(
 
 def check_due_dates(fields: InvoiceFields) -> tuple[Finding, ...]:
     """R07: every due date is on or after the issue date."""
-    issued = fields.issued_at.date()
+    issued = issue_day(fields.issued_at)
     return tuple(
         _finding("R07", f"installment {i.number} due {i.due_date} before issue {issued}")
         for i in fields.installments
@@ -110,14 +117,21 @@ def check_due_dates(fields: InvoiceFields) -> tuple[Finding, ...]:
 
 
 def check_issue_after_purchase(fields: InvoiceFields, order: Order) -> tuple[Finding, ...]:
-    """R07: the NF-e is issued on or after the order purchase."""
+    """R07: the NF-e is issued on or after the order purchase.
+
+    With date and time the instants are compared; with the date only, the days in Sao Paulo.
+    """
     purchased = order.purchased_at
     if purchased.tzinfo is None:
         purchased = purchased.replace(tzinfo=ORDER_TZ)
     issued = fields.issued_at
-    if issued.tzinfo is None:
-        issued = issued.replace(tzinfo=ORDER_TZ)
-    if issued >= purchased:
+    if isinstance(issued, datetime):
+        if issued.tzinfo is None:
+            issued = issued.replace(tzinfo=ORDER_TZ)
+        in_order = issued >= purchased
+    else:
+        in_order = issued >= purchased.astimezone(ORDER_TZ).date()
+    if in_order:
         return ()
     return (
         _finding(

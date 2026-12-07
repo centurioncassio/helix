@@ -1,7 +1,7 @@
 window.PROJECT_MAP = {
   "project": "Helix",
   "tagline": "Documentos de fornecedores viram títulos a pagar conferidos; só as exceções chegam ao financeiro",
-  "updated": "2026-12-05",
+  "updated": "2026-12-07",
   "repo": "https://github.com/centurioncassio/helix",
   "milestones": [
     {
@@ -73,7 +73,7 @@ window.PROJECT_MAP = {
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
-          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML via brazilfiscalreport; boleto FEBRABAN em PDF nativo escrito à mão, 3 estilos, um por duplicata de NF-e limpa, fator de vencimento na base nova (2025-02-22); 1 em 4 boletos ganha cópia escaneada (Pillow: rotação, ruído, desfoque, JPEG, PDF só imagem); 1 em 4 DANFEs ganha cópia escaneada (pypdfium2 rasteriza a 150 dpi, mesmos efeitos; escaneado/danfe_escaneado_NNNN.pdf); semente fixa, com fluxo aleatório próprio para não mudar os demais arquivos.",
+          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML via brazilfiscalreport; boleto FEBRABAN em PDF nativo escrito à mão, 3 estilos, um por duplicata de NF-e limpa, fator de vencimento na base nova (2025-02-22); 1 em 4 boletos ganha cópia escaneada (Pillow: rotação, ruído, desfoque, JPEG, PDF só imagem); 1 em 4 DANFEs ganha cópia escaneada (pypdfium2 rasteriza a 150 dpi, mesmos efeitos; escaneado/danfe_escaneado_NNNN.pdf); semente fixa, com fluxo aleatório próprio para não mudar os demais arquivos. scan.py também carimba texto sobre o DANFE, para os casos adversariais do eval (#88).",
           "adrs": [
             "0007"
           ],
@@ -81,7 +81,8 @@ window.PROJECT_MAP = {
             7,
             18,
             26,
-            81
+            81,
+            88
           ],
           "files": [
             "src/helix/generator/olist.py",
@@ -198,7 +199,7 @@ window.PROJECT_MAP = {
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura por código, ou por IA no boleto PDF sem camada de texto → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura por código, ou por IA no boleto e no DANFE em PDF sem camada de texto → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004",
@@ -209,7 +210,8 @@ window.PROJECT_MAP = {
             27,
             52,
             61,
-            84
+            84,
+            88
           ],
           "files": [
             "src/helix/application/worker.py",
@@ -281,27 +283,51 @@ window.PROJECT_MAP = {
           ]
         },
         {
+          "id": "leitor_danfe",
+          "title": "Leitor de DANFE (PDF nativo)",
+          "tech": "Camada de texto do PDF",
+          "status": "done",
+          "summary": "Lê o DANFE em PDF nativo sem usar IA",
+          "what": "Extrai do texto do PDF os mesmos dados da NF-e; a emissão sai só com a data, que é o que o DANFE imprime.",
+          "why": "O PDF nativo já traz o texto exato; IA só adicionaria custo e erro.",
+          "how": "Expressões por bloco do DANFE; campo ausente ou com dois valores diferentes vira R08, nunca palpite. 100/100 iguais ao XML no que é impresso.",
+          "adrs": [
+            "0008",
+            "0009"
+          ],
+          "issues": [
+            88
+          ],
+          "files": [
+            "src/helix/adapters/extraction/danfe_pdf.py",
+            "tests/adapters/test_danfe.py"
+          ]
+        },
+        {
           "id": "extrator_ia",
           "title": "Extrator por IA",
           "tech": "Gemini multimodal · Pydantic",
           "status": "done",
-          "summary": "Lê boleto e escaneado e devolve campos conferidos",
+          "summary": "Lê boleto e DANFE escaneados e devolve campos",
           "what": "Extrai os campos de PDFs e imagens e devolve JSON validado por schema.",
           "why": "Só PDF e imagem precisam de IA; a IA extrai, nunca decide se o documento vale.",
-          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61). Ligado ao worker: boleto PDF sem camada de texto vai à IA; R08 nos escaneados caiu de 61 para 7.",
+          "how": "LLMProvider (gemini-3.5-flash-lite; 3.8-flash por configuração; Groq reserva se tiver visão); schema Pydantic; timeout, retry, cache por hash + versão do prompt + modelo; modo offline reproduz as respostas gravadas em data/llm_recordings. Boleto escaneado: 297/366 campos certos (n=61). Ligado ao worker: boleto PDF sem camada de texto vai à IA; R08 nos escaneados caiu de 61 para 7. DANFE escaneado (#88, prompt danfe_v2, n=25): chave, número, série, total e emissão 84%; pedido 72%; CNPJ do destinatário e duplicatas 68%; CNPJ do emitente 64%. A soma dos itens é do código.",
           "question": "Cota medida: 15 req/min no free tier (429 com RetryInfo); a cota diária não apareceu em 61 chamadas. Ligado ao worker (#84); pedido lido errado é barrado pela conciliação (#20) e o destino desses documentos está em #86.",
           "adrs": [
             "0008"
           ],
           "issues": [
             19,
-            84
+            84,
+            88
           ],
           "files": [
             "src/helix/adapters/extraction/llm/",
             "src/helix/adapters/extraction/readers.py",
             "prompts/",
-            "data/llm_recordings/"
+            "data/llm_recordings/",
+            "tests/adapters/test_danfe.py",
+            "tests/adapters/test_llm_extractor.py"
           ],
           "blocks": [
             {
@@ -313,6 +339,11 @@ window.PROJECT_MAP = {
               "title": "Extrator ligado ao worker (escaneado sai de R08)",
               "status": "done",
               "issue": 84
+            },
+            {
+              "title": "Extrator de DANFE escaneado",
+              "status": "done",
+              "issue": 88
             }
           ]
         }
@@ -332,7 +363,7 @@ window.PROJECT_MAP = {
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. Do boleto, por ora só o dígito da linha digitável; as regras dele vêm no #20.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23.",
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88).",
           "adrs": [
             "0009"
           ],
@@ -341,7 +372,8 @@ window.PROJECT_MAP = {
             12,
             23,
             40,
-            50
+            50,
+            88
           ],
           "files": [
             "src/helix/domain/rules/check_digits.py",
@@ -369,6 +401,11 @@ window.PROJECT_MAP = {
               "title": "Teste de mutação no módulo de regras",
               "status": "done",
               "issue": 23
+            },
+            {
+              "title": "R07 por dia quando a emissão não tem hora",
+              "status": "done",
+              "issue": 88
             }
           ]
         },
@@ -380,7 +417,7 @@ window.PROJECT_MAP = {
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação. Boleto validado sem título para casar vai direto à fila de exceção (C02), sem espera pela NF-e (#86).",
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação. Boleto validado sem título para casar vai direto à fila de exceção (C02), sem espera pela NF-e (#86). NF-e lida por IA (DANFE escaneado) não cria título antes de um humano confirmar as duplicatas (#88); XML e DANFE da mesma nota: a segunda entrada cai em C03.",
           "adrs": [
             "0005",
             "0009"
@@ -390,7 +427,8 @@ window.PROJECT_MAP = {
             12,
             20,
             26,
-            86
+            86,
+            88
           ],
           "files": [
             "src/helix/domain/matching.py",
@@ -423,6 +461,11 @@ window.PROJECT_MAP = {
               "title": "Conciliação completa boleto ↔ duplicata",
               "status": "done",
               "issue": 20
+            },
+            {
+              "title": "DANFE: C03 com o XML e confirmação do escaneado",
+              "status": "done",
+              "issue": 88
             }
           ]
         }
@@ -443,17 +486,19 @@ window.PROJECT_MAP = {
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo.",
+          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário.",
           "adrs": [
             "0010"
           ],
           "issues": [
-            16
+            16,
+            88
           ],
           "files": [
             "src/helix/adapters/ui/app.py",
             "src/helix/adapters/ui/client.py",
-            "src/helix/adapters/ui/reasons.py"
+            "src/helix/adapters/ui/reasons.py",
+            "tests/ui/test_ui.py"
           ]
         },
         {
@@ -606,7 +651,7 @@ window.PROJECT_MAP = {
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam exportação e erp-sim.",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam exportação e erp-sim. Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88).",
         "adrs": [
           "0011",
           "0015"
@@ -614,7 +659,8 @@ window.PROJECT_MAP = {
         "issues": [
           9,
           14,
-          52
+          52,
+          88
         ],
         "files": [
           "src/helix/adapters/api/",
@@ -643,6 +689,11 @@ window.PROJECT_MAP = {
             "title": "Exportação CSV e endpoint ERP simulado",
             "status": "todo",
             "issue": 22
+          },
+          {
+            "title": "Campos extraídos no documento (só leitura)",
+            "status": "done",
+            "issue": 88
           }
         ]
       },
@@ -746,12 +797,13 @@ window.PROJECT_MAP = {
         "summary": "Mede extração e detecção de erros com números",
         "what": "Compara extração e detecções com o gabarito: acurácia por campo, precisão e recall, % automação.",
         "why": "Qualidade da IA medida, nunca afirmada.",
-        "how": "#21: `python -m helix.eval --offline` (passo do CI) roda o lote demo pelo caminho real (SQLite temporário) com as gravações; mede acurácia por campo e tipo, precisão/recall por regra, % automação, tempo e campo errado aprovado; falha abaixo de src/helix/eval/baseline.json, com campo errado aprovado ou injection com efeito. `--live` usa a chave do .env e grava o que falta; `--build-adversarial` gera 6 boletos escaneados com injection visível e oculta (data/demo/adversarial). DANFE ainda sem extrator: fora da medição.",
+        "how": "#21: `python -m helix.eval --offline` (passo do CI) roda o lote demo pelo caminho real (SQLite temporário) com as gravações; mede acurácia por campo e tipo, precisão/recall por regra, % automação, tempo e campo errado aprovado; falha abaixo de src/helix/eval/baseline.json, com campo errado aprovado ou injection com efeito. `--live` usa a chave do .env e grava o que falta; `--build-adversarial` gera 6 boletos e 6 DANFEs escaneados com injection visível e oculta (data/demo/adversarial). DANFE (#88): nativo 100% nos 9 campos (n=100) e escaneado por campo (n=25), com 0 campo errado aprovado e injection 6/6 sem efeito; emissão comparada só pela data.",
         "adrs": [
           "0012"
         ],
         "issues": [
-          21
+          21,
+          88
         ],
         "files": [
           "src/helix/eval/",
@@ -914,6 +966,16 @@ window.PROJECT_MAP = {
     },
     {
       "from": "leitor_boleto",
+      "to": "regras",
+      "label": "campos"
+    },
+    {
+      "from": "worker",
+      "to": "leitor_danfe",
+      "label": "DANFE PDF nativo"
+    },
+    {
+      "from": "leitor_danfe",
       "to": "regras",
       "label": "campos"
     }
@@ -1117,13 +1179,13 @@ window.PROJECT_MAP = {
     "0008": {
       "file": "0008-extracao.md",
       "title": "Extração",
-      "decision": "XML via nfelib; PDF e imagem via Gemini multimodal no padrão LLMProvider, com modo offline.",
+      "decision": "XML, boleto e DANFE nativos por código; escaneados via Gemini multimodal no padrão LLMProvider, com modo offline.",
       "why": "Menos peças no prazo; IA só onde não há dado estruturado."
     },
     "0009": {
       "file": "0009-regras-e-confianca.md",
       "title": "Regras e confiança",
-      "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); tolerância de valor zero.",
+      "decision": "Extração só é aceita se o código a confirma (DV e campos codificados); DANFE escaneado exige confirmação humana; tolerância de valor zero.",
       "why": "O documento carrega a prova da leitura correta; confiança de LLM não é calibrada."
     },
     "0010": {
