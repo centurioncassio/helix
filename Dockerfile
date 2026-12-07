@@ -5,7 +5,7 @@ FROM python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d
 ENV PYTHONUNBUFFERED=1 \
     PATH=/app/.venv/bin:$PATH \
     HELIX_LLM_MODE=offline \
-    HELIX_APPROVAL_LIMIT=1000.00
+    HELIX_APPROVAL_LIMIT=150.00
 WORKDIR /app
 
 FROM base AS build

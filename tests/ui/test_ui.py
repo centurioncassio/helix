@@ -221,3 +221,18 @@ def test_upload_limit_defaults_to_five_and_refuses_a_bad_value(
     monkeypatch.setenv("HELIX_UI_MAX_UPLOADS_PER_SESSION", "-1")
     at = _app(client, page="Enviar documento")
     assert at.exception and not at.file_uploader
+
+
+def test_api_client_has_an_explicit_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    seen: list[object] = []
+    real = httpx.Client
+
+    def spy(*args: object, **kwargs: object) -> httpx.Client:
+        seen.append(kwargs.get("timeout"))
+        return real(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(httpx, "Client", spy)
+    AppTest.from_file(_APP, default_timeout=30).run()
+    assert seen == [30.0]

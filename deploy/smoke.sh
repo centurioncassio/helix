@@ -66,6 +66,10 @@ import httpx
 db = sqlite3.connect("file:/var/lib/helix/state/helix.db?mode=ro", uri=True)
 states = Counter(s for (s,) in db.execute("SELECT state FROM documents"))
 print("lote:", dict(states))
+manager = httpx.Client(base_url="http://127.0.0.1:8000/api/v1", headers={"X-Helix-User": "u-manager"})
+waiting = manager.get("/payables", params={"state": "awaiting_approval"}).json()
+print("aprovações: títulos aguardando o gestor:", len(waiting))
+assert waiting, "a página Aprovações abriria vazia"
 assert set(states) == {"reconciled", "exception"} and sum(states.values()) == 343
 scan = sorted(Path("/tmp/scans").glob("danfe_escaneado_*.pdf"))[-1]
 api = httpx.Client(base_url="http://127.0.0.1:8000/api/v1", timeout=60)

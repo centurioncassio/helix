@@ -41,10 +41,19 @@ DEFAULT_UPLOAD_LIMIT = 5
 MAX_UPLOAD_MB = 10  # the API enforces the same limit (T2); here the file is not even received
 
 
+# Measured in the demo image (0.1 CPU, 512 MB) with 3 simultaneous visits and the worker busy: the
+# slowest API answer took 0.5 s. httpx's default (5 s) turns a loaded moment into a false "API
+# failure"; 30 s is ~60x the measured worst and still ends well before a stuck request matters.
+API_TIMEOUT_SECONDS = 30.0
+
+
 def _api(user_id: str) -> HelixApi:
     http = st.session_state.get("http")
     if http is None:
-        http = httpx.Client(base_url=os.environ.get("HELIX_API_URL", "http://localhost:8000"))
+        http = httpx.Client(
+            base_url=os.environ.get("HELIX_API_URL", "http://localhost:8000"),
+            timeout=API_TIMEOUT_SECONDS,
+        )
     return HelixApi(http, user_id)
 
 
