@@ -899,7 +899,8 @@ window.PROJECT_MAP = {
         ],
         "issues": [
           24,
-          25
+          25,
+          107
         ],
         "files": [
           "Dockerfile",
@@ -910,8 +911,10 @@ window.PROJECT_MAP = {
           "src/helix/demo/batch.py",
           "src/helix/demo/supervisor.py",
           "src/helix/demo/smoke.py",
+          "src/helix/demo/load.py",
           "tests/demo/test_batch.py",
           "tests/demo/test_local.py",
+          "tests/demo/test_load.py",
           "tests/demo/test_supervisor.py"
         ]
       }

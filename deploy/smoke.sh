@@ -53,11 +53,10 @@ probe_start
 for _ in 1 2 3; do uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port"; done
 probe_stop 0 15 1
 
-echo "== health check, 3 visitas simultâneas e o worker processando um escaneado: menos de 15 s seguidos de falha, 12 consultas ou mais"
+echo "== health check, 3 visitas simultâneas e o worker processando um escaneado: menos de 15 s seguidos de falha, 12 consultas ou mais sob carga"
 docker cp -q data/demo/escaneado "$name:/tmp/scans"
-probe_start
-visits=()
-docker exec -i "$name" python - <<'PY' &
+uv run --locked --no-dev python -m helix.demo.load "http://127.0.0.1:$port" -- \
+  docker exec -i "$name" python - <<'PY' || fail "visitas simultâneas fora do limite"
 import sqlite3, time
 from collections import Counter
 from pathlib import Path
@@ -87,14 +86,6 @@ while True:
     time.sleep(1)
 print(f"upload: {scan.name} -> {doc['state']} em {time.monotonic() - sent:.1f} s; API, pior resposta {worst:.2f} s")
 PY
-upload=$!
-for _ in 1 2 3; do
-  uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port" &
-  visits+=($!)
-done
-for visit in "${visits[@]}"; do wait "$visit" || fail "visita simultânea sem a fila"; done
-wait "$upload" || fail "envio ao worker falhou durante as visitas"
-probe_stop 999 15 12
 
 echo "== (c) API inacessível de fora, também pelo IP do container"
 ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")
