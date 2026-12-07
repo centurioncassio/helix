@@ -43,8 +43,7 @@ probe_stop() {
     $3 != 200 {bad++; if (!since) since = $1; if ($2 - since > streak) streak = $2 - since}
     $3 == 200 {if (since && $2 - since > streak) streak = $2 - since; since = 0}
     END {
-      printf "health: %d consultas, %d acima de 5 s, pior %.2f s, maior sequência de falhas %.1f s
-", n, bad, max, streak
+      printf "health: %d consultas, %d acima de 5 s, pior %.2f s, maior sequência de falhas %.1f s\n", n, bad, max, streak
       exit !(n > 0 && bad <= failures && streak < limit)
     }' "$health" || fail "health check fora do limite"
 }
