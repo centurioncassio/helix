@@ -17,6 +17,10 @@ from websockets.sync.client import connect
 QUEUE_TITLE = "Fila de exceções"
 
 
+class QueueNotShownError(Exception):
+    """The page opened without the processed queue."""
+
+
 def wait_until_up(url: str, timeout: float) -> float:
     """Seconds until the health endpoint and the page answer 200."""
     started = time.monotonic()
@@ -59,25 +63,31 @@ def open_queue(url: str, timeout: float) -> tuple[list[str], list[str]]:
                         alerts.append(element.exception.message)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(prog="helix.demo.smoke", description=__doc__)
-    parser.add_argument("url")
-    parser.add_argument("--timeout", type=float, default=300.0)
-    args = parser.parse_args()
-    url = args.url.rstrip("/")
-
-    boot = wait_until_up(url, args.timeout)
+def visit_queue(url: str, timeout: float) -> None:
+    """One visit: wait for the page, open the queue and print the timings."""
+    boot = wait_until_up(url, timeout)
     started = time.monotonic()
-    headings, alerts = open_queue(url, args.timeout)
+    headings, alerts = open_queue(url, timeout)
     result = {
         "up_seconds": round(boot, 1),
         "first_page_seconds": round(time.monotonic() - started, 1),
         "queue_documents": len(headings) - 1,
         "alerts": alerts,
     }
-    print(json.dumps(result, ensure_ascii=False))
+    print(json.dumps(result, ensure_ascii=False), flush=True)
     if QUEUE_TITLE not in headings or len(headings) < 2 or alerts:
-        sys.exit("the page did not show the processed queue")
+        raise QueueNotShownError("the page did not show the processed queue")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="helix.demo.smoke", description=__doc__)
+    parser.add_argument("url")
+    parser.add_argument("--timeout", type=float, default=300.0)
+    args = parser.parse_args()
+    try:
+        visit_queue(args.url.rstrip("/"), args.timeout)
+    except QueueNotShownError as error:
+        sys.exit(str(error))
 
 
 if __name__ == "__main__":
