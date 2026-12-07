@@ -135,3 +135,48 @@ def test_xml_direto_flow_reaches_the_schedule_and_approvals(
     rows = at.table[0].value.to_dict("records")
     assert len(rows) == 1 and rows[0]["Situação"] in {"Pronto", "Aprovado"}
     assert not at.exception
+
+
+def test_wrong_installment_amount_is_r06_and_the_form_stays_until_the_nfe_reconciles(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    pdf = (DEMO / "escaneado" / "danfe_escaneado_0006.pdf").read_bytes()
+    doc_id = client.post(
+        "/api/v1/documents", files={"file": ("d.pdf", pdf)}, data={"kind": "nfe"}
+    ).json()["document_id"]
+    assert _work(engine, tmp_path) == "exception"
+    truth = json.loads((DEMO / "gabarito" / "nfe_0006.json").read_text("utf-8"))["expected_fields"]
+    right = truth["duplicatas"][0]["amount"]
+
+    at = _app(client)
+    at.text_input(key=f"dup-0-amount-{doc_id}").set_value("1.00")
+    at.button(key=f"confirm-{doc_id}").click().run()
+    assert not at.exception and not at.error
+    assert _work(engine, tmp_path) == "exception"
+    doc = client.get(f"/api/v1/documents/{doc_id}").json()
+    assert "R06" in [f["code"] for f in doc["findings"]]
+
+    at = _app(client)
+    assert at.text_input(key=f"dup-0-amount-{doc_id}").value == "1.00"
+    at.text_input(key=f"dup-0-amount-{doc_id}").set_value(right)
+    at.button(key=f"confirm-{doc_id}").click().run()
+    assert not at.exception and not at.error
+    assert _work(engine, tmp_path) == "reconciled"
+
+
+def test_exception_title_and_api_error_are_shown_as_plain_text(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    data = (DEMO / "nfe" / "nfe_0004.xml").read_bytes()
+    bad = data.replace(f"<xPed>{REAL_REF}</xPed>".encode(), b"<xPed>fffffffffffffff</xPed>")
+    name = "x.xml"
+    client.post("/api/v1/documents", files={"file": (name, bad)}, data={"kind": "nfe"})
+    assert _work(engine, tmp_path) == "exception"
+    at = _app(client)
+    assert chr(92) + "(nfe" in at.subheader[0].value
+    doc_id = client.get("/api/v1/exceptions").json()[0]["id"]
+    at.text_input(key=f"name-{doc_id}").set_value("total")
+    at.text_input(key=f"value-{doc_id}").set_value("**[b](http://y)**")
+    at.button(key=f"correct-{doc_id}").click().run()
+    assert at.error
+    assert "[b](http://y)" not in at.error[0].value

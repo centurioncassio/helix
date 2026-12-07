@@ -48,6 +48,9 @@ class Extraction:
         object.__setattr__(self, "fields", MappingProxyType(dict(self.fields)))
 
 
+DANFE_WITHOUT_INSTALLMENTS = "installments missing in the DANFE"
+
+
 def confirmation_needed(source: ExtractionSource, invoice: InvoiceFields) -> tuple[Finding, ...]:
     """No rule can confirm the due dates an AI read in a DANFE, so a human does (ADR-0009, #88).
 
@@ -80,6 +83,7 @@ def human_extraction(
     """A human correction: the fields must still parse as a valid document of its kind.
 
     The issue keeps the precision of the source: an XML has date and time, a DANFE only the date.
+    A DANFE needs installments: without them it would reconcile with no payable and block its XML.
     """
     parsed = parse_fields(kind, fields)
     if isinstance(parsed, InvoiceFields):
@@ -87,6 +91,8 @@ def human_extraction(
         if has_time != (format is DocumentFormat.XML):
             expected = "date and time" if format is DocumentFormat.XML else "the date only"
             raise InvariantViolationError(f"issued_at of an NF-e {format} must have {expected}")
+        if format is not DocumentFormat.XML and not parsed.installments:
+            raise InvariantViolationError(DANFE_WITHOUT_INSTALLMENTS)
     return Extraction(document_id, version, fields, ExtractionSource.HUMAN, at, created_by=user_id)
 
 

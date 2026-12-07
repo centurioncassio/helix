@@ -1,6 +1,7 @@
 """#88: DANFE read by code (native PDF) and by AI (scan), both without inventing a field."""
 
 import json
+import re
 from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -15,6 +16,7 @@ from helix.adapters.extraction.danfe_pdf import read_danfe
 from helix.adapters.extraction.llm.extractor import read_scanned_danfe
 from helix.adapters.extraction.llm.provider import LLMRequest, LLMResponse, RecordedProvider
 from helix.adapters.extraction.nfe_xml import read_nfe, to_invoice
+from helix.generator.danfe import render_danfe
 
 DEMO = Path("data/demo")
 NATIVE = DEMO / "danfe" / "danfe_0004.pdf"
@@ -156,3 +158,29 @@ def test_scanned_without_recording_is_an_exception(tmp_path: Path) -> None:
     fields, findings = read_scanned_danfe(b"x", RecordedProvider(tmp_path))
     assert fields is None
     assert [f.code for f in findings] == ["R08"]
+
+
+def test_native_danfe_of_many_pages_is_read_whole() -> None:
+    xml = (DEMO / "nfe" / "nfe_0004.xml").read_text("utf-8")
+    item = re.search(r"    <det nItem=\"1\">.*?</det>\n", xml, re.DOTALL)
+    assert item
+    items = "".join(item.group(0).replace('nItem="1"', f'nItem="{n}"') for n in range(1, 41))
+    xml = xml.replace(item.group(0), items)
+    xml = xml.replace(
+        "<vProd>99.95</vProd>\n        <vFrete>23.28",
+        "<vProd>3998.00</vProd>\n        <vFrete>931.20",
+    )
+    xml = xml.replace("123.23", "4929.20")
+    dup = re.search(r"      <dup>.*?</dup>\n", xml, re.DOTALL)
+    assert dup
+    second = dup.group(0).replace("<nDup>001", "<nDup>002")
+    halves = dup.group(0).replace("4929.20", "2464.60") + second.replace("4929.20", "2464.60")
+    xml = xml.replace(dup.group(0), halves)
+    expected, _ = to_invoice(read_nfe(xml.encode()))
+    pdf = render_danfe(xml)
+    assert len(re.findall(rb"/Type\s*/Page\b", pdf)) > 1
+    danfe, problems = read_danfe(pdf)
+    assert problems == () and danfe is not None and expected is not None
+    assert (danfe.items_total, len(danfe.installments)) == (expected.items_total, 2)
+    assert danfe.installments == expected.installments
+    assert danfe.total == expected.total == Decimal("4929.20")

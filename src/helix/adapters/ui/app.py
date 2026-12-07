@@ -1,6 +1,7 @@
 """Streamlit entrypoint: `streamlit run src/helix/adapters/ui/app.py` (env HELIX_API_URL)."""
 
 import os
+import re
 from typing import Any
 
 import httpx
@@ -43,11 +44,26 @@ def _api(user_id: str) -> HelixApi:
     return HelixApi(http, user_id)
 
 
+def _plain(text: str) -> str:
+    """Text from the document, the file name or the API, shown as text and never as Markdown."""
+    return re.sub(r"[^\w\s]", lambda m: chr(92) + m.group(0), text)
+
+
+def _installments_editable(doc: dict[str, Any]) -> bool:
+    """A DANFE keeps its installment form until the NF-e reconciles: a typo must be fixable."""
+    fields = doc.get("extracted_fields") or {}
+    return (
+        doc["kind"] == "nfe"
+        and doc["format"] != "xml"
+        and isinstance(fields.get("installments"), list)
+    )
+
+
 def _guard(action: object) -> None:
     try:
         action()  # type: ignore[operator]
     except ApiError as exc:
-        st.error(str(exc))
+        st.error(_plain(str(exc)))
     else:
         st.rerun()
 
@@ -91,12 +107,12 @@ def _exceptions_page(api: HelixApi) -> None:
         st.info("Nenhuma exceção pendente.")
     for doc in docs:
         with st.container(border=True):
-            st.subheader(f"{doc['original_name']} ({doc['kind']})")
+            st.subheader(_plain(f"{doc['original_name']} ({doc['kind']})"))
             for f in doc["findings"]:
                 st.markdown(f"- {business_reason(f['code'])}")
                 st.text(f"Detalhe: {f['reason']}")  # may quote the document: never as Markdown
             key = doc["id"]
-            if any(f["code"] == "CONFIRMATION_REQUIRED" for f in doc["findings"]):
+            if _installments_editable(doc):
                 _confirmation_form(api, doc)
             else:
                 name = st.text_input("Campo a corrigir", key=f"name-{key}")
@@ -154,7 +170,7 @@ def main() -> None:
             "Agenda de pagamentos": _schedule_page,
         }[page](api)
     except (ApiError, httpx.HTTPError) as exc:
-        st.error(f"Falha ao consultar a API: {exc}")
+        st.error(f"Falha ao consultar a API: {_plain(str(exc))}")
 
 
 main()

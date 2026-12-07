@@ -13,6 +13,7 @@ from decimal import Decimal
 from helix.adapters.extraction.boleto_pdf import pdf_text
 from helix.domain.document import Finding
 from helix.domain.errors import InvariantViolationError
+from helix.domain.extraction import DANFE_WITHOUT_INSTALLMENTS
 from helix.domain.matching import Installment
 from helix.domain.rules.nfe import ERROR, InvoiceFields
 
@@ -70,7 +71,7 @@ def check_danfe(raw: RawDanfe) -> tuple[InvoiceFields | None, tuple[Finding, ...
         except InvariantViolationError as exc:
             findings.append(Finding("R08", ERROR, f"duplicata {number!r} malformed: {exc}"))
     if not raw.installments:
-        findings.append(Finding("R08", ERROR, "installments missing in the DANFE"))
+        findings.append(Finding("R08", ERROR, DANFE_WITHOUT_INSTALLMENTS))
     required = {
         "access_key": raw.access_key,
         "issuer_cnpj": raw.issuer_cnpj,
