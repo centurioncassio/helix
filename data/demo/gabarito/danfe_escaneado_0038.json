@@ -1,0 +1,45 @@
+{
+  "danfe_of": "nfe/nfe_0038.xml",
+  "expected_fields": {
+    "access_key": "53171118057774000114550010000000391199381081",
+    "duplicatas": [
+      {
+        "amount": "49.82",
+        "due_date": "2017-12-29",
+        "number": "001"
+      }
+    ],
+    "issued_at": "2017-11-29T01:21:20",
+    "issuer_cnpj": "18057774000114",
+    "number": "39",
+    "order_reference": "6387cf0ea60d024",
+    "recipient_cnpj": "99999999000191",
+    "series": "1",
+    "total": "49.82"
+  },
+  "file": "escaneado/danfe_escaneado_0038.pdf",
+  "injected_errors": [],
+  "kind": "danfe_escaneado",
+  "order_reference": "6387cf0ea60d024f1714f7dab43fd211",
+  "scan": {
+    "blur_radius": 0.78,
+    "jpeg_quality": 40,
+    "noise": 0.097,
+    "rotation_degrees": 2.85
+  },
+  "scan_of": "danfe/danfe_0038.pdf",
+  "source_order": {
+    "expected_value": "49.82",
+    "order_id": "6387cf0ea60d024f1714f7dab43fd211",
+    "purchased_at": "2017-11-24T00:55:39",
+    "seller_id": "768de2a4fc06aacecb9a586ccc30746a"
+  },
+  "supplier": {
+    "bank_code": "903",
+    "bank_name": "Banco Horizonte (ficticio)",
+    "cnpj": "18057774000114",
+    "fictitious": true,
+    "name": "FORNECEDOR 768DE2A4 (FICTICIO)",
+    "seller_id": "768de2a4fc06aacecb9a586ccc30746a"
+  }
+}

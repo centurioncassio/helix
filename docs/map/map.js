@@ -68,12 +68,12 @@ window.PROJECT_MAP = {
         {
           "id": "gerador",
           "title": "Gerador de documentos",
-          "tech": "nfelib · brazilfiscalreport · Pillow",
-          "status": "doing",
+          "tech": "nfelib · brazilfiscalreport · Pillow · pypdfium2",
+          "status": "done",
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
-          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML via brazilfiscalreport; boleto FEBRABAN em PDF nativo escrito à mão, 3 estilos, um por duplicata de NF-e limpa, fator de vencimento na base nova (2025-02-22); 1 em 4 boletos ganha cópia escaneada (Pillow: rotação, ruído, desfoque, JPEG, PDF só imagem); DANFE escaneado na #81; semente fixa.",
+          "how": "XML NF-e 4.00 via nfelib validado no XSD oficial; DANFE do mesmo XML via brazilfiscalreport; boleto FEBRABAN em PDF nativo escrito à mão, 3 estilos, um por duplicata de NF-e limpa, fator de vencimento na base nova (2025-02-22); 1 em 4 boletos ganha cópia escaneada (Pillow: rotação, ruído, desfoque, JPEG, PDF só imagem); 1 em 4 DANFEs ganha cópia escaneada (pypdfium2 rasteriza a 150 dpi, mesmos efeitos; escaneado/danfe_escaneado_NNNN.pdf); semente fixa, com fluxo aleatório próprio para não mudar os demais arquivos.",
           "adrs": [
             "0007"
           ],
@@ -112,7 +112,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "DANFE escaneado",
-              "status": "todo",
+              "status": "done",
               "issue": 81
             }
           ]
@@ -121,11 +121,11 @@ window.PROJECT_MAP = {
           "id": "gabarito",
           "title": "Gabarito e erros injetados",
           "tech": "JSON por documento",
-          "status": "doing",
+          "status": "done",
           "summary": "Guarda a resposta certa de cada documento",
           "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado, data incoerente e boleto com valor ou vencimento divergente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
-          "how": "JSON por documento (NF-e, DANFE, boleto, boleto escaneado) com campos esperados e erros injetados; DANFE e escaneado repetem os campos do original e apontam para ele; mesma semente dos documentos.",
+          "how": "JSON por documento (NF-e, DANFE, DANFE escaneado, boleto, boleto escaneado) com campos esperados e erros injetados; DANFE e escaneado repetem os campos do original e apontam para ele; mesma semente dos documentos.",
           "adrs": [
             "0007"
           ],
@@ -157,7 +157,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Gabarito de DANFE escaneado",
-              "status": "todo",
+              "status": "done",
               "issue": 81
             }
           ]

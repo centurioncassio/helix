@@ -16,7 +16,7 @@ from helix.generator.danfe import render_danfe
 from helix.generator.identity import VERTEX_CNPJ, supplier_for
 from helix.generator.nfe import NfeResult, NfeSpec, render_nfe, validate_against_xsd
 from helix.generator.olist import SupplierOrder
-from helix.generator.scan import scan_rows
+from helix.generator.scan import scan_pdf, scan_rows
 
 DEFAULT_SEED = 7
 DEFAULT_COUNT = 100
@@ -57,6 +57,8 @@ _BOLETO_SLOT_ERRORS = {
 }
 _SCAN_CYCLE = 4
 _SCAN_SLOT = 1  # this boleto of each cycle also gets a scanned copy
+_DANFE_SCAN_CYCLE = 4
+_DANFE_SCAN_SLOT = 2  # this DANFE of each cycle also gets a scanned copy
 
 
 @dataclass(frozen=True)
@@ -240,6 +242,7 @@ def generate_batch(
     # Own stream, so adding boletos never changes the NF-e bytes of a given seed.
     boleto_rng = random.Random(f"{seed}:boleto")  # noqa: S311  # reproducible data, not security
     scan_rng = random.Random(f"{seed}:scan")  # noqa: S311  # reproducible data, not security
+    danfe_scan_rng = random.Random(f"{seed}:scan_danfe")  # noqa: S311  # reproducible data
     boleto_count = 0
     known_refs = frozenset(_order_ref(o.order_id) for o in orders)
     chosen = rng.sample(orders, count)
@@ -265,8 +268,26 @@ def generate_batch(
         danfe_truth = _truth(f"danfe/{danfe}.pdf", spec, result, errors, extra)
         danfe_truth["kind"] = "danfe"
         danfe_truth["danfe_of"] = f"nfe/{name}.xml"
-        files.append(GeneratedFile(f"danfe/{danfe}.pdf", render_danfe(result.xml)))
+        danfe_pdf = render_danfe(result.xml)
+        files.append(GeneratedFile(f"danfe/{danfe}.pdf", danfe_pdf))
         files.append(GeneratedFile(f"gabarito/{danfe}.json", _dump(danfe_truth)))
+        if index % _DANFE_SCAN_CYCLE == _DANFE_SCAN_SLOT:
+            scan = scan_pdf(danfe_pdf, danfe_scan_rng)
+            scanned = f"danfe_escaneado_{index:04d}"
+            scan_truth = {
+                **danfe_truth,
+                "file": f"escaneado/{scanned}.pdf",
+                "kind": "danfe_escaneado",
+                "scan_of": f"danfe/{danfe}.pdf",
+                "scan": {
+                    "rotation_degrees": scan.rotation,
+                    "noise": scan.noise,
+                    "blur_radius": scan.blur,
+                    "jpeg_quality": scan.jpeg_quality,
+                },
+            }
+            files.append(GeneratedFile(f"escaneado/{scanned}.pdf", scan.pdf))
+            files.append(GeneratedFile(f"gabarito/{scanned}.json", _dump(scan_truth)))
         if not errors:
             boletos = _boletos(spec, result, f"nfe/{name}.xml", boleto_count, boleto_rng, scan_rng)
             boleto_count += sum(f.name.startswith("boleto/") for f in boletos)

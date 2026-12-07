@@ -1,8 +1,10 @@
 import hashlib
 import io
 import json
+import random
 from pathlib import Path
 
+from fpdf import FPDF
 from pypdf import PdfReader
 
 from helix.domain.rules.check_digits import (
@@ -13,6 +15,7 @@ from helix.domain.rules.check_digits import (
 from helix.generator.batch import generate_batch, write_batch
 from helix.generator.nfe import validate_against_xsd
 from helix.generator.olist import SupplierOrder
+from helix.generator.scan import scan_pdf
 
 COUNT = 40
 
@@ -136,7 +139,11 @@ def test_one_danfe_per_nfe_with_the_same_expected_fields(
     supplier_orders: list[SupplierOrder],
 ) -> None:
     files = _files(supplier_orders)
-    danfes = [json.loads(c) for n, c in files.items() if n.startswith("gabarito/danfe_")]
+    danfes = [
+        t
+        for t in (json.loads(c) for n, c in files.items() if n.startswith("gabarito/danfe_"))
+        if t["kind"] == "danfe"
+    ]
     assert len(danfes) == COUNT
     for t in danfes:
         source = json.loads(
@@ -164,3 +171,33 @@ def test_scanned_copies_are_image_only_and_keep_the_boleto_fields(
         assert page.extract_text() == ""
         assert len(page.images) == 1
         assert -3 <= t["scan"]["rotation_degrees"] <= 3
+
+
+def test_scanned_danfe_is_image_only_and_keeps_the_nfe_truth(
+    supplier_orders: list[SupplierOrder],
+) -> None:
+    files = _files(supplier_orders)
+    scans = [json.loads(c) for n, c in files.items() if n.startswith("gabarito/danfe_escaneado_")]
+    assert scans
+    for t in scans:
+        original = json.loads(
+            files[t["scan_of"].replace("danfe/", "gabarito/").replace(".pdf", ".json")]
+        )
+        assert t["kind"] == "danfe_escaneado"
+        assert t["expected_fields"] == original["expected_fields"]
+        assert t["injected_errors"] == original["injected_errors"]
+        page = PdfReader(io.BytesIO(files[t["file"]])).pages[0]
+        assert page.extract_text() == ""
+        assert len(page.images) == 1
+        assert -3 <= t["scan"]["rotation_degrees"] <= 3
+
+
+def test_scan_pdf_keeps_every_page() -> None:
+    pages = 2
+    pdf = FPDF()
+    for _ in range(pages):
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=12)
+        pdf.cell(text="page")
+    scan = scan_pdf(bytes(pdf.output()), random.Random(1))  # noqa: S311  # reproducible test data
+    assert len(PdfReader(io.BytesIO(scan.pdf)).pages) == pages
