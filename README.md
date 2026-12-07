@@ -132,7 +132,7 @@ Automação é a parte dos documentos conciliada sem ação humana. O lote tem e
 |---|---|---|
 | Leitura de uma NF-e em XML, p95 | 0,045 s (meta: até 1 s) | eval acima, Windows 11 |
 | Resposta da IA por boleto escaneado, mediana | 1,89 s (60 chamadas) | [PR #83](https://github.com/centurioncassio/helix/pull/83), ao vivo |
-| Página da demo com 3 visitas simultâneas, 0,1 CPU | 18,8 a 19,7 s | [run 47923544707](https://github.com/centurioncassio/helix/actions/runs/47923544707) do CI |
+| Página da demo com 3 visitas simultâneas, 0,1 CPU | 16,9 a 27,4 s | runs [47923544707](https://github.com/centurioncassio/helix/actions/runs/47923544707), [47946730253](https://github.com/centurioncassio/helix/actions/runs/47946730253) e [47947873568](https://github.com/centurioncassio/helix/actions/runs/47947873568) do CI |
 
 ## Decisões de destaque
 | Decisão | Por quê |
@@ -160,7 +160,7 @@ O modelo de ameaças está em [docs/threats.md](docs/threats.md). Em resumo:
 **Demo pública, quando estiver no ar** ([ADR-0014](docs/adr/0014-deploy.md))
 - Dorme após 15 minutos sem acesso e leva cerca de 1 minuto para acordar.
 - Todo reinício volta ao lote original: o que você mudou se perde.
-- O servidor gratuito tem 0,1 CPU: com 3 visitas simultâneas, a página levou 18,8 a 19,7 s no CI. O tempo no Render ainda não foi medido.
+- O servidor gratuito tem 0,1 CPU: com 3 visitas simultâneas, a página levou de 16,9 a 27,4 s em três runs do CI. O tempo no Render ainda não foi medido.
 - São 5 envios por sessão. Escaneado sem resposta gravada vai para a fila, para preenchimento à mão.
 
 **Limitações conhecidas**

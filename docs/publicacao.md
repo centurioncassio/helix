@@ -27,6 +27,13 @@ Com o repositório público, qualquer pessoa lê esse e-mail.
 
 Na opção C, o GitHub diz que o suporte só remove dado sensível quando o risco não se resolve de outra forma ([documentação](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository), lida em 2026-12-07). Publicar num repositório novo, só com o histórico limpo, evita os heads de PR, mas perde issues e PRs, que são parte da vitrine.
 
+Passos da opção B (e também da C, para os commits novos):
+1. No GitHub, **Settings → Emails**: marque "Keep my email addresses private" e copie o endereço `...@users.noreply.github.com` mostrado ali.
+2. No repositório: `git config user.email "<endereço noreply copiado>"`.
+3. Confira no próximo commit: `git log -1 --format="%ae %ce"`.
+
+As contagens da tabela são de 2026-12-07 e crescem a cada commit de branch; refaça-as no dia da publicação.
+
 - [ ] Decisão: A / B / C
 
 ### BLOQUEIO 2: licença do código
@@ -54,7 +61,7 @@ Licença conferida em 2026-12-07 na API pública do Kaggle: **CC BY-NC-SA 4.0**,
 | Base original fora do git | Baixada por script, `data/raw/` ignorado |
 
 ## 2. Deploy
-- [ ] CI da `main` verde. O run [47941129830](https://github.com/centurioncassio/helix/actions/runs/47941129830), do commit `80aa07e`, **falhou** no smoke da imagem pelo defeito já registrado na [#107](https://github.com/centurioncassio/helix/issues/107): 10 consultas de health, com mínimo de 12 e nenhuma falha. O Render só publica com o CI verde.
+- [ ] CI da `main` verde no dia do deploy: o Render só publica com o CI verde.
 - [ ] Siga [deploy.md](deploy.md) e registre a URL e a saída do smoke na #24.
 - [ ] Troque o aviso "Demo pública: pendente" do README pela URL e informe o tempo medido no Render.
 
