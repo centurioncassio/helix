@@ -1,10 +1,11 @@
-from datetime import datetime
+from dataclasses import replace
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
-from helix.domain.document import DocumentKind
+from helix.domain.document import DocumentFormat, DocumentKind
 from helix.domain.errors import InvariantViolationError
 from helix.domain.extraction import (
     Extraction,
@@ -42,12 +43,52 @@ def test_fields_round_trip_without_losing_decimals() -> None:
     assert invoice_to_fields(INVOICE)["total"] == "100.00"
 
 
+def test_issue_without_time_is_stored_and_read_back_as_a_date() -> None:
+    """#88: a DANFE prints no issue time, so none is stored."""
+    danfe = replace(INVOICE, issued_at=date(2026, 12, 1))
+    stored = invoice_to_fields(danfe)
+    assert stored["issued_at"] == "2026-12-01"
+    back = parse_invoice(stored).issued_at
+    assert back == date(2026, 12, 1) and not isinstance(back, datetime)
+
+
+def test_extraction_stored_before_the_date_only_issue_still_parses() -> None:
+    stored = {**invoice_to_fields(INVOICE), "issued_at": "2018-04-20T16:27:22-03:00"}
+    back = parse_invoice(stored).issued_at
+    assert isinstance(back, datetime)
+    assert back.isoformat() == "2018-04-20T16:27:22-03:00"
+
+
+@pytest.mark.parametrize(
+    ("format", "issued_at", "accepted"),
+    [
+        (DocumentFormat.XML, "2026-12-01T10:00:00+00:00", True),
+        (DocumentFormat.XML, "2026-12-01", False),
+        (DocumentFormat.PDF, "2026-12-01", True),
+        (DocumentFormat.PDF, "2026-12-01T00:00:00+00:00", False),
+        (DocumentFormat.IMAGE, "2026-12-01", True),
+    ],
+)
+def test_correction_keeps_the_issue_precision_of_the_source(
+    format: DocumentFormat, issued_at: str, accepted: bool
+) -> None:
+    fields = {**invoice_to_fields(INVOICE), "issued_at": issued_at}
+    if accepted:
+        e = human_extraction("d1", 2, fields, "u-a", DocumentKind.NFE, format, AT)
+        assert e.fields["issued_at"] == issued_at
+        return
+    with pytest.raises(InvariantViolationError, match="issued_at of an NF-e"):
+        human_extraction("d1", 2, fields, "u-a", DocumentKind.NFE, format, AT)
+
+
 @pytest.mark.parametrize(
     "patch",
     [
         {"total": "cem"},
         {"total": 100.0},  # money never as float
         {"issued_at": "2026-12-01T10:00:00"},  # naive datetime
+        {"issued_at": "20261201"},  # only YYYY-MM-DD is a date without time
+        {"issued_at": "2026-02-30"},
         {"installments": "001"},
         {"installments": [{"number": "001", "due_date": "x", "amount": "1.00"}]},
         {"number": ""},
@@ -66,10 +107,11 @@ def test_missing_boleto_field_is_refused() -> None:
 
 
 def test_human_extraction_must_parse_and_records_author() -> None:
-    e = human_extraction("d1", 2, boleto_to_fields(BOLETO), "u-a", DocumentKind.BOLETO, AT)
+    pdf = DocumentFormat.PDF
+    e = human_extraction("d1", 2, boleto_to_fields(BOLETO), "u-a", DocumentKind.BOLETO, pdf, AT)
     assert e.source is ExtractionSource.HUMAN and e.created_by == "u-a"
     with pytest.raises(InvariantViolationError):
-        human_extraction("d1", 2, {"amount": "1.00"}, "u-a", DocumentKind.BOLETO, AT)
+        human_extraction("d1", 2, {"amount": "1.00"}, "u-a", DocumentKind.BOLETO, pdf, AT)
 
 
 @pytest.mark.parametrize(

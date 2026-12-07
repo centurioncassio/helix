@@ -39,17 +39,30 @@ def scan_rows(rows: list[Row], rng: random.Random, faint: Sequence[Row] = ()) ->
     """Scan of `rows` in black; `faint` rows are near-white ink (hidden text, ADR-0012)."""
     width, height = (round(v * _SCALE) for v in _PAGE_POINTS)
     page = Image.new("L", (width, height), 255)
-    draw = ImageDraw.Draw(page)
-    for ink, group in ((0, rows), (_FAINT_INK, faint)):
-        for x, y, size, text in group:
-            font = ImageFont.load_default(size=size * _SCALE)
-            at = (x * _SCALE, (_PAGE_POINTS[1] - y - size) * _SCALE)
-            draw.text(at, text, fill=ink, font=font)
+    _stamp(page, _SCALE, rows, faint)
     return _degrade([page], rng, _DPI)
 
 
-def scan_pdf(pdf: bytes, rng: random.Random, dpi: int = _DANFE_DPI) -> ScanResult:
-    """Scan of every page of `pdf`, rasterized at `dpi`; one set of effects for the document."""
+def _stamp(page: Image.Image, scale: float, rows: Sequence[Row], faint: Sequence[Row]) -> None:
+    draw = ImageDraw.Draw(page)
+    for ink, group in ((0, rows), (_FAINT_INK, faint)):
+        for x, y, size, text in group:
+            font = ImageFont.load_default(size=size * scale)
+            at = (x * scale, (_PAGE_POINTS[1] - y - size) * scale)
+            draw.text(at, text, fill=ink, font=font)
+
+
+def scan_pdf(
+    pdf: bytes,
+    rng: random.Random,
+    dpi: int = _DANFE_DPI,
+    extra: Sequence[Row] = (),
+    faint: Sequence[Row] = (),
+) -> ScanResult:
+    """Scan of every page of `pdf`, rasterized at `dpi`; one set of effects for the document.
+
+    `extra` rows are stamped in black and `faint` ones in near-white ink on the first page.
+    """
     document = pdfium.PdfDocument(pdf)
     try:
         pages = [
@@ -58,6 +71,7 @@ def scan_pdf(pdf: bytes, rng: random.Random, dpi: int = _DANFE_DPI) -> ScanResul
         ]
     finally:
         document.close()
+    _stamp(pages[0], dpi / 72, extra, faint)
     return _degrade(pages, rng, dpi)
 
 

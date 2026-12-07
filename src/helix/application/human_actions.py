@@ -15,7 +15,7 @@ from helix.adapters.db.extractions import latest_extraction
 from helix.adapters.db.payables import commit_payable_transition, load_payable
 from helix.domain.audit import User
 from helix.domain.document import Document
-from helix.domain.extraction import human_extraction
+from helix.domain.extraction import human_extraction, require_confirmed_installments
 from helix.domain.payable import Payable
 
 
@@ -63,10 +63,13 @@ def correct_document(
     if source is None:
         raise LookupError(f"document {document_id} not found")
     latest = latest_extraction(engine, document_id)
+    require_confirmed_installments(latest, patch)
     before = {} if latest is None else dict(latest.fields)
     after = {**before, **patch}
     transition = source.correct(user, before, after, at)
     version = 1 if latest is None else latest.version + 1
-    extraction = human_extraction(document_id, version, after, user.id, source.kind, at)
+    extraction = human_extraction(
+        document_id, version, after, user.id, source.kind, source.format, at
+    )
     commit_correction(engine, source, transition, extraction)
     return transition.entity

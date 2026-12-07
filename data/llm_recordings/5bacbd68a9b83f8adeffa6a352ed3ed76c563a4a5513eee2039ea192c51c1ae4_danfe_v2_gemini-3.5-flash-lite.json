@@ -1,0 +1,7 @@
+{
+  "input_tokens": 1163,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 361,
+  "prompt_version": "danfe_v2",
+  "text": "{\n  \"access_key\": \"3518 0393 8393 4500 0114 5500 1000 0000 5913 7502 9218\",\n  \"issuer_cnpj\": \"93.839.345/0001-14\",\n  \"recipient_cnpj\": \"99.999.999/0001-91\",\n  \"number\": \"59\",\n  \"series\": \"1\",\n  \"issue_date\": \"2018-03-01\",\n  \"total\": \"175.90\",\n  \"freight\": \"18.00\",\n  \"insurance\": \"0.00\",\n  \"discount\": \"0.00\",\n  \"other_expenses\": \"0.00\",\n  \"ipi\": \"0.00\",\n  \"icms_st\": \"0.00\",\n  \"order_reference\": \"c19c55592299c2b3c838a4b77b639cd3\",\n  \"item_totals\": [\n    \"157.90\"\n  ],\n  \"installments\": [\n    {\n      \"number\": \"001\",\n      \"due_date\": \"2018-03-31\",\n      \"amount\": \"175.90\"\n    }\n  ]\n}"
+}

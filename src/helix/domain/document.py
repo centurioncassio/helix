@@ -57,6 +57,7 @@ ACCEPTED_FORMATS: dict[DocumentKind, frozenset[DocumentFormat]] = {
 UNMATCHED_BOLETO_REASON = "no payable matches this boleto"
 EXTRACTION_FAILED = "EXTRACTION_FAILED"
 PROCESSING_FAILED = "PROCESSING_FAILED"
+CONFIRMATION_REQUIRED = "CONFIRMATION_REQUIRED"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 

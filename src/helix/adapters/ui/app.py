@@ -1,6 +1,8 @@
 """Streamlit entrypoint: `streamlit run src/helix/adapters/ui/app.py` (env HELIX_API_URL)."""
 
 import os
+import re
+from typing import Any
 
 import httpx
 import streamlit as st
@@ -9,6 +11,22 @@ from helix.adapters.ui.client import ApiError, HelixApi
 from helix.adapters.ui.reasons import business_reason
 
 USERS = {"Ana Analista": "u-analyst-1", "Bruno Analista": "u-analyst-2", "Gil Gestor": "u-manager"}
+INVOICE_LABELS = {
+    "access_key": "Chave de acesso",
+    "issuer_cnpj": "CNPJ do emitente",
+    "recipient_cnpj": "CNPJ do destinatário",
+    "number": "Número",
+    "series": "Série",
+    "issued_at": "Emissão (AAAA-MM-DD)",
+    "order_reference": "Pedido",
+    "items_total": "Soma dos itens (R$)",
+    "total": "Total da nota (R$)",
+}
+INSTALLMENT_LABELS = {
+    "number": "Duplicata",
+    "due_date": "Vencimento (AAAA-MM-DD)",
+    "amount": "Valor (R$)",
+}
 PAYABLE_STATES = {
     "awaiting_boleto": "Aguardando boleto",
     "ready": "Pronto",
@@ -26,13 +44,60 @@ def _api(user_id: str) -> HelixApi:
     return HelixApi(http, user_id)
 
 
+def _plain(text: str) -> str:
+    """Text from the document, the file name or the API, shown as text and never as Markdown."""
+    return re.sub(r"[^\w\s]", lambda m: chr(92) + m.group(0), text)
+
+
+def _installments_editable(doc: dict[str, Any]) -> bool:
+    """A DANFE keeps its installment form until the NF-e reconciles: a typo must be fixable."""
+    fields = doc.get("extracted_fields") or {}
+    return (
+        doc["kind"] == "nfe"
+        and doc["format"] != "xml"
+        and isinstance(fields.get("installments"), list)
+    )
+
+
 def _guard(action: object) -> None:
     try:
         action()  # type: ignore[operator]
     except ApiError as exc:
-        st.error(str(exc))
+        st.error(_plain(str(exc)))
     else:
         st.rerun()
+
+
+def _confirmation_form(api: HelixApi, doc: dict[str, Any]) -> None:
+    """What the AI read, prefilled and editable; confirming sends the installments, even unchanged.
+
+    The values come from the document (untrusted): they only go into input widgets, which show
+    plain text, never into Markdown or HTML.
+    """
+    key, read = doc["id"], doc["extracted_fields"]
+    patch: dict[str, Any] = {}
+    columns = st.columns(3)
+    for i, (name, label) in enumerate(INVOICE_LABELS.items()):
+        before = read.get(name) or ""
+        value = columns[i % 3].text_input(label, value=before, key=f"field-{name}-{key}")
+        if value != before:
+            patch[name] = value
+    known = read["installments"]
+    count = st.number_input(
+        "Quantidade de duplicatas", min_value=1, value=len(known), step=1, key=f"count-{key}"
+    )
+    installments = []
+    for n in range(int(count)):
+        row = known[n] if n < len(known) else {}
+        cells = zip(st.columns(3), INSTALLMENT_LABELS.items(), strict=True)
+        installments.append(
+            {
+                name: cell.text_input(label, value=row.get(name, ""), key=f"dup-{n}-{name}-{key}")
+                for cell, (name, label) in cells
+            }
+        )
+    if st.button("Confirmar campos conferidos", key=f"confirm-{key}", type="primary"):
+        _guard(lambda: api.correct(key, {**patch, "installments": installments}))
 
 
 def _exceptions_page(api: HelixApi) -> None:
@@ -42,15 +107,18 @@ def _exceptions_page(api: HelixApi) -> None:
         st.info("Nenhuma exceção pendente.")
     for doc in docs:
         with st.container(border=True):
-            st.subheader(f"{doc['original_name']} ({doc['kind']})")
+            st.subheader(_plain(f"{doc['original_name']} ({doc['kind']})"))
             for f in doc["findings"]:
                 st.markdown(f"- {business_reason(f['code'])}")
-                st.caption(f"Detalhe: {f['reason']}")
+                st.text(f"Detalhe: {f['reason']}")  # may quote the document: never as Markdown
             key = doc["id"]
-            name = st.text_input("Campo a corrigir", key=f"name-{key}")
-            value = st.text_input("Novo valor", key=f"value-{key}")
-            if st.button("Corrigir", key=f"correct-{key}"):
-                _guard(lambda d=doc, n=name, v=value: api.correct(d["id"], {n: v}))
+            if _installments_editable(doc):
+                _confirmation_form(api, doc)
+            else:
+                name = st.text_input("Campo a corrigir", key=f"name-{key}")
+                value = st.text_input("Novo valor", key=f"value-{key}")
+                if st.button("Corrigir", key=f"correct-{key}"):
+                    _guard(lambda d=doc, n=name, v=value: api.correct(d["id"], {n: v}))
             why = st.text_input("Motivo da rejeição", key=f"why-{key}")
             if st.button("Rejeitar", key=f"reject-{key}"):
                 _guard(lambda d=doc, w=why: api.reject(d["id"], w))
@@ -102,7 +170,7 @@ def main() -> None:
             "Agenda de pagamentos": _schedule_page,
         }[page](api)
     except (ApiError, httpx.HTTPError) as exc:
-        st.error(f"Falha ao consultar a API: {exc}")
+        st.error(f"Falha ao consultar a API: {_plain(str(exc))}")
 
 
 main()

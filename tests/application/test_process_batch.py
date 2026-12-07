@@ -15,6 +15,7 @@ from alembic.config import Config
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
+from helix.adapters.db.documents import load_document
 from helix.adapters.db.engine import make_engine
 from helix.adapters.db.extractions import latest_extraction
 from helix.adapters.db.models import (
@@ -26,12 +27,15 @@ from helix.adapters.db.models import (
     SupplierRow,
 )
 from helix.adapters.extraction.llm.provider import RecordedProvider
-from helix.adapters.extraction.readers import default_readers, scanned_reader
+from helix.adapters.extraction.readers import default_readers, scanned_danfe_reader, scanned_reader
 from helix.adapters.ingestion.upload import ingest_upload
+from helix.application.human_actions import correct_document
 from helix.application.process_document import Processor
 from helix.application.verify_trail import verify_trail
 from helix.application.worker import RetryPolicy, run_once
-from helix.domain.document import DocumentKind
+from helix.domain.audit import Role, User
+from helix.domain.document import DocumentKind, DocumentState
+from helix.domain.errors import InvariantViolationError
 from helix.domain.extraction import parse_boleto
 from helix.generator.batch import DEFAULT_SEED
 from helix.generator.boleto import BoletoSpec, render_boleto
@@ -41,6 +45,7 @@ from .test_reconcile_nfe import AT, DEMO
 
 _ROOT = Path(__file__).resolve().parents[2]
 LIMIT = Decimal("150.00")
+SAME_NFE = "0006"  # clean NF-e with a scanned DANFE that the recorded model reads right
 
 
 @pytest.fixture
@@ -441,3 +446,136 @@ def test_scanned_boletos_reconcile_by_the_same_rules_and_wrong_order_id_never_ma
     assert tally["false_positive"] == 0
     assert tally["matched"] > 0
     assert tally["wrong_order_id_barred"] + tally["wrong_order_id_barred_with_C02"] == 9
+
+
+def _danfe_uploads(engine: Engine, tmp_path: Path, files: list[str]) -> dict[str, DocumentRow]:
+    """Process one file at a time, in order; return the documents by file name."""
+    _seed_orders(engine, _truths())
+    storage = tmp_path / "storage"
+    provider = RecordedProvider(_ROOT / "data" / "llm_recordings")
+    readers = replace(default_readers(), danfe_scanned=scanned_danfe_reader(provider))
+    for i, file in enumerate(files):
+        with Session(engine) as s, s.begin():
+            at = AT + timedelta(seconds=i)
+            data = (DEMO / file).read_bytes()
+            ingest_upload(s, storage, data, Path(file).name, DocumentKind.NFE, at)
+        assert _drain(engine, Processor(engine, storage, readers, LIMIT)) == 1
+    with Session(engine) as s:
+        return {f"{d.original_name}": d for d in s.scalars(select(DocumentRow))}
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("nfe/nfe_{n}.xml", "danfe/danfe_{n}.pdf"),
+        ("danfe/danfe_{n}.pdf", "nfe/nfe_{n}.xml"),
+        ("nfe/nfe_{n}.xml", "escaneado/danfe_escaneado_{n}.pdf"),
+        ("danfe/danfe_{n}.pdf", "escaneado/danfe_escaneado_{n}.pdf"),
+    ],
+)
+def test_second_entry_of_the_same_nfe_is_c03_and_creates_no_payable(
+    engine: Engine, tmp_path: Path, first: str, second: str
+) -> None:
+    """#88: XML and DANFE of one NF-e share the access key, whatever arrives first."""
+    files = [first.format(n=SAME_NFE), second.format(n=SAME_NFE)]
+    docs = _danfe_uploads(engine, tmp_path, files)
+    one, two = (docs[Path(f).name] for f in files)
+    assert one.state == "reconciled", one.findings
+    assert two.state == "exception" and "C03" in {f["code"] for f in two.findings}
+    _assert_payables_only_of(engine, one.id)
+
+
+def _assert_payables_only_of(engine: Engine, document_id: str) -> None:
+    truth = json.loads((DEMO / "gabarito" / f"nfe_{SAME_NFE}.json").read_text("utf-8"))
+    with Session(engine) as s:
+        payables = list(s.scalars(select(PayableRow)))
+    assert {p.nfe_id for p in payables} == {document_id}
+    assert len(payables) == len(truth["expected_fields"]["duplicatas"]) > 0
+
+
+def _payable_count(engine: Engine) -> int:
+    with Session(engine) as s:
+        return s.scalar(select(func.count()).select_from(PayableRow)) or 0
+
+
+def _scan_processor(engine: Engine, tmp_path: Path) -> Processor:
+    provider = RecordedProvider(_ROOT / "data" / "llm_recordings")
+    readers = replace(default_readers(), danfe_scanned=scanned_danfe_reader(provider))
+    return Processor(engine, tmp_path / "storage", readers, LIMIT)
+
+
+@pytest.mark.parametrize("wrong_date", [False, True])
+def test_scanned_danfe_creates_payables_only_after_a_human_confirms(
+    engine: Engine, tmp_path: Path, wrong_date: bool
+) -> None:
+    """#88: exception -> confirm unchanged, or correct the misread dates -> reconciled."""
+    n = "0030" if wrong_date else SAME_NFE  # the recorded model misreads two due dates of 0030
+    name = f"danfe_escaneado_{n}.pdf"
+    doc = _danfe_uploads(engine, tmp_path, [f"escaneado/{name}"])[name]
+    assert doc.state == "exception"
+    assert [f["code"] for f in doc.findings] == ["CONFIRMATION_REQUIRED"]
+    read = latest_extraction(engine, doc.id)
+    assert read is not None and read.fields["installments"]
+    assert all(i["due_date"] in doc.findings[0]["reason"] for i in read.fields["installments"])
+    assert _payable_count(engine) == 0
+
+    user = User("u-analyst-1", "Ana", Role.ANALYST)
+    with pytest.raises(InvariantViolationError, match="installments"):  # another field only
+        correct_document(engine, doc.id, user, {"series": read.fields["series"]}, AT)
+    truth = json.loads((DEMO / "gabarito" / f"nfe_{n}.json").read_text("utf-8"))
+    right = truth["expected_fields"]["duplicatas"]
+    assert (read.fields["installments"] != right) == wrong_date
+    correct_document(engine, doc.id, user, {"installments": right}, AT)
+    assert _drain(engine, _scan_processor(engine, tmp_path)) == 1
+    with Session(engine) as s:
+        done = s.get_one(DocumentRow, doc.id)
+        assert (done.state, done.findings) == ("reconciled", [])
+        dues = sorted(p.due_date.isoformat() for p in s.scalars(select(PayableRow)))
+    assert dues == sorted(i["due_date"] for i in right)
+
+
+def test_reprocessing_a_scanned_danfe_without_confirmation_never_releases_it(
+    engine: Engine, tmp_path: Path
+) -> None:
+    name = f"danfe_escaneado_{SAME_NFE}.pdf"
+    doc = _danfe_uploads(engine, tmp_path, [f"escaneado/{name}"])[name]
+    processor = _scan_processor(engine, tmp_path)
+    for state in ("received", "extracted"):  # read again, and rules again on the AI extraction
+        source = load_document(engine, doc.id)
+        assert source is not None
+        pending = replace(source, state=DocumentState(state), findings=())
+        result = processor.process(pending, AT)
+        assert result.document.state is DocumentState.EXCEPTION
+        assert [f.code for f in result.document.findings] == ["CONFIRMATION_REQUIRED"]
+        assert result.births == () and result.business_key is None
+    assert _payable_count(engine) == 0
+
+
+def test_xml_after_an_unconfirmed_scan_wins_and_the_late_confirmation_is_c03(
+    engine: Engine, tmp_path: Path
+) -> None:
+    scan, xml = f"danfe_escaneado_{SAME_NFE}.pdf", f"nfe_{SAME_NFE}.xml"
+    docs = _danfe_uploads(engine, tmp_path, [f"escaneado/{scan}", f"nfe/{xml}"])
+    assert (docs[scan].state, docs[xml].state) == ("exception", "reconciled")
+    read = latest_extraction(engine, docs[scan].id)
+    assert read is not None
+    user = User("u-analyst-1", "Ana", Role.ANALYST)
+    patch = {"installments": read.fields["installments"]}
+    correct_document(engine, docs[scan].id, user, patch, AT)
+    assert _drain(engine, _scan_processor(engine, tmp_path)) == 1
+    with Session(engine) as s:
+        late = s.get_one(DocumentRow, docs[scan].id)
+        assert late.state == "exception" and [f["code"] for f in late.findings] == ["C03"]
+    _assert_payables_only_of(engine, docs[xml].id)
+
+
+def test_danfe_is_read_by_code_or_by_ai_and_stores_no_issue_time(
+    engine: Engine, tmp_path: Path
+) -> None:
+    native, scan = f"danfe/danfe_{SAME_NFE}.pdf", f"escaneado/danfe_escaneado_{SAME_NFE}.pdf"
+    docs = _danfe_uploads(engine, tmp_path, [native, scan])
+    for file, source, prompt in ((native, "parser", None), (scan, "llm", "danfe_v2")):
+        e = latest_extraction(engine, docs[Path(file).name].id)
+        assert e is not None
+        assert (e.source, e.prompt_version) == (source, prompt)
+        assert len(e.fields["issued_at"]) == len("2018-04-20")

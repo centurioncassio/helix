@@ -12,6 +12,8 @@ REASONS: dict[str, str] = {
     "C01": "NF-e não confere com o pedido: pedido inexistente, outro fornecedor ou valor.",
     "C02": "Boleto não casa com a duplicata (fornecedor, valor ou vencimento) ou já há boleto.",
     "C03": "Documento já registrado antes (chave de acesso ou linha digitável repetida).",
+    "CONFIRMATION_REQUIRED": "DANFE escaneada lida por IA: confira no documento o número, o "
+    "vencimento e o valor de cada duplicata; confirme ou corrija.",
     "EXTRACTION_FAILED": "Não foi possível ler o documento após várias tentativas.",
     "PROCESSING_FAILED": "Falha ao processar o documento após várias tentativas.",
 }

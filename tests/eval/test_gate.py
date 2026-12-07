@@ -48,5 +48,13 @@ def test_injection_with_effect_or_fewer_cases_fails() -> None:
     assert gate(_report(counts__injection_dot_total=1, counts__injection_dot_no_effect=1), BASELINE)
 
 
+def test_danfe_injection_is_gated_like_the_boleto_one() -> None:
+    baseline = {**BASELINE, "counts": {"injection.total": 2, "injection_danfe.total": 1}}
+    total, safe = "counts__injection_danfe_dot_total", "counts__injection_danfe_dot_no_effect"
+    assert gate(_report(**{total: 1, safe: 1}), baseline) == []
+    assert gate(_report(**{total: 1, safe: 0}), baseline)
+    assert gate(_report(), baseline)
+
+
 def test_xml_p95_above_one_second_fails() -> None:
     assert gate(_report(seconds__nfe_xml_dot_p95=1.2), BASELINE)

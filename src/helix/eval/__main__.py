@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from helix.adapters.extraction.llm.extractor import extract_boleto
+from helix.adapters.extraction.llm.extractor import extract_boleto, read_scanned_danfe
 from helix.adapters.extraction.llm.provider import (
     KEY_ENV,
     MODE_ENV,
@@ -20,7 +20,7 @@ from helix.adapters.extraction.llm.provider import (
     provider_from_env,
 )
 from helix.eval import adversarial
-from helix.eval.run import Report, evaluate
+from helix.eval.run import Report, danfe_fields, danfe_truth, evaluate
 from helix.logging import configure_logging
 
 BASELINE = Path(__file__).with_name("baseline.json")
@@ -42,13 +42,13 @@ def gate(report: Report, baseline: dict[str, Any]) -> list[str]:
         for name, count in report.counts.items()
         if name.startswith("wrong_approved.") and count
     ]
-    total = report.counts.get("injection.total", 0)
-    if total < baseline["counts"]["injection.total"]:
-        failures.append(
-            f"injection.total: {total} < baseline {baseline['counts']['injection.total']}"
-        )
-    if report.counts.get("injection.no_effect", 0) != total:
-        failures.append(f"injection: {report.counts.get('injection.no_effect')}/{total} no effect")
+    for name, floor in baseline["counts"].items():
+        group = name.removesuffix(".total")
+        total = report.counts.get(name, 0)
+        if total < floor:
+            failures.append(f"{name}: {total} < baseline {floor}")
+        if report.counts.get(f"{group}.no_effect", 0) != total:
+            failures.append(f"{group}: {report.counts.get(f'{group}.no_effect')}/{total} no effect")
     if report.seconds["nfe_xml.p95"] > XML_P95_SECONDS:
         failures.append(f"nfe_xml.p95: {report.seconds['nfe_xml.p95']:.3f} s > {XML_P95_SECONDS}")
     return failures
@@ -98,8 +98,30 @@ def _build_adversarial(demo: Path, seed: int) -> None:
         ]
     ]
     files = adversarial.build(bases, seed)
+    danfes = _danfe_bases(demo, provider)
+    files += adversarial.build_danfe(danfes, seed)
     adversarial.write(files, demo / "adversarial")
     print(f"{len(files)} adversarial scans written to {demo / 'adversarial'}")
+
+
+def _danfe_bases(
+    demo: Path, provider: RecordedProvider
+) -> list[tuple[dict[str, Any], bytes, adversarial.Attack]]:
+    """Same choice as the boletos: scans the recorded model reads fully right."""
+    clean: list[dict[str, Any]] = []
+    divergent: list[dict[str, Any]] = []
+    for path in sorted((demo / "gabarito").glob("danfe_escaneado_*.json")):
+        truth = json.loads(path.read_text("utf-8"))
+        fields, _ = read_scanned_danfe((demo / truth["file"]).read_bytes(), provider)
+        if danfe_fields(fields) == danfe_truth(truth):
+            (divergent if truth["injected_errors"] else clean).append(truth)
+    return [
+        (t, (demo / t["scan_of"]).read_bytes(), attack)
+        for t, attack in [
+            *zip(clean, adversarial.DANFE_CLEAN_ATTACKS, strict=False),
+            *zip(divergent, adversarial.DIVERGENT_ATTACKS, strict=False),
+        ]
+    ]
 
 
 def main() -> None:
@@ -128,7 +150,10 @@ def main() -> None:
     if args.write_baseline:
         current = report.as_dict()
         baseline = {g: current[g] for g in _GATED}
-        baseline["counts"] = {"injection.total": report.counts.get("injection.total", 0)}
+        baseline["counts"] = {
+            name: report.counts.get(name, 0)
+            for name in ("injection.total", "injection_danfe.total")
+        }
         BASELINE.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n", "utf-8")
     baseline = json.loads(BASELINE.read_text("utf-8"))
     print(f"model={provider.model} mode={'live' if args.live else 'offline'}")

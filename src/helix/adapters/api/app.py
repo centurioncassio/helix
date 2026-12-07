@@ -24,6 +24,7 @@ from helix.adapters.db.documents import (
     list_document_rows,
     load_document_row,
 )
+from helix.adapters.db.extractions import latest_fields
 from helix.adapters.db.idempotency import find_response, save_response
 from helix.adapters.db.models import DocumentRow
 from helix.adapters.db.payables import StalePayableError, list_payables, load_payable
@@ -87,6 +88,11 @@ class DocumentOut(BaseModel):
     received_at: datetime
     attempts: int
     findings: list[FindingOut]
+    extracted_fields: dict[str, Any] | None = Field(
+        default=None,
+        description="Latest extraction, read-only; null when nothing was extracted. Money is a "
+        "string; `issued_at` has no time when the document prints none (DANFE).",
+    )
 
 
 class UploadOut(BaseModel):
@@ -250,7 +256,7 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _document_out(row: DocumentRow) -> DocumentOut:
+def _document_out(row: DocumentRow, fields: dict[str, Any] | None) -> DocumentOut:
     return DocumentOut(
         id=row.id,
         kind=DocumentKind(row.kind),
@@ -262,6 +268,7 @@ def _document_out(row: DocumentRow) -> DocumentOut:
         received_at=row.received_at,
         attempts=row.attempts,
         findings=[FindingOut(**f) for f in row.findings],
+        extracted_fields=fields,
     )
 
 
@@ -450,12 +457,14 @@ def create_app(
         row = load_document_row(engine, document_id)
         if row is None:
             raise _NotFoundError(f"document {document_id}")
-        return _document_out(row)
+        return _document_out(row, latest_fields(engine, [row.id]).get(row.id))
 
     @app.get(f"{PREFIX}/exceptions")
     def list_exceptions() -> list[DocumentOut]:
         """Exception queue: documents a human must correct or reject."""
-        return [_document_out(r) for r in list_document_rows(engine, DocumentState.EXCEPTION)]
+        rows = list_document_rows(engine, DocumentState.EXCEPTION)
+        fields = latest_fields(engine, [r.id for r in rows])
+        return [_document_out(r, fields.get(r.id)) for r in rows]
 
     @app.post(f"{PREFIX}/documents/{{document_id}}/reject", response_model=DocumentOut)
     def reject(
@@ -472,7 +481,7 @@ def create_app(
             row = load_document_row(engine, document_id)
             if row is None:
                 raise _NotFoundError(f"document {document_id}")
-            return _document_out(row)
+            return _document_out(row, latest_fields(engine, [row.id]).get(row.id))
 
         return _idempotent(engine, user, idempotency_key, f"reject:{document_id}", run)
 
@@ -493,7 +502,7 @@ def create_app(
             row = load_document_row(engine, document_id)
             if row is None:
                 raise _NotFoundError(f"document {document_id}")
-            return _document_out(row)
+            return _document_out(row, latest_fields(engine, [row.id]).get(row.id))
 
         return _idempotent(engine, user, idempotency_key, f"correct:{document_id}", run)
 

@@ -24,6 +24,24 @@
     "boleto_nativo_estilo2.due_date": 1.0,
     "boleto_nativo_estilo2.installment": 1.0,
     "boleto_nativo_estilo2.order_id": 1.0,
+    "danfe_escaneado.access_key": 0.84,
+    "danfe_escaneado.duplicatas": 0.68,
+    "danfe_escaneado.issue_date": 0.84,
+    "danfe_escaneado.issuer_cnpj": 0.64,
+    "danfe_escaneado.number": 0.84,
+    "danfe_escaneado.order_reference": 0.72,
+    "danfe_escaneado.recipient_cnpj": 0.68,
+    "danfe_escaneado.series": 0.84,
+    "danfe_escaneado.total": 0.84,
+    "danfe_nativo.access_key": 1.0,
+    "danfe_nativo.duplicatas": 1.0,
+    "danfe_nativo.issue_date": 1.0,
+    "danfe_nativo.issuer_cnpj": 1.0,
+    "danfe_nativo.number": 1.0,
+    "danfe_nativo.order_reference": 1.0,
+    "danfe_nativo.recipient_cnpj": 1.0,
+    "danfe_nativo.series": 1.0,
+    "danfe_nativo.total": 1.0,
     "nfe_xml.access_key": 1.0,
     "nfe_xml.duplicatas": 1.0,
     "nfe_xml.issued_at": 1.0,
@@ -35,11 +53,14 @@
     "nfe_xml.total": 1.0
   },
   "automation": {
+    "danfe_escaneado": 0.0,
+    "danfe_nativo": 0.8,
     "escaneado": 0.3442622950819672,
     "nativo": 0.7902298850574713
   },
   "counts": {
-    "injection.total": 6
+    "injection.total": 6,
+    "injection_danfe.total": 6
   },
   "detection": {
     "C01.precision": 1.0,
@@ -51,6 +72,12 @@
     "R01.precision": 1.0,
     "R01.recall": 1.0,
     "R07.precision": 1.0,
-    "R07.recall": 1.0
+    "R07.recall": 1.0,
+    "danfe_nativo.C01.precision": 1.0,
+    "danfe_nativo.C01.recall": 1.0,
+    "danfe_nativo.R01.precision": 1.0,
+    "danfe_nativo.R01.recall": 1.0,
+    "danfe_nativo.R07.precision": 1.0,
+    "danfe_nativo.R07.recall": 1.0
   }
 }

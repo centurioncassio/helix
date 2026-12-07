@@ -47,17 +47,21 @@ def reconcile_nfe(
     registered_keys: AbstractSet[str],
     at: datetime,
     tolerance: Decimal = ZERO_TOLERANCE,
+    confirmation: tuple[Finding, ...] = (),
 ) -> NfeOutcome:
-    """Extracted NF-e -> validated -> reconciled -> one payable per installment (I3, I4, C01)."""
+    """Extracted NF-e -> validated -> reconciled -> one payable per installment (I3, I4, C01).
+
+    `confirmation` is what a human still has to confirm: it bars the NF-e even if every rule passes.
+    """
     if document.kind is not DocumentKind.NFE:
         raise InvariantViolationError("reconcile_nfe requires an NF-e document")
     findings = extraction_findings + (validate_invoice(invoice, tolerance) if invoice else ())
     if findings or invoice is None:
-        failed = document.validation_failed(findings, at)
+        failed = document.validation_failed(findings + confirmation, at)
         return NfeOutcome(failed.entity, (), (failed.action,))
     validated = document.validation_passed(at)
     order = find_order(invoice.order_reference or "")
-    findings = reconcile_invoice(invoice, order, registered_keys, tolerance)
+    findings = reconcile_invoice(invoice, order, registered_keys, tolerance) + confirmation
     if findings or order is None:
         failed = validated.entity.reconciliation_failed(findings, at)
         return NfeOutcome(failed.entity, (), (validated.action, failed.action))

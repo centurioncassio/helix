@@ -36,6 +36,7 @@ class Decision:
     codes: frozenset[str]
     resent: bool
     payable: tuple[str, str] | None  # (NF-e file name, amount) of the payable it matched
+    births: tuple[tuple[str, str, str], ...] = ()  # (supplier, due date, amount) it created
 
 
 def _seed(session: Session, nfe_truths: Iterable[dict[str, Any]]) -> None:
@@ -95,7 +96,8 @@ def run_pipeline(
                 pass
             with Session(engine) as s:
                 docs = {d.id: d for d in s.scalars(select(DocumentRow))}
-                by_boleto = {p.boleto_id: p for p in s.scalars(select(PayableRow)) if p.boleto_id}
+                payables = list(s.scalars(select(PayableRow).order_by(PayableRow.id)))
+                by_boleto = {p.boleto_id: p for p in payables if p.boleto_id}
         finally:
             engine.dispose()
     names = {d.id: d.original_name for d in docs.values()}
@@ -107,6 +109,11 @@ def run_pipeline(
             frozenset(f["code"] for f in doc.findings),
             False,
             (names[p.nfe_id], f"{p.amount:.2f}") if p else None,
+            tuple(
+                (b.supplier_cnpj, b.due_date.isoformat(), f"{b.amount:.2f}")
+                for b in payables
+                if b.nfe_id == doc.id
+            ),
         )
     for name in resent:  # byte-identical resend: refused at upload as C03 (I1)
         out[name] = Decision("exception", frozenset({"C03"}), True, None)

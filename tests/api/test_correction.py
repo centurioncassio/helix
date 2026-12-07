@@ -127,3 +127,48 @@ def test_invalid_corrected_fields_are_422_and_change_nothing(
         assert s.get_one(DocumentRow, doc_id).state == "exception"
         assert len(s.scalars(select(ExtractionRow)).all()) == 1
     assert _correct(client, "nope", {"total": "1.00"}).status_code == 404
+
+
+def _scanned_in_exception(client: TestClient, engine: Engine, tmp_path: Path, n: str) -> str:
+    pdf = (DEMO / "escaneado" / f"danfe_escaneado_{n}.pdf").read_bytes()
+    r = client.post("/api/v1/documents", files={"file": ("d.pdf", pdf)}, data={"kind": "nfe"})
+    doc_id: str = r.json()["document_id"]
+    assert _work(engine, tmp_path) == "exception"
+    return doc_id
+
+
+def test_danfe_correction_without_installments_is_refused_and_changes_nothing(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    doc_id = _scanned_in_exception(client, engine, tmp_path, "0006")
+    r = _correct(client, doc_id, {"installments": []})
+    assert r.status_code == 422 and r.json()["code"] == "invariant-violation"
+    with Session(engine) as s:
+        assert s.get_one(DocumentRow, doc_id).state == "exception"
+        assert len(s.scalars(select(ExtractionRow)).all()) == 1
+
+
+def test_xml_correction_without_installments_is_still_accepted(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    doc_id = _nfe_in_exception(client, engine, tmp_path)
+    r = _correct(client, doc_id, {"order_reference": REAL_REF, "installments": []})
+    assert r.status_code == 200
+
+
+def test_scanned_confirmed_then_the_xml_of_the_same_nfe_is_c03_without_new_payable(
+    client: TestClient, engine: Engine, tmp_path: Path
+) -> None:
+    doc_id = _scanned_in_exception(client, engine, tmp_path, "0006")
+    read = client.get(f"/api/v1/documents/{doc_id}").json()["extracted_fields"]
+    assert _correct(client, doc_id, {"installments": read["installments"]}).status_code == 200
+    assert _work(engine, tmp_path) == "reconciled"
+    before = client.get("/api/v1/payables").json()
+    assert before
+    xml = (DEMO / "nfe" / "nfe_0006.xml").read_bytes()
+    r = client.post("/api/v1/documents", files={"file": ("n.xml", xml)}, data={"kind": "nfe"})
+    xml_id = r.json()["document_id"]
+    assert _work(engine, tmp_path) == "exception"
+    findings = client.get(f"/api/v1/documents/{xml_id}").json()["findings"]
+    assert [f["code"] for f in findings] == ["C03"]
+    assert client.get("/api/v1/payables").json() == before
