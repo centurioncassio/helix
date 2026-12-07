@@ -269,3 +269,70 @@ def test_negative_money_in_a_correction_is_422_and_changes_nothing(
     with Session(engine) as s:
         assert s.get_one(DocumentRow, doc_id).state == "exception"
         assert len(s.scalars(select(ExtractionRow)).all()) == 1
+
+
+@pytest.mark.parametrize("tag", ["", "<nDup></nDup>", "<nDup/>", "<nDup>  </nDup>"])
+def test_xml_installment_without_number_is_r08_without_payable_until_a_human_types_it(
+    client: TestClient, engine: Engine, tmp_path: Path, tag: str
+) -> None:
+    """#105: nDup is optional in the NF-e schema, but it identifies the payable."""
+    xml = (DEMO / "nfe" / "nfe_0004.xml").read_text("utf-8")
+    bad = xml.replace("<nDup>001</nDup>", tag)
+    assert bad != xml
+    r = client.post(
+        "/api/v1/documents", files={"file": ("n.xml", bad.encode())}, data={"kind": "nfe"}
+    )
+    doc_id = r.json()["document_id"]
+    assert _work(engine, tmp_path) == "exception"
+    doc = client.get(f"/api/v1/documents/{doc_id}").json()
+    assert [(f["code"], f["reason"]) for f in doc["findings"]] == [
+        ("R08", "installment 1 has no number")
+    ]
+    assert client.get("/api/v1/payables").json() == []
+
+    row = doc["extracted_fields"]["installments"][0]
+    without = {k: v for k, v in row.items() if k != "number"}
+    refused: list[dict[str, Any]] = [{"series": doc["extracted_fields"]["series"]}]
+    refused += [{"installments": [{**without, "number": n}]} for n in ("", "  ", None)]
+    for patch in (*refused, {"installments": [without]}):
+        r = _correct(client, doc_id, patch)
+        assert r.status_code == 422 and "installment 1 number" in r.json()["detail"]
+        assert client.get(f"/api/v1/documents/{doc_id}").json() == doc
+    with Session(engine) as s:
+        assert len(s.scalars(select(ExtractionRow)).all()) == 1
+    fixed = {"installments": [{**without, "number": "001"}]}
+    assert _correct(client, doc_id, fixed).status_code == 200
+    assert _work(engine, tmp_path) == "reconciled"
+    assert len(client.get("/api/v1/payables").json()) == 1
+
+
+@pytest.mark.parametrize("scanned", [False, True])
+def test_danfe_installment_without_number_is_r08_without_payable(
+    client: TestClient, engine: Engine, tmp_path: Path, scanned: bool
+) -> None:
+    base = default_readers()
+    assert base.danfe_scanned is not None
+    real = base.danfe_scanned.read
+
+    def unnumbered(
+        read: tuple[InvoiceFields | None, tuple[Finding, ...]],
+    ) -> tuple[InvoiceFields | None, tuple[Finding, ...]]:
+        invoice, findings = read
+        assert invoice is not None and findings == ()
+        first, *rest = invoice.installments
+        return replace(invoice, installments=(replace(first, number=" "), *rest)), ()
+
+    readers = replace(
+        base,
+        danfe_pdf=lambda data: unnumbered(base.danfe_pdf(data)),
+        danfe_scanned=replace(base.danfe_scanned, read=lambda d, c: unnumbered(real(d, c))),
+    )
+    file = "escaneado/danfe_escaneado_0006.pdf" if scanned else "danfe/danfe_0004.pdf"
+    pdf = (DEMO / file).read_bytes()
+    r = client.post("/api/v1/documents", files={"file": ("d.pdf", pdf)}, data={"kind": "nfe"})
+    processor = Processor(engine, tmp_path / "files", readers, LIMIT)
+    run_once(engine, "w1", processor.step(), AT, RetryPolicy())
+    doc = client.get(f"/api/v1/documents/{r.json()['document_id']}").json()
+    expected = ["R08", "CONFIRMATION_REQUIRED"] if scanned else ["R08"]
+    assert (doc["state"], [f["code"] for f in doc["findings"]]) == ("exception", expected)
+    assert client.get("/api/v1/payables").json() == []

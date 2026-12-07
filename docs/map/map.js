@@ -199,7 +199,7 @@ window.PROJECT_MAP = {
           "summary": "Leva cada documento ao próximo passo, com retry",
           "what": "Pega documentos ainda não concluídos, executa o próximo passo e grava o novo estado.",
           "why": "Processar fora da requisição sem perder trabalho; a mesma máquina de estados serve à auditoria.",
-          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Passo = Processor (leitura por código, ou por IA no boleto e no DANFE em PDF sem camada de texto → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
+          "how": "Lease por UPDATE … RETURNING em BEGIN IMMEDIATE; escrita só com lease e estado esperados; backoff exponencial com teto; esgotou → EXCECAO (I12). Erro ao gravar o passo desfaz tudo e também conta como tentativa (#105). Passo = Processor (leitura por código, ou por IA no boleto e no DANFE em PDF sem camada de texto → regras → conciliação → títulos → aprovação automática), gravado numa transação só sob o lease; boleto que chega antes da NF-e espera VALIDADO e casa quando ela chega; C03 garantido por chave de negócio única no banco. Extração gravada em versões (tabela extractions); documento corrigido volta como EXTRAIDO e as regras rodam na versão mais recente, sem reler o arquivo. Processo: `python -m helix.worker` repete o passo com intervalo configurável e, em SIGINT/SIGTERM, termina o ciclo em curso e solta o lease.",
           "question": "Fila feita no projeto em vez de Celery/Procrastinate: suficiente para o lote de demonstração.",
           "adrs": [
             "0004",
@@ -211,7 +211,8 @@ window.PROJECT_MAP = {
             52,
             61,
             84,
-            88
+            88,
+            105
           ],
           "files": [
             "src/helix/application/worker.py",
@@ -226,7 +227,8 @@ window.PROJECT_MAP = {
             "migrations/versions/0007_chave_de_negocio.py",
             "src/helix/domain/extraction.py",
             "src/helix/adapters/db/extractions.py",
-            "migrations/versions/0008_extracoes_versionadas.py"
+            "migrations/versions/0008_extracoes_versionadas.py",
+            "tests/application/test_commit_failure.py"
           ]
         }
       ]
@@ -364,7 +366,7 @@ window.PROJECT_MAP = {
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. No boleto, confere os dígitos do CNPJ e da linha digitável, e se valor e vencimento batem com ela.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97). Número de duplicata repetido na mesma nota é R08 em qualquer origem e recusado na correção (#97).",
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97). Número de duplicata repetido na mesma nota é R08 em qualquer origem e recusado na correção (#97); duplicata sem número, idem (#105).",
           "adrs": [
             "0009"
           ],
@@ -375,7 +377,8 @@ window.PROJECT_MAP = {
             40,
             50,
             88,
-            97
+            97,
+            105
           ],
           "files": [
             "src/helix/domain/rules/boleto.py",
@@ -420,7 +423,7 @@ window.PROJECT_MAP = {
           "summary": "Casa o documento com o pedido e o fornecedor certos",
           "what": "Casa a NF-e com o pedido e o boleto com a duplicata da NF-e; só paga com os três batendo.",
           "why": "É onde o erro que custa dinheiro é barrado antes do pagamento.",
-          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação. Boleto validado sem título para casar vai direto à fila de exceção (C02), sem espera pela NF-e (#86). NF-e lida por IA (DANFE escaneado) não cria título antes de um humano confirmar as duplicatas (#88); XML e DANFE da mesma nota: a segunda entrada cai em C03.",
+          "how": "Três vias (pedido ↔ NF-e ↔ boleto), invariantes I3–I6 de docs/domain.md; regras C01–C03 com tolerância de valor zero. Boleto escaneado (PDF sem camada de texto) vai ao extrator por IA e cai na mesma conciliação. Boleto validado sem título para casar vai direto à fila de exceção (C02), sem espera pela NF-e (#86). NF-e lida por IA (DANFE escaneado) não cria título antes de um humano confirmar as duplicatas (#88); XML e DANFE da mesma nota: a segunda entrada cai em C03. Duplicata sem número nunca vira título (#105).",
           "adrs": [
             "0005",
             "0009"
@@ -431,7 +434,8 @@ window.PROJECT_MAP = {
             20,
             26,
             86,
-            88
+            88,
+            105
           ],
           "files": [
             "src/helix/domain/matching.py",

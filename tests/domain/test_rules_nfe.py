@@ -247,3 +247,16 @@ def test_r08_installment_number_repeated_whatever_the_amounts() -> None:
         repeated,
     )
     assert validate_invoice(rows("1", "001")) == ()  # two payables in the database as well
+
+
+@pytest.mark.parametrize("blank", ["", " ", "\t\n", "\u00a0"])
+def test_r08_installment_without_number_is_named_by_position_and_not_as_repeated(
+    blank: str,
+) -> None:
+    due, part = date(2026, 12, 2), TOTAL / 4
+    rows = tuple(Installment(n, due, part) for n in ("001", blank, "002", blank))
+    assert validate_invoice(replace(VALID, installments=rows)) == (
+        err("R08", "installment 2 has no number"),
+        err("R08", "installment 4 has no number"),
+    )
+    assert check_installment_numbers(replace(VALID, installments=())) == ()

@@ -165,9 +165,9 @@ def human_extraction(
             raise InvariantViolationError(f"issued_at of an NF-e {format} must have {expected}")
         if format is not DocumentFormat.XML and not parsed.installments:
             raise InvariantViolationError(DANFE_WITHOUT_INSTALLMENTS)
-        repeated = check_installment_numbers(parsed)
-        if repeated:
-            raise InvariantViolationError("; ".join(f.reason for f in repeated))
+        numbering = check_installment_numbers(parsed)
+        if numbering:
+            raise InvariantViolationError("; ".join(f.reason for f in numbering))
     return Extraction(document_id, version, fields, ExtractionSource.HUMAN, at, created_by=user_id)
 
 

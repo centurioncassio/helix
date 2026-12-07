@@ -27,7 +27,7 @@ O documento-base previa um "limiar de confiança" para mandar a extração da IA
 | R05 | Valor e vencimento extraídos do boleto = os codificados na linha digitável |
 | R06 | Soma dos itens = total da NF-e; soma das duplicatas = total (I4) |
 | R07 | Datas coerentes: emissão ≥ data da compra do pedido; vencimento ≥ emissão |
-| R08 | Campos obrigatórios presentes e no formato do schema; número de duplicata único na nota (adendo #97) |
+| R08 | Campos obrigatórios presentes e no formato do schema; número de duplicata presente e único na nota (adendos #97 e #105) |
 | C01 | NF-e ↔ pedido: pedido existe, fornecedor do pedido = emitente, total = valor esperado (preço + frete dos itens do fornecedor) |
 | C02 | Boleto ↔ duplicata: beneficiário = emitente da NF-e, valor e vencimento iguais |
 | C03 | Duplicidade de negócio: mesma chave de acesso ou mesma linha digitável já registradas (além do hash de arquivo, I1) |
@@ -57,3 +57,8 @@ O documento-base previa um "limiar de confiança" para mandar a extração da IA
 - **É R08, não R06:** com número repetido a soma pode fechar; o defeito está no campo que identifica a duplicata, não no valor. Não há código novo.
 - Vale para toda origem (XML, DANFE nativo, DANFE por IA, humano). Na leitura, é achado e exceção, sem título; na correção, é recusado e nada é gravado.
 - A comparação é exata, como no banco: `1` e `001` são duplicatas diferentes.
+
+## Adendo (2026-12-07) — duplicata sem número (#105)
+- `nDup` é opcional no schema da NF-e, mas o título é identificado por ele. Ausente, vazio ou só com espaços é R08, em toda origem: exceção e nenhum título na leitura; recusado na correção.
+- O número nunca é inventado pelo sistema (nem pela posição): quem o informa é o analista.
+- Nota sem nenhuma duplicata não muda: segue a regra de cada origem.

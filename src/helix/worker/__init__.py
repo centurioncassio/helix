@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import Engine
 
-from helix.application.worker import RetryPolicy, Step, run_once
+from helix.application.worker import RetryPolicy, Step, describe_error, run_once
 from helix.logging import log_event
 
 logger = logging.getLogger("helix.worker")
@@ -32,5 +32,5 @@ def run_loop(
             if run_once(engine, worker_id, step, clock(), policy) is not None:
                 continue
         except Exception as exc:  # keep the process alive; the document is retried via its lease
-            log_event(logger, "worker_cycle_failed", error=f"{type(exc).__name__}: {exc}")
+            log_event(logger, "worker_cycle_failed", error=describe_error(exc))
         stop.wait(interval)

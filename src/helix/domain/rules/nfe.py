@@ -155,14 +155,19 @@ def check_required(fields: InvoiceFields) -> tuple[Finding, ...]:
 
 
 def check_installment_numbers(fields: InvoiceFields) -> tuple[Finding, ...]:
-    """R08: an installment number appears once per NF-e, because it identifies the payable.
+    """R08: every installment has a number, once per NF-e, because it identifies the payable.
 
     Compared exactly as the payable stores it: "1" and "001" are two different payables.
     """
-    return tuple(
+    missing = tuple(
+        _finding("R08", f"installment {position} has no number")
+        for position, i in enumerate(fields.installments, start=1)
+        if not i.number.strip()
+    )
+    return missing + tuple(
         _finding("R08", f"installment number {number!r} repeated {times} times in the NF-e")
         for number, times in Counter(i.number for i in fields.installments).items()
-        if times > 1
+        if times > 1 and number.strip()
     )
 
 

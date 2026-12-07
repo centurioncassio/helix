@@ -133,7 +133,9 @@ def read_nfe(data: bytes) -> NfeFields:
         items_total=_items_total(inf),
         order_reference=order_refs[0] if order_refs else None,
         duplicatas=tuple(
-            Duplicata(number=d.nDup, due_date=d.dVenc, amount=Decimal(d.vDup)) for d in dups
+            # nDup is optional in the NF-e schema; absent stays blank and the rules refuse it (R08).
+            Duplicata(number=d.nDup or "", due_date=d.dVenc, amount=Decimal(d.vDup))
+            for d in dups
         ),
     )
 
