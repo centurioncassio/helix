@@ -286,7 +286,17 @@ def _printed(stem: str) -> dict[str, str]:
     return typed
 
 
+def _open_form(at: AppTest, doc_id: str) -> AppTest:
+    """Closed until asked for, except a DANFE that already has fields to confirm."""
+    for toggle in at.toggle:
+        if toggle.key == f"open-{doc_id}" and not toggle.value:
+            assert not [t for t in at.text_input if t.key == f"field-amount-{doc_id}"]
+            return toggle.set_value(True).run()
+    return at
+
+
 def _fill(at: AppTest, doc_id: str, typed: dict[str, str]) -> AppTest:
+    _open_form(at, doc_id)
     rows = len([k for k in typed if k.startswith("dup-") and k.endswith("-number")])
     if rows > 1:
         at.number_input(key=f"count-{doc_id}").set_value(rows).run()
@@ -310,7 +320,7 @@ def test_refused_danfe_is_filled_by_hand_fixed_and_reconciled(
 ) -> None:
     """#97: blank form -> a wrong amount is R06 -> fixed on the same form -> payables are born."""
     doc_id = _refused(client, engine, tmp_path, REFUSED_DANFE)
-    at = _app(client)
+    at = _open_form(_app(client), doc_id)
     inputs = [t for t in at.text_input if t.key and t.key.startswith(("field-", "dup-"))]
     assert len(inputs) == 12 and all(t.value == "" for t in inputs)
 

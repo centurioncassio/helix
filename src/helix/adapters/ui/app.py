@@ -111,7 +111,9 @@ def _fields_form(api: HelixApi, doc: dict[str, Any]) -> None:
     """
     key, read, is_nfe = doc["id"], doc["extracted_fields"], doc["kind"] == "nfe"
     if read is None:
-        st.info("Nenhum campo foi aproveitado da leitura. Preencha todos, conferindo no documento.")
+        st.caption(
+            "Nenhum campo foi aproveitado da leitura. Preencha todos, conferindo no documento."
+        )
     labels = INVOICE_LABELS if is_nfe else BOLETO_LABELS
     before = {name: (read or {}).get(name) or "" for name in labels}
     columns = st.columns(3)
@@ -150,7 +152,11 @@ def _exceptions_page(api: HelixApi) -> None:
                 st.text(f"Detalhe: {f['reason']}")  # may quote the document: never as Markdown
             key = doc["id"]
             if doc["format"] != "xml":
-                _fields_form(api, doc)
+                # A queue of open forms tripled the page time in the demo image (0.1 CPU): only a
+                # DANFE waiting for confirmation starts open.
+                to_confirm = doc["kind"] == "nfe" and doc["extracted_fields"] is not None
+                if to_confirm or st.toggle("Preencher ou corrigir campos", key=f"open-{key}"):
+                    _fields_form(api, doc)
             else:
                 name = st.text_input("Campo a corrigir", key=f"name-{key}")
                 value = st.text_input("Novo valor", key=f"value-{key}")
