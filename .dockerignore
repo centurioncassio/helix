@@ -1,0 +1,13 @@
+# Allowlist: nothing enters the build context (.env, .git, data/raw, local databases) by accident.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!migrations
+!prompts
+!src
+!data/demo
+!data/llm_recordings
+**/__pycache__
+**/.env*

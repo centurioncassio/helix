@@ -35,6 +35,10 @@ PAYABLE_STATES = {
     "refused": "Recusado",
     "exported": "Exportado",
 }
+DOCUMENT_KINDS = {"NF-e (XML ou DANFE em PDF)": "nfe", "Boleto (PDF)": "boleto"}
+UPLOAD_LIMIT_ENV = "HELIX_UI_MAX_UPLOADS_PER_SESSION"
+DEFAULT_UPLOAD_LIMIT = 5
+MAX_UPLOAD_MB = 10  # the API enforces the same limit (T2); here the file is not even received
 
 
 def _api(user_id: str) -> HelixApi:
@@ -124,6 +128,41 @@ def _exceptions_page(api: HelixApi) -> None:
                 _guard(lambda d=doc, w=why: api.reject(d["id"], w))
 
 
+def _upload_limit() -> int:
+    raw = os.environ.get(UPLOAD_LIMIT_ENV, "").strip() or str(DEFAULT_UPLOAD_LIMIT)
+    if not raw.isdecimal():
+        raise ValueError(f"{UPLOAD_LIMIT_ENV} must be a non-negative integer")
+    return int(raw)
+
+
+def _upload_page(api: HelixApi) -> None:
+    """T13: every file sent counts, even a refused one, because it costs the same to check."""
+    st.header("Enviar documento")
+    limit = _upload_limit()
+    sent = st.session_state.get("uploads_sent", 0)
+    if sent < limit:
+        kind = st.selectbox("Tipo", list(DOCUMENT_KINDS))
+        file = st.file_uploader("Arquivo", type=["xml", "pdf"], max_upload_size=MAX_UPLOAD_MB)
+        if st.button("Enviar", disabled=file is None) and file is not None:
+            sent += 1
+            st.session_state["uploads_sent"] = sent
+            try:
+                result = api.upload(file.name, file.getvalue(), DOCUMENT_KINDS[kind])
+            except ApiError as exc:
+                st.error(_plain(str(exc)))
+            else:
+                if result["resent"]:
+                    st.info("Este arquivo já tinha sido recebido; nada foi duplicado.")
+                else:
+                    st.success("Documento recebido. O resultado aparece na fila ou na agenda.")
+    if sent >= limit:
+        st.warning(
+            f"Limite de {limit} envios por sessão atingido. As outras páginas seguem ativas."
+        )
+    else:
+        st.caption(f"Envios restantes nesta sessão: {limit - sent} de {limit}.")
+
+
 def _approvals_page(api: HelixApi) -> None:
     st.header("Aprovações")
     pending = api.payables("awaiting_approval")
@@ -161,14 +200,16 @@ def _schedule_page(api: HelixApi) -> None:
 def main() -> None:
     st.set_page_config(page_title="Helix", layout="wide")
     user = st.sidebar.selectbox("Usuário", list(USERS))
-    page = st.sidebar.radio("Página", ["Fila de exceções", "Aprovações", "Agenda de pagamentos"])
+    pages = {
+        "Fila de exceções": _exceptions_page,
+        "Aprovações": _approvals_page,
+        "Agenda de pagamentos": _schedule_page,
+        "Enviar documento": _upload_page,
+    }
+    page = st.sidebar.radio("Página", list(pages))
     api = _api(USERS[user])
     try:
-        {
-            "Fila de exceções": _exceptions_page,
-            "Aprovações": _approvals_page,
-            "Agenda de pagamentos": _schedule_page,
-        }[page](api)
+        pages[page](api)
     except (ApiError, httpx.HTTPError) as exc:
         st.error(f"Falha ao consultar a API: {_plain(str(exc))}")
 

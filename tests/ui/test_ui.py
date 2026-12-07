@@ -180,3 +180,44 @@ def test_exception_title_and_api_error_are_shown_as_plain_text(
     at.button(key=f"correct-{doc_id}").click().run()
     assert at.error
     assert "[b](http://y)" not in at.error[0].value
+
+
+def _send(at: AppTest, name: str, content: bytes) -> AppTest:
+    at.file_uploader[0].set_value((name, content, "application/octet-stream")).run()
+    return next(b for b in at.button if b.label == "Enviar").click().run()
+
+
+def test_uploads_stop_at_the_session_limit(
+    client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """T13: the third file never reaches the API; a refused file counts."""
+    monkeypatch.setenv("HELIX_UI_MAX_UPLOADS_PER_SESSION", "2")
+    calls: list[str] = []
+    request = client.request
+
+    def spy(method: str, url: str, **kwargs: object) -> object:
+        calls.append(f"{method} {url}")
+        return request(method, url, **kwargs)  # type: ignore[arg-type]  # pass-through
+
+    monkeypatch.setattr(client, "request", spy)
+    at = _app(client, page="Enviar documento")
+    _send(at, "nfe.xml", (DEMO / "nfe" / "nfe_0004.xml").read_bytes())
+    assert at.success and not at.warning
+    assert "1 de 2" in _text(at)
+    _send(at, "fake.pdf", b"not a pdf")
+    assert "415" in at.error[0].value
+    assert "Limite de 2 envios" in at.warning[0].value
+    at.run()
+    assert not at.file_uploader and not at.button
+    assert calls.count("POST /api/v1/documents") == 2
+    assert _app(client, page="Enviar documento").file_uploader
+
+
+def test_upload_limit_defaults_to_five_and_refuses_a_bad_value(
+    client: TestClient, engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("HELIX_UI_MAX_UPLOADS_PER_SESSION", raising=False)
+    assert "5 de 5" in _text(_app(client, page="Enviar documento"))
+    monkeypatch.setenv("HELIX_UI_MAX_UPLOADS_PER_SESSION", "-1")
+    at = _app(client, page="Enviar documento")
+    assert at.exception and not at.file_uploader
