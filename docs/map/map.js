@@ -69,7 +69,7 @@ window.PROJECT_MAP = {
           "id": "gerador",
           "title": "Gerador de documentos",
           "tech": "nfelib · brazilfiscalreport · Pillow · pypdfium2",
-          "status": "doing",
+          "status": "done",
           "summary": "Cria NF-e, boletos e escaneados a partir dos pedidos",
           "what": "Gera XML e DANFE de NF-e, boletos e versões escaneadas (rotação, ruído) para os pedidos Olist, com CNPJs fictícios.",
           "why": "Sem dado real de terceiros, e com gabarito exato para medir acerto.",
@@ -121,7 +121,7 @@ window.PROJECT_MAP = {
           "id": "gabarito",
           "title": "Gabarito e erros injetados",
           "tech": "JSON por documento",
-          "status": "doing",
+          "status": "done",
           "summary": "Guarda a resposta certa de cada documento",
           "what": "Injeta valor divergente, CNPJ inválido, pedido inexistente, duplicado, data incoerente e boleto com valor ou vencimento divergente, e registra o esperado.",
           "why": "É a régua do eval: sem gabarito, nenhuma métrica é verdadeira.",
@@ -157,7 +157,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Gabarito de DANFE escaneado",
-              "status": "todo",
+              "status": "done",
               "issue": 81
             }
           ]
