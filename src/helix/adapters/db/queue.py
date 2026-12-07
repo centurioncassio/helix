@@ -70,6 +70,19 @@ def _begin_immediate(conn: Connection) -> None:
     conn.exec_driver_sql("BEGIN IMMEDIATE")
 
 
+def _commit(conn: Connection) -> None:
+    """COMMIT; if it fails, drop the connection so that SQLite rolls the transaction back.
+
+    After a failed COMMIT, SQLAlchemy returns the connection to the pool without a rollback: the
+    write would stay open, holding the lock, and could be committed by the next user of it.
+    """
+    try:
+        conn.commit()
+    except Exception:
+        conn.invalidate()
+        raise
+
+
 def claim(engine: Engine, worker_id: str, now: datetime, lease: timedelta) -> Document | None:
     """Lease the next due document to `worker_id` in one UPDATE … RETURNING, or return None."""
     t = DocumentRow
@@ -93,7 +106,7 @@ def claim(engine: Engine, worker_id: str, now: datetime, lease: timedelta) -> Do
     with engine.connect() as conn:
         _begin_immediate(conn)
         row = conn.execute(stmt).mappings().first()
-        conn.commit()
+        _commit(conn)
     if row is None:
         return None
     return Document(
@@ -172,4 +185,4 @@ def commit_step(
             for m in result.document_moves:
                 apply_document_transition(session, m.source, m.transition, doc.id, m.business_key)
             session.flush()
-        conn.commit()
+        _commit(conn)
