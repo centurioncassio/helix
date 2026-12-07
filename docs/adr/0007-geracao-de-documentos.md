@@ -31,3 +31,8 @@ Toda métrica do Helix depende dos documentos gerados a partir dos pedidos Olist
 ## Consequências
 - **Independência gerador × validador:** o cálculo de dígitos do gerador não pode ser a mesma função que o validador usa; o validador é testado contra exemplos conhecidos externos, senão o teste é circular.
 - O gerador é o componente que mais alimenta o eval: mudanças nele exigem regenerar o gabarito e registrar o delta.
+
+## Adendo (2026-12-06, #81): rasterizador do DANFE escaneado
+- O DANFE é um PDF do brazilfiscalreport e o Pillow não rasteriza PDF; o escaneado dele usa **pypdfium2** (5.15.2, BSD/Apache, ~4 MB) a 150 dpi, com os mesmos efeitos do boleto.
+- Descartados: PyMuPDF (AGPL, ~67 MB) e não gerar o escaneado.
+- Fluxo aleatório próprio (`{semente}:scan_danfe`): os demais arquivos do lote seguem iguais byte a byte.
