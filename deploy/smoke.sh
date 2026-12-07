@@ -24,13 +24,18 @@ docker run -d --name "$name" --cpus 0.1 --memory 512m --memory-swap 512m \
 echo "== (a) página pública responde e (b) a fila mostra o lote processado"
 uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port"
 
-echo "== health check (limite do Render: 5 s) durante 3 visitas"
+echo "== health check (limite do Render: 5 s) durante 3 visitas simultâneas"
 (while true; do
   curl -s -o /dev/null -m 5 -w '%{http_code} %{time_total}\n' "http://127.0.0.1:$port/_stcore/health" || true
   sleep 1
 done) >"$health" &
 probe=$!
-for _ in 1 2 3; do uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port"; done
+visits=()
+for _ in 1 2 3; do
+  uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port" &
+  visits+=($!)
+done
+for visit in "${visits[@]}"; do wait "$visit" || fail "visita simultânea sem a fila"; done
 
 echo "== API: nenhum documento pendente; o worker processa um escaneado novo, offline"
 docker cp -q data/demo/escaneado "$name:/tmp/scans"
@@ -88,8 +93,11 @@ print("processos (anon):", mb(stat["anon"]), "| pico com cache de disco:", mb(pe
 for p in sorted(Path("/proc").glob("[0-9]*")):
     rss = [l for l in (p / "status").read_text().splitlines() if l.startswith("VmRSS")]
     args = (p / "cmdline").read_text().split("\0")[1:4]
-    print(" ", p.name, rss[0].split(":")[1].strip() if rss else "", *args)
+    if "-m" in args:
+        print("  RSS", rss[0].split(":")[1].strip(), *args)
 assert events["oom_kill"] == "0"'
+
+echo "== disco: $(docker export "$name" | wc -c | awk '{printf "%.0f MB", $1/1e6}') descompactados"
 
 echo "== docker stop: saída limpa"
 docker stop -t 30 "$name" >/dev/null

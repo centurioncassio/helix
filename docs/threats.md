@@ -29,7 +29,7 @@ Data: 2026-12-05.
 | T10 | F4 | R, T | Ação negada ou trilha alterada depois | Trilha append-only: trigger no banco recusa UPDATE/DELETE em `acao`; teste prova a recusa; toda ação grava ator, momento e `correlation_id` (I11) **[issue]** | auditoria, banco |
 | T11 | F4 | T | Pagamento duplicado por reenvio ou retry | Hash único (I1), `Idempotency-Key` em ações e envio ao ERP (ADR-0011), passos idempotentes (ADR-0004) | ingestao, worker, exportacao |
 | T12 | F4 | T | CSV de exportação com fórmula (`=HYPERLINK(...)`) abre no Excel do usuário | Células iniciadas por `= + - @` prefixadas com `'` no CSV; teste **[issue]** | exportacao |
-| T13 | F5 | D | Visitante abusa da demo (uploads em massa, cota do LLM) | API e worker só em `localhost` (ADR-0014); LLM offline por padrão; limite de uploads por sessão no Streamlit; disco efêmero reseta no boot **[issue]** | deploy, fila |
+| T13 | F5 | D | Visitante abusa da demo (uploads em massa, cota do LLM) | API e worker só em `localhost` (ADR-0014); LLM offline por padrão; limite de uploads por sessão no Streamlit (`HELIX_UI_MAX_UPLOADS_PER_SESSION`, padrão 5; arquivo recusado também conta) e de 10 MB por arquivo já no Streamlit; disco efêmero reseta no boot. Provas: `tests/ui/test_ui.py` e job `image` do CI (#24). Residual aceito: recarregar a página abre outra sessão e zera a contagem | deploy, fila |
 | T14 | F5 | I | Stack trace ou detalhe interno na resposta | Erros em RFC 9457 sem traceback; `debug` desligado em produção **[issue]** | api |
 | T15 | F6 | T | Dependência ou action comprometida | `uv sync --locked`, Actions fixadas por SHA, `permissions: contents: read`, Dependabot (ADR-0013) | ci |
 
