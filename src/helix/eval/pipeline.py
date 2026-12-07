@@ -39,7 +39,7 @@ class Decision:
     births: tuple[tuple[str, str, str], ...] = ()  # (supplier, due date, amount) it created
 
 
-def _seed(session: Session, nfe_truths: Iterable[dict[str, Any]]) -> None:
+def seed_truth_orders(session: Session, nfe_truths: Iterable[dict[str, Any]]) -> None:
     orders = {t["source_order"]["order_id"]: t["source_order"] for t in nfe_truths}
     for seller in sorted({o["seller_id"] for o in orders.values()}):
         sup = supplier_for(seller, DEFAULT_SEED)
@@ -85,7 +85,7 @@ def run_pipeline(
         resent: set[str] = set()
         try:
             with Session(engine) as s, s.begin():
-                _seed(s, nfe_truths)
+                seed_truth_orders(s, nfe_truths)
                 for i, (name, data, kind) in enumerate(uploads):
                     if ingest_upload(
                         s, storage, data, name, kind, AT + timedelta(seconds=i)

@@ -17,11 +17,20 @@ class HelixApi:
         self._http = http
         self._user_id = user_id
 
-    def _call(self, method: str, path: str, json: dict[str, Any] | None = None) -> Any:
+    def _call(
+        self,
+        method: str,
+        path: str,
+        json: dict[str, Any] | None = None,
+        data: dict[str, str] | None = None,
+        files: dict[str, tuple[str, bytes]] | None = None,
+    ) -> Any:
         response = self._http.request(
             method,
             f"{API_PREFIX}{path}",
             json=json,
+            data=data,
+            files=files,
             headers={"X-Helix-User": self._user_id, "Idempotency-Key": str(uuid4())},
         )
         if response.is_error:
@@ -35,6 +44,10 @@ class HelixApi:
 
     def exceptions(self) -> list[dict[str, Any]]:
         return list(self._call("GET", "/exceptions"))
+
+    def upload(self, name: str, content: bytes, kind: str) -> dict[str, Any]:
+        files = {"file": (name, content)}
+        return dict(self._call("POST", "/documents", data={"kind": kind}, files=files))
 
     def payables(self, state: str | None = None) -> list[dict[str, Any]]:
         return list(self._call("GET", "/payables" + (f"?state={state}" if state else "")))

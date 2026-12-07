@@ -486,12 +486,13 @@ window.PROJECT_MAP = {
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário.",
+          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24).",
           "adrs": [
             "0010"
           ],
           "issues": [
             16,
+            24,
             88
           ],
           "files": [
@@ -864,11 +865,11 @@ window.PROJECT_MAP = {
         "id": "deploy",
         "title": "Demo pública",
         "tech": "Render free · Docker",
-        "status": "planned",
+        "status": "doing",
         "summary": "Qualquer avaliador usa o Helix pelo navegador",
-        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado.",
+        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. Pronto e testado no CI; ainda não publicado.",
         "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
-        "how": "Dockerfile com supervisor de processos; Streamlit público, API e worker em localhost; SQLite recriado no boot; LLM offline.",
+        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; Streamlit em $PORT, API e worker em localhost; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova fila, API fechada e memória. Falta o responsável conectar o repo no Render (docs/deploy.md).",
         "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
         "adrs": [
           "0014"
@@ -878,7 +879,14 @@ window.PROJECT_MAP = {
         ],
         "files": [
           "Dockerfile",
-          "deploy/"
+          "render.yaml",
+          "deploy/smoke.sh",
+          "docs/deploy.md",
+          "src/helix/demo/batch.py",
+          "src/helix/demo/supervisor.py",
+          "src/helix/demo/smoke.py",
+          "tests/demo/test_batch.py",
+          "tests/demo/test_supervisor.py"
         ]
       }
     ]
