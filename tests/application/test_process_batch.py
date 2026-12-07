@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,7 @@ from helix.application.worker import RetryPolicy, run_once
 from helix.domain.document import DocumentKind
 from helix.domain.extraction import parse_boleto
 from helix.generator.batch import DEFAULT_SEED
+from helix.generator.boleto import BoletoSpec, render_boleto
 from helix.generator.identity import supplier_for
 
 from .test_reconcile_nfe import AT, DEMO
@@ -225,6 +226,66 @@ def test_boleto_before_its_nfe_goes_to_exception_then_matches(
         matched = s.scalars(select(PayableRow).where(PayableRow.boleto_id == boleto_id)).all()
     assert states == {boleto: "reconciled", nfe: "reconciled"}
     assert len(matched) == 1 and matched[0].state in {"approved", "awaiting_approval"}
+
+
+@pytest.mark.parametrize(
+    ("diverges", "reconciled"),
+    [("beneficiary", False), ("order", False), ("installment", False), (None, True)],
+)
+def test_boleto_in_c02_exception_stays_when_the_arriving_payable_is_not_a_candidate(
+    engine: Engine, tmp_path: Path, diverges: str | None, reconciled: bool
+) -> None:
+    """#93: candidate = beneficiary + order + installment; one criterion off keeps the exception."""
+    truths = _truths()
+    _seed_orders(engine, truths)
+    base = next(n for n, t in truths.items() if t.get("expected_outcome") == "matched")
+    truth = truths[base]
+    nfe = Path(truth["duplicata"]["nfe_file"]).name
+    order = truths[nfe]["source_order"]
+    other = next(
+        t["source_order"]
+        for t in truths.values()
+        if t["kind"] == "nfe" and t["source_order"]["seller_id"] != order["seller_id"]
+    )
+    fields = truth["expected_fields"]
+    seller = other["seller_id"] if diverges == "beneficiary" else order["seller_id"]
+    order_id = other["order_id"] if diverges == "order" else order["order_id"]
+    number = "2" if diverges == "installment" else "1"
+    spec = BoletoSpec(
+        supplier=supplier_for(seller, DEFAULT_SEED),
+        amount=Decimal(fields["amount"]),
+        due_date=date.fromisoformat(fields["due_date"]),
+        document_date=date.fromisoformat(order["purchased_at"][:10]),
+        document_number=f"{fields['document_number'].split('/')[0]}/{number:0>3}",
+        order_id=order_id,
+        free_field="1" * 25,
+    )
+    storage = tmp_path / "storage"
+    processor = Processor(engine, storage, default_readers(), LIMIT)
+    with Session(engine) as s, s.begin():
+        ingest_upload(s, storage, render_boleto(spec).pdf, "boleto_x.pdf", DocumentKind.BOLETO, AT)
+    _drain(engine, processor)
+    with Session(engine) as s:
+        doc = s.scalars(select(DocumentRow)).one()
+        assert doc.state == "exception" and [f["code"] for f in doc.findings] == ["C02"]
+    _upload(engine, storage, [nfe])
+    _drain(engine, processor)
+    with Session(engine) as s:
+        boleto = s.scalars(
+            select(DocumentRow).where(DocumentRow.original_name == "boleto_x.pdf")
+        ).one()
+        states = [
+            a.to_state
+            for a in s.scalars(
+                select(ActionRow).where(ActionRow.entity_id == boleto.id).order_by(ActionRow.id)
+            )
+        ]
+        matched = s.scalars(select(PayableRow).where(PayableRow.boleto_id == boleto.id)).all()
+    if reconciled:
+        assert boleto.state == "reconciled" and len(matched) == 1
+    else:
+        assert boleto.state == "exception" and not matched
+        assert states[-1] == "exception" and states.count("exception") == 1
 
 
 def test_resend_with_other_bytes_is_c03_by_access_key(engine: Engine, tmp_path: Path) -> None:
