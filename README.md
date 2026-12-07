@@ -61,6 +61,7 @@ uv run --locked python -m helix.demo
 Quando aparecer `Abrindo em http://127.0.0.1:8501`, abra esse endereço. Ctrl+C encerra.
 
 - O comando processa 343 documentos pelo caminho real e abre com 95 exceções e 5 títulos à espera do gestor.
+- Tempo medido em 2026-12-07, num clone novo (commit `af6b924`), Windows 11, com o uv instalado e o cache vazio: **85 s** do comando até a página responder, incluindo baixar o Python e as dependências. Com tudo instalado, cerca de 14 s. Linux e macOS não foram medidos.
 - Tudo fica numa pasta temporária, apagada ao sair com Ctrl+C. `data/helix.db` e `.env` não são usados.
 - Só aceita conexões da própria máquina. Porta ocupada? O comando avisa e não inicia: use `--port` (página, 8501) ou `--api-port` (API, 8000).
 
