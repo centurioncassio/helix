@@ -27,7 +27,7 @@ O documento-base previa um "limiar de confiança" para mandar a extração da IA
 | R05 | Valor e vencimento extraídos do boleto = os codificados na linha digitável |
 | R06 | Soma dos itens = total da NF-e; soma das duplicatas = total (I4) |
 | R07 | Datas coerentes: emissão ≥ data da compra do pedido; vencimento ≥ emissão |
-| R08 | Campos obrigatórios presentes e no formato do schema |
+| R08 | Campos obrigatórios presentes e no formato do schema; número de duplicata único na nota (adendo #97) |
 | C01 | NF-e ↔ pedido: pedido existe, fornecedor do pedido = emitente, total = valor esperado (preço + frete dos itens do fornecedor) |
 | C02 | Boleto ↔ duplicata: beneficiário = emitente da NF-e, valor e vencimento iguais |
 | C03 | Duplicidade de negócio: mesma chave de acesso ou mesma linha digitável já registradas (além do hash de arquivo, I1) |
@@ -51,3 +51,9 @@ O documento-base previa um "limiar de confiança" para mandar a extração da IA
 - A confirmação é a correção do ADR-0015 contendo `installments`, alterado ou não. Corrigir só outro campo é recusado. Reprocessar sem confirmação não libera a nota.
 - Custo: a automação do DANFE escaneado cai de 36% para 0%. Descartado: aceitar o título e deixar o C02 barrar o boleto.
 - Para o humano conferir, `DocumentOut` ganha `extracted_fields` (objeto ou nulo, só leitura, mudança aditiva) e a fila de exceções mostra os campos preenchidos, com as duplicatas editáveis.
+
+## Adendo (2026-12-07) — número de duplicata único na nota (#97)
+- **O número da duplicata identifica o título dentro da nota.** Repetido, um título sumia (linhas iguais) ou a gravação falhava e o documento ficava preso (valores diferentes).
+- **É R08, não R06:** com número repetido a soma pode fechar; o defeito está no campo que identifica a duplicata, não no valor. Não há código novo.
+- Vale para toda origem (XML, DANFE nativo, DANFE por IA, humano). Na leitura, é achado e exceção, sem título; na correção, é recusado e nada é gravado.
+- A comparação é exata, como no banco: `1` e `001` são duplicatas diferentes.

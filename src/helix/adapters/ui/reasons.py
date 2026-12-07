@@ -8,7 +8,7 @@ REASONS: dict[str, str] = {
     "R05": "Valor ou vencimento impressos no boleto divergem da linha digitável.",
     "R06": "Os valores não fecham: a soma dos itens ou das duplicatas difere do total da NF-e.",
     "R07": "Datas incoerentes: emissão antes da compra ou vencimento antes da emissão.",
-    "R08": "Campo obrigatório ausente ou em formato inválido.",
+    "R08": "Campo obrigatório ausente, em formato inválido ou número de duplicata repetido.",
     "C01": "NF-e não confere com o pedido: pedido inexistente, outro fornecedor ou valor.",
     "C02": "Boleto não casa com a duplicata (fornecedor, valor ou vencimento) ou já há boleto.",
     "C03": "Documento já registrado antes (chave de acesso ou linha digitável repetida).",

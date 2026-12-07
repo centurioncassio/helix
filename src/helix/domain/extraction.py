@@ -12,10 +12,42 @@ from typing import Any
 from helix.domain.document import CONFIRMATION_REQUIRED, DocumentFormat, DocumentKind, Finding
 from helix.domain.errors import InvariantViolationError
 from helix.domain.matching import BoletoData, BoletoFields, Installment
-from helix.domain.rules.nfe import ERROR, InvoiceFields, IssueMoment
+from helix.domain.money import require_money
+from helix.domain.rules.nfe import (
+    ERROR,
+    InvoiceFields,
+    IssueMoment,
+    check_installment_numbers,
+)
 
 Fields = Mapping[str, Any]
 _DATE_ONLY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_PRINTED_WITH_SEPARATORS = frozenset(
+    {"access_key", "issuer_cnpj", "recipient_cnpj", "beneficiary_cnpj", "digitable_line"}
+)
+_REQUIRED = {
+    DocumentKind.NFE: (
+        "access_key",
+        "issuer_cnpj",
+        "recipient_cnpj",
+        "number",
+        "series",
+        "issued_at",
+        "total",
+        "items_total",
+        "order_reference",
+        "installments",
+    ),
+    DocumentKind.BOLETO: (
+        "digitable_line",
+        "beneficiary_cnpj",
+        "amount",
+        "due_date",
+        "order_id",
+        "installment_number",
+    ),
+}
+_REQUIRED_INSTALLMENT = ("number", "due_date", "amount")
 
 
 class ExtractionSource(StrEnum):
@@ -71,6 +103,42 @@ def require_confirmed_installments(latest: Extraction | None, patch: Fields) -> 
         raise InvariantViolationError("confirm or correct the installments read by AI")
 
 
+def typed_fields(patch: Fields) -> dict[str, Any]:
+    """Typed values without outer spaces; CNPJ, access key and digitable line without separators.
+
+    The rules and the duplicate check (C03) compare these codes as bare digits, but a human types
+    them as the document prints them.
+    """
+    return {name: _typed(name, value) for name, value in patch.items()}
+
+
+def _typed(name: str, value: Any) -> Any:
+    if isinstance(value, str):
+        return re.sub(r"[\s./-]", "", value) if name in _PRINTED_WITH_SEPARATORS else value.strip()
+    if name == "installments" and isinstance(value, list):
+        return [typed_fields(row) if isinstance(row, dict) else row for row in value]
+    return value
+
+
+def _missing(kind: DocumentKind, format: DocumentFormat, fields: Fields) -> list[str]:
+    """Required fields absent or blank. Only an XML may lack the order: the rules report it."""
+
+    def blank(value: object) -> bool:
+        return value is None or (isinstance(value, str) and not value.strip())
+
+    missing = [
+        name
+        for name in _REQUIRED[kind]
+        if blank(fields.get(name))
+        and not (name == "order_reference" and format is DocumentFormat.XML)
+    ]
+    rows = fields.get("installments") if kind is DocumentKind.NFE else None
+    for n, row in enumerate(rows if isinstance(rows, list) else [], start=1):
+        if isinstance(row, dict):
+            missing += [f"installment {n} {i}" for i in _REQUIRED_INSTALLMENT if blank(row.get(i))]
+    return missing
+
+
 def human_extraction(
     document_id: str,
     version: int,
@@ -80,11 +148,15 @@ def human_extraction(
     format: DocumentFormat,
     at: datetime,
 ) -> Extraction:
-    """A human correction: the fields must still parse as a valid document of its kind.
+    """A human correction: the fields must be complete and parse as a document of its kind.
 
+    Also the only way in for a document whose reading was refused: the human types every field.
     The issue keeps the precision of the source: an XML has date and time, a DANFE only the date.
     A DANFE needs installments: without them it would reconcile with no payable and block its XML.
     """
+    missing = _missing(kind, format, fields)
+    if missing:
+        raise InvariantViolationError(f"missing required fields: {', '.join(missing)}")
     parsed = parse_fields(kind, fields)
     if isinstance(parsed, InvoiceFields):
         has_time = isinstance(parsed.issued_at, datetime)
@@ -93,6 +165,9 @@ def human_extraction(
             raise InvariantViolationError(f"issued_at of an NF-e {format} must have {expected}")
         if format is not DocumentFormat.XML and not parsed.installments:
             raise InvariantViolationError(DANFE_WITHOUT_INSTALLMENTS)
+        repeated = check_installment_numbers(parsed)
+        if repeated:
+            raise InvariantViolationError("; ".join(f.reason for f in repeated))
     return Extraction(document_id, version, fields, ExtractionSource.HUMAN, at, created_by=user_id)
 
 
@@ -153,10 +228,12 @@ def _str(fields: Fields, key: str) -> str:
 
 
 def _money(fields: Fields, key: str) -> Decimal:
-    value = Decimal(_str(fields, key))
-    if not value.is_finite():
-        raise ValueError(f"{key} must be finite")
-    return value
+    text = _str(fields, key)
+    try:
+        value = Decimal(text)
+    except InvalidOperation as exc:
+        raise ValueError(f"{key} {text!r} must be a number like 1234.56") from exc
+    return require_money(value, key)
 
 
 def _issued_at(fields: Fields) -> IssueMoment:

@@ -3,6 +3,7 @@
 Every rule is a pure function returning findings; an empty result means the rule passed.
 """
 
+from collections import Counter
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -153,12 +154,25 @@ def check_required(fields: InvoiceFields) -> tuple[Finding, ...]:
     return tuple(_finding("R08", f"{name} missing or malformed") for name in problems)
 
 
+def check_installment_numbers(fields: InvoiceFields) -> tuple[Finding, ...]:
+    """R08: an installment number appears once per NF-e, because it identifies the payable.
+
+    Compared exactly as the payable stores it: "1" and "001" are two different payables.
+    """
+    return tuple(
+        _finding("R08", f"installment number {number!r} repeated {times} times in the NF-e")
+        for number, times in Counter(i.number for i in fields.installments).items()
+        if times > 1
+    )
+
+
 def validate_invoice(
     fields: InvoiceFields, tolerance: Decimal = ZERO_TOLERANCE
 ) -> tuple[Finding, ...]:
     """Validation rules that depend only on the NF-e itself."""
     return (
         check_required(fields)
+        + check_installment_numbers(fields)
         + check_cnpjs(fields)
         + check_access_key(fields)
         + check_key_fields(fields)

@@ -23,7 +23,7 @@ Fonte de verdade das regras de negócio. Toda invariante aqui vive no código do
 | NF-e (dados) | CNPJ emitente, CNPJ destinatário, número, série, chave de acesso, emissão, itens, total, duplicatas, nº do pedido | Emissão com data e hora no XML; só data no DANFE, que não imprime a hora |
 | Boleto (dados) | linha digitável, CNPJ beneficiário, valor, vencimento, nº do documento/pedido | |
 | Achado | documento, código da regra, severidade, motivo | Toda exceção tem ≥ 1 achado |
-| Título | id, fornecedor, pedido, NF-e, duplicata, boleto (quando casado), valor, vencimento, estado | Um título por duplicata |
+| Título | id, fornecedor, pedido, NF-e, duplicata, boleto (quando casado), valor, vencimento, estado | Um título por duplicata, identificado pela nota e pelo número da duplicata |
 | Ação | entidade, tipo (corrigir/rejeitar/aprovar/recusar), usuário, papel, motivo, antes/depois, quando | Imutável (só inserção) |
 | Usuário | id, nome, papel (analista/gestor) | Login simulado |
 
@@ -67,6 +67,9 @@ stateDiagram-v2
 - Boleto validado que não casa com nenhum título vai imediatamente a EXCECAO (C02); não há prazo nem casamento por CNPJ+parcela+valor (decisão #86).
 - EXCECAO --> EXTRAIDO também pelo sistema (ator: worker, ao criar títulos novos), só para boleto cuja única exceção é o C02 "sem título" e que passa a ter título candidato (beneficiário, pedido, parcela); depois o fluxo normal revalida e concilia. Qualquer outro documento em EXCECAO (outro motivo, ou NF-e) só sai por correção do analista ou rejeição.
 - NF-e lida por IA (DANFE escaneado) vai sempre a EXCECAO (`CONFIRMATION_REQUIRED`), mesmo com as regras ok: só sai com a correção que declara as duplicatas, alteradas ou não, e depois revalida e concilia (ADR-0009).
+- Leitura recusada (schema da IA, campo obrigatório ausente, dígito inválido) deixa o documento em EXCECAO sem extração. A saída é a mesma correção, com **todos** os campos obrigatórios: incompleta é recusada e nada é gravado. A extração nasce com origem humana; DANFE preenchido assim, com as duplicatas, já está confirmado (#97).
+- Campo corrigido ou preenchido por humano passa pelas mesmas regras do campo lido: NF-e R01–R03, R06–R08; boleto R01, R04, R05 e R08; depois a conciliação.
+- Número de duplicata é único na nota, comparado como está gravado (`1` ≠ `001`). Repetido na leitura: EXCECAO com R08 e nenhum título. Repetido na correção, ou com valor negativo: recusado e nada é gravado (ADR-0009).
 - Reivindicação pelo worker usa campos de lease (quem e até quando), não um estado extra.
 
 ## Máquina de estados — Título

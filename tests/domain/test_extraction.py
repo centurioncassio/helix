@@ -17,7 +17,9 @@ from helix.domain.extraction import (
     parse_fields,
     parse_invoice,
 )
-from helix.domain.matching import BoletoFields
+from helix.domain.matching import BoletoData, BoletoFields
+from helix.domain.rules.boleto import validate_boleto
+from helix.domain.rules.check_digits import digitable_line_general_dv
 from helix.domain.rules.nfe import InvoiceFields
 
 from .conftest import AT, BOLETO_DATA, INSTALLMENT, SUPPLIER
@@ -141,3 +143,50 @@ def test_extraction_fields_are_read_only() -> None:
     e = Extraction("d1", 1, {"a": "1"}, ExtractionSource.PARSER, AT)
     with pytest.raises(TypeError):
         e.fields["a"] = "2"  # type: ignore[index]  # proving immutability
+
+
+def test_blank_fields_of_a_human_extraction_are_all_named() -> None:
+    danfe = {**invoice_to_fields(INVOICE), "issued_at": "2026-12-01"}
+    row = {**danfe["installments"][0], "due_date": " "}
+    fields = {**danfe, "total": "", "order_reference": None, "installments": [row]}
+    with pytest.raises(InvariantViolationError) as exc:
+        human_extraction("d1", 1, fields, "u-a", DocumentKind.NFE, DocumentFormat.PDF, AT)
+    assert str(exc.value) == (
+        "missing required fields: total, order_reference, installment 1 due_date"
+    )
+
+
+def test_money_typed_with_comma_is_refused_with_the_expected_format() -> None:
+    with pytest.raises(InvariantViolationError, match=r"amount '1.234,56' must be a number like"):
+        parse_boleto({**boleto_to_fields(BOLETO), "amount": "1.234,56"})
+
+
+def test_boleto_rules_over_typed_fields() -> None:
+    """External line of the demo batch: 123.23 due 2018-06-20; factor 0000 has no due date."""
+    line = "90193680847326547394983531952857875610000012323"
+    data = BoletoData("46539063000111", Decimal("123.23"), date(2018, 6, 20))
+    good = BoletoFields(line, data, "pedido-1", "001")
+    assert validate_boleto(good) == ()
+    next_day = replace(data, due_date=date(2018, 6, 21))
+    assert [f.code for f in validate_boleto(replace(good, data=next_day))] == ["R05"]
+    blank_due = line[:33] + "0000" + line[37:]
+    blank_due = blank_due[:32] + digitable_line_general_dv(blank_due) + blank_due[33:]
+    assert [f.code for f in validate_boleto(replace(good, digitable_line=blank_due))] == ["R08"]
+
+
+@pytest.mark.parametrize("due", [date.max, date.min])
+def test_due_date_at_the_edge_of_the_calendar_is_r05(due: date) -> None:
+    line = "90193680847326547394983531952857875610000012323"
+    data = BoletoData("46539063000111", Decimal("123.23"), due)
+    findings = validate_boleto(BoletoFields(line, data, "pedido-1", "001"))
+    assert [f.code for f in findings] == ["R05"]
+
+
+@pytest.mark.parametrize("name", ["total", "items_total"])
+def test_negative_invoice_money_is_refused_and_zero_is_not(name: str) -> None:
+    fields = invoice_to_fields(INVOICE)
+    with pytest.raises(InvariantViolationError, match=f"^{name} must be a finite, non-negative"):
+        parse_invoice({**fields, name: "-0.01"})
+    with pytest.raises(InvariantViolationError, match=f"^{name} must be a finite, non-negative"):
+        parse_invoice({**fields, name: "NaN"})
+    assert getattr(parse_invoice({**fields, name: "0.00"}), name) == 0

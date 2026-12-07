@@ -16,6 +16,7 @@ from helix.domain.rules.nfe import (
     check_cnpjs,
     check_due_dates,
     check_duplicate,
+    check_installment_numbers,
     check_installments_total,
     check_issue_after_purchase,
     check_key_fields,
@@ -232,3 +233,17 @@ def test_reconcile_invoice_orders_duplicate_order_then_purchase_date() -> None:
     late = replace(ORDER, purchased_at=datetime(2026, 11, 3, 9, 0))
     codes = [f.code for f in reconcile_invoice(VALID, late, {KEY})]
     assert codes == ["C03", "R07"]
+
+
+def test_r08_installment_number_repeated_whatever_the_amounts() -> None:
+    def rows(*numbers: str) -> InvoiceFields:
+        due, part = date(2026, 12, 2), TOTAL / len(numbers)
+        return replace(VALID, installments=tuple(Installment(n, due, part) for n in numbers))
+
+    repeated = err("R08", "installment number '001' repeated 2 times in the NF-e")
+    assert validate_invoice(rows("001", "001")) == (repeated,)
+    assert check_installment_numbers(rows("002", "001", "002", "001", "002")) == (
+        err("R08", "installment number '002' repeated 3 times in the NF-e"),
+        repeated,
+    )
+    assert validate_invoice(rows("1", "001")) == ()  # two payables in the database as well
