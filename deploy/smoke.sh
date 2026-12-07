@@ -24,18 +24,45 @@ docker run -d --name "$name" --cpus 0.1 --memory 512m --memory-swap 512m \
 echo "== (a) página pública responde e (b) a fila mostra o lote processado"
 uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port"
 
-echo "== health check (limite do Render: 5 s) durante 3 visitas simultâneas"
-(while true; do
-  curl -s -o /dev/null -m 5 -w '%{http_code} %{time_total}\n' "http://127.0.0.1:$port/_stcore/health" || true
-  sleep 1
-done) >"$health" &
-probe=$!
+# Render: a check fails above 5 s; 15 s of consecutive failures take the service out of traffic.
+probe_start() {
+  : >"$health"
+  (while true; do
+    start=$(date +%s.%N)
+    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:$port/_stcore/health") || code=000
+    echo "$start $(date +%s.%N) $code" >>"$health"
+    sleep 1
+  done) &
+  probe=$!
+}
+# probe_stop MAX_FAILURES MAX_STREAK_SECONDS
+probe_stop() {
+  kill "$probe"
+  awk -v failures="$1" -v limit="$2" '
+    {n++; t = $2 - $1; if (t > max) max = t}
+    $3 != 200 {bad++; if (!since) since = $1; if ($2 - since > streak) streak = $2 - since}
+    $3 == 200 {if (since && $2 - since > streak) streak = $2 - since; since = 0}
+    END {
+      printf "health: %d consultas, %d acima de 5 s, pior %.2f s, maior sequência de falhas %.1f s
+", n, bad, max, streak
+      exit !(n > 0 && bad <= failures && streak < limit)
+    }' "$health" || fail "health check fora do limite"
+}
+
+echo "== health check, 3 visitas uma por vez: nenhuma falha"
+probe_start
+for _ in 1 2 3; do uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port"; done
+probe_stop 0 15
+
+echo "== health check, 3 visitas simultâneas: menos de 15 s seguidos de falha"
+probe_start
 visits=()
 for _ in 1 2 3; do
   uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port" &
   visits+=($!)
 done
 for visit in "${visits[@]}"; do wait "$visit" || fail "visita simultânea sem a fila"; done
+probe_stop 999 15
 
 echo "== API: nenhum documento pendente; o worker processa um escaneado novo, offline"
 docker cp -q data/demo/escaneado "$name:/tmp/scans"
@@ -59,10 +86,6 @@ while (doc := api.get(f"/documents/{r.json()['document_id']}").json())["state"] 
     time.sleep(1)
 print(f"upload: {scan.name} -> {doc['state']} em {time.monotonic() - sent:.1f} s")
 PY
-kill "$probe"
-awk '{n++; if ($1 != 200) bad++; if ($2 > max) max = $2}
-  END {printf "health: %d consultas, %d falhas, pior %.2f s\n", n, bad, max; exit bad > 0}' "$health" \
-  || fail "health check acima de 5 s"
 
 echo "== (c) API inacessível de fora, também pelo IP do container"
 ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")
