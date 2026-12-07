@@ -16,7 +16,7 @@ Não cadastre `GEMINI_API_KEY`: a demo usa respostas gravadas.
 |---|---|---|
 | `HELIX_LLM_MODE` | `offline` | IA por respostas gravadas, sem chave nem rede |
 | `HELIX_UI_MAX_UPLOADS_PER_SESSION` | `5` | Envios por sessão ([T13](threats.md)); `0` desliga o envio |
-| `HELIX_APPROVAL_LIMIT` | `150.00` (imagem; o padrão do produto segue 1000.00) | Alçada da demo, para a página Aprovações ter títulos; vale também para o lote, processado no build: mude no `Dockerfile` |
+| `HELIX_APPROVAL_LIMIT` | `150.00` (imagem; o `.env.example` traz 1000.00 e o código não tem padrão: sem a variável, dá erro) | Alçada da demo, para a página Aprovações ter títulos; vale também para o lote, processado no build: mude no `Dockerfile` |
 | `PORT` | definida pelo Render | Porta pública do Streamlit |
 
 ## Verificar

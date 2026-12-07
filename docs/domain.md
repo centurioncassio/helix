@@ -70,7 +70,7 @@ stateDiagram-v2
 - Leitura recusada (schema da IA, campo obrigatório ausente, dígito inválido) deixa o documento em EXCECAO sem extração. A saída é a mesma correção, com **todos** os campos obrigatórios: incompleta é recusada e nada é gravado. A extração nasce com origem humana; DANFE preenchido assim, com as duplicatas, já está confirmado (#97).
 - Campo corrigido ou preenchido por humano passa pelas mesmas regras do campo lido: NF-e R01–R03, R06–R08; boleto R01, R04, R05 e R08; depois a conciliação.
 - Número de duplicata é único na nota, comparado como está gravado (`1` ≠ `001`). Repetido na leitura: EXCECAO com R08 e nenhum título. Repetido na correção, ou com valor negativo: recusado e nada é gravado (ADR-0009).
-- Duplicata sem número (ausente, vazio ou só espaços) segue o mesmo caminho: R08 e nenhum título na leitura, recusada na correção. O sistema nunca inventa o número (#105).
+- Duplicata sem número (ausente, vazio ou só espaços) segue o mesmo caminho: EXCECAO e nenhum título na leitura, recusada na correção. O achado é R08; no DANFE nativo com várias duplicatas e uma sem número é R06, porque a linha sem número não é lida e a soma não fecha (ADR-0009). O sistema nunca inventa o número (#105).
 - Erro ao gravar o passo do worker conta como tentativa, como a falha do próprio passo: tudo do passo é desfeito e, esgotadas as tentativas, EXCECAO (I12, #105). Perda do lease não conta: o documento já é de outro worker.
 - Reivindicação pelo worker usa campos de lease (quem e até quando), não um estado extra.
 

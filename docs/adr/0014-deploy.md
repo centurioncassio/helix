@@ -35,7 +35,8 @@ O Helix tem três processos (API, worker, Streamlit); o Streamlit Community Clou
 - **O lote é processado no build**, pelo caminho real (upload → worker → regras). O boot recria o SQLite copiando esse estado: com 0,1 CPU, processar 343 documentos no boot atrasaria cada despertar.
 - O lote é uma caixa mista em que cada documento entra uma vez: XML, boleto nativo, boleto escaneado e 5 DANFEs escaneados.
 - **Envio pela interface:** o limite por sessão (T13) pressupõe uma tela de envio, que não existia. Entrou a página "Enviar documento" (XML e PDF), que só chama a API (ADR-0010).
-- **Alçada da demo: R$ 150,00** (`HELIX_APPROVAL_LIMIT` no `Dockerfile`, valendo no lote do build e em execução), para a página Aprovações abrir com títulos aguardando o gestor; o padrão do produto e o `.env.example` seguem 1000.00.
+- **Alçada da demo: R$ 150,00** (`HELIX_APPROVAL_LIMIT` no `Dockerfile`, valendo no lote do build e em execução), para a página Aprovações abrir com títulos aguardando o gestor; o `.env.example` segue com 1000.00. O código não tem valor padrão: sem a variável, dá erro.
+- **Na máquina de quem avalia (#25):** `python -m helix.demo` usa o mesmo lote e o mesmo supervisor, só em `127.0.0.1`, com banco numa pasta temporária e portas configuráveis. O container não muda.
 - Limites do Render free, lidos na documentação oficial em 2026-12-07:
 
 | Limite | Valor | Fonte |
