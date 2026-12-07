@@ -35,37 +35,29 @@ probe_start() {
   done) &
   probe=$!
 }
-# probe_stop MAX_FAILURES MAX_STREAK_SECONDS
+# probe_stop MAX_FAILURES MAX_STREAK_SECONDS MIN_QUERIES
 probe_stop() {
   kill "$probe"
-  awk -v failures="$1" -v limit="$2" '
+  awk -v failures="$1" -v limit="$2" -v minimum="$3" '
     {n++; t = $2 - $1; if (t > max) max = t}
     $3 != 200 {bad++; if (!since) since = $1; if ($2 - since > streak) streak = $2 - since}
     $3 == 200 {if (since && $2 - since > streak) streak = $2 - since; since = 0}
     END {
       printf "health: %d consultas, %d acima de 5 s, pior %.2f s, maior sequência de falhas %.1f s\n", n, bad, max, streak
-      exit !(n > 0 && bad <= failures && streak < limit)
+      exit !(n >= minimum && bad <= failures && streak < limit)
     }' "$health" || fail "health check fora do limite"
 }
 
 echo "== health check, 3 visitas uma por vez: nenhuma falha"
 probe_start
 for _ in 1 2 3; do uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port"; done
-probe_stop 0 15
+probe_stop 0 15 1
 
-echo "== health check, 3 visitas simultâneas: menos de 15 s seguidos de falha"
+echo "== health check, 3 visitas simultâneas e o worker processando um escaneado: menos de 15 s seguidos de falha, 12 consultas ou mais"
+docker cp -q data/demo/escaneado "$name:/tmp/scans"
 probe_start
 visits=()
-for _ in 1 2 3; do
-  uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port" &
-  visits+=($!)
-done
-for visit in "${visits[@]}"; do wait "$visit" || fail "visita simultânea sem a fila"; done
-probe_stop 999 15
-
-echo "== API: nenhum documento pendente; o worker processa um escaneado novo, offline"
-docker cp -q data/demo/escaneado "$name:/tmp/scans"
-docker exec -i "$name" python - <<'PY'
+docker exec -i "$name" python - <<'PY' &
 import sqlite3, time
 from collections import Counter
 from pathlib import Path
@@ -77,14 +69,28 @@ print("lote:", dict(states))
 assert set(states) == {"reconciled", "exception"} and sum(states.values()) == 343
 scan = sorted(Path("/tmp/scans").glob("danfe_escaneado_*.pdf"))[-1]
 api = httpx.Client(base_url="http://127.0.0.1:8000/api/v1", timeout=60)
+worst = 0.0
 sent = time.monotonic()
 r = api.post("/documents", files={"file": (scan.name, scan.read_bytes())}, data={"kind": "nfe"})
+worst = r.elapsed.total_seconds()
 assert r.status_code == 201, r.text
-while (doc := api.get(f"/documents/{r.json()['document_id']}").json())["state"] == "received":
+while True:
+    g = api.get(f"/documents/{r.json()['document_id']}")
+    worst = max(worst, g.elapsed.total_seconds())
+    if (doc := g.json())["state"] != "received":
+        break
     assert time.monotonic() - sent < 120, doc
     time.sleep(1)
-print(f"upload: {scan.name} -> {doc['state']} em {time.monotonic() - sent:.1f} s")
+print(f"upload: {scan.name} -> {doc['state']} em {time.monotonic() - sent:.1f} s; API, pior resposta {worst:.2f} s")
 PY
+upload=$!
+for _ in 1 2 3; do
+  uv run --locked --no-dev python -m helix.demo.smoke "http://127.0.0.1:$port" &
+  visits+=($!)
+done
+for visit in "${visits[@]}"; do wait "$visit" || fail "visita simultânea sem a fila"; done
+wait "$upload" || fail "envio ao worker falhou durante as visitas"
+probe_stop 999 15 12
 
 echo "== (c) API inacessível de fora, também pelo IP do container"
 ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")
