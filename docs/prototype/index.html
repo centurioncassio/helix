@@ -9,66 +9,67 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Orbitron:wght@600;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     /* =====================================================================
-       HELIX VISUAL TOKENS — Família Lumen (WCAG 2.2 AA verificado)
+       HELIX VISUAL TOKENS — Identidade própria (Esmeralda/Teal) na família Vertex Store
+       WCAG 2.2 AA verificado nos dois temas
        ===================================================================== */
     :root,
     [data-theme="dark"] {
       color-scheme: dark;
-      --bg: #050811;
-      --glow-a: rgba(56, 189, 248, 0.16);
-      --glow-b: rgba(129, 140, 248, 0.14);
-      --grid-bg: rgba(148, 163, 184, 0.035);
-      --surface: rgba(13, 20, 36, 0.84);
-      --surface-solid: #0c1220;
-      --surface-elevated: rgba(20, 31, 54, 0.92);
-      --surface-elevated-solid: #131d32;
-      --sidebar: rgba(8, 12, 24, 0.96);
+      --bg: #04090d;
+      --glow-a: rgba(45, 212, 191, 0.14);
+      --glow-b: rgba(56, 189, 248, 0.10);
+      --dot-bg: rgba(148, 163, 184, 0.11);
+      --surface: rgba(11, 22, 30, 0.86);
+      --surface-solid: #0a151c;
+      --surface-elevated: rgba(17, 32, 44, 0.94);
+      --surface-elevated-solid: #101f2b;
+      --sidebar: rgba(7, 14, 20, 0.97);
       --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(56, 189, 248, 0.40);
+      --border-strong: rgba(45, 212, 191, 0.42);
       --text: #f1f5f9;
       --text-secondary: #cbd5e1;
-      --muted: #9fb0c9;
-      --accent: #38bdf8;
-      --accent-2: #a5b4fc;
-      --accent-soft: rgba(56, 189, 248, 0.18);
-      --btn-primary-bg: #38bdf8;
-      --btn-primary-hover: #7dd3fc;
-      --btn-primary-text: #050811;
+      --muted: #9fb4c7;
+      --accent: #2dd4bf;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(45, 212, 191, 0.15);
+      --btn-primary-bg: #2dd4bf;
+      --btn-primary-hover: #5eead4;
+      --btn-primary-text: #041014;
       --good: #4ade80;
       --good-bg: rgba(34, 197, 94, 0.14);
       --warn: #fbbf24;
       --warn-bg: rgba(245, 158, 11, 0.14);
       --bad: #fda4af;
       --bad-bg: rgba(244, 63, 94, 0.16);
-      --shadow: 0 1px 0 0 rgba(255, 255, 255, 0.05) inset, 0 14px 36px rgba(0, 0, 0, 0.50);
-      --paper-bg: #0f172a;
-      --paper-border: rgba(148, 163, 184, 0.25);
+      --shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 12px 30px rgba(0, 0, 0, 0.48);
+      --paper-bg: #0c1720;
+      --paper-border: rgba(148, 163, 184, 0.24);
       --paper-highlight: rgba(251, 191, 36, 0.18);
       --paper-highlight-border: #fbbf24;
-      --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.45);
+      --focus-ring: 0 0 0 3px rgba(45, 212, 191, 0.42);
     }
 
     [data-theme="light"] {
       color-scheme: light;
-      --bg: #eef3f9;
-      --glow-a: rgba(14, 165, 233, 0.12);
-      --glow-b: rgba(99, 102, 241, 0.09);
-      --grid-bg: rgba(15, 23, 42, 0.03);
-      --surface: rgba(255, 255, 255, 0.90);
-      --surface-solid: #fdfefe;
-      --surface-elevated: rgba(255, 255, 255, 0.98);
+      --bg: #edf4f3;
+      --glow-a: rgba(15, 118, 110, 0.10);
+      --glow-b: rgba(3, 105, 161, 0.08);
+      --dot-bg: rgba(15, 23, 42, 0.08);
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #fcfefe;
+      --surface-elevated: rgba(255, 255, 255, 0.99);
       --surface-elevated-solid: #ffffff;
-      --sidebar: rgba(248, 250, 253, 0.96);
+      --sidebar: rgba(246, 250, 250, 0.97);
       --border: rgba(15, 23, 42, 0.12);
-      --border-strong: rgba(3, 105, 161, 0.42);
+      --border-strong: rgba(15, 118, 110, 0.42);
       --text: #0f172a;
       --text-secondary: #334155;
       --muted: #475569;
-      --accent: #0369a1;
-      --accent-2: #4338ca;
-      --accent-soft: rgba(3, 105, 161, 0.12);
-      --btn-primary-bg: #0369a1;
-      --btn-primary-hover: #075985;
+      --accent: #0f766e;
+      --accent-2: #0369a1;
+      --accent-soft: rgba(15, 118, 110, 0.11);
+      --btn-primary-bg: #0f766e;
+      --btn-primary-hover: #115e59;
       --btn-primary-text: #ffffff;
       --good: #166534;
       --good-bg: rgba(21, 128, 61, 0.12);
@@ -76,12 +77,12 @@
       --warn-bg: rgba(180, 83, 9, 0.12);
       --bad: #9f1239;
       --bad-bg: rgba(190, 18, 60, 0.12);
-      --shadow: 0 1px 0 0 rgba(255, 255, 255, 0.85) inset, 0 10px 28px rgba(15, 23, 42, 0.08);
+      --shadow: 0 1px 0 0 rgba(255, 255, 255, 0.9) inset, 0 8px 22px rgba(15, 23, 42, 0.07);
       --paper-bg: #ffffff;
       --paper-border: rgba(15, 23, 42, 0.18);
-      --paper-highlight: rgba(180, 83, 9, 0.14);
+      --paper-highlight: rgba(180, 83, 9, 0.13);
       --paper-highlight-border: #9a3412;
-      --focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.35);
+      --focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.32);
     }
 
     :root {
@@ -91,9 +92,8 @@
       --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace;
       --radius-sm: 8px;
       --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-xl: 18px;
-      --sidebar-w: 260px;
+      --radius-lg: 15px;
+      --sidebar-w: 252px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -106,44 +106,42 @@
       font-family: var(--font-body);
       color: var(--text);
       background:
-        radial-gradient(1100px 560px at 6% -8%, var(--glow-a), transparent 60%),
-        radial-gradient(920px 520px at 104% 108%, var(--glow-b), transparent 60%),
-        linear-gradient(to right, var(--grid-bg) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-bg) 1px, transparent 1px),
+        radial-gradient(980px 500px at 8% -10%, var(--glow-a), transparent 60%),
+        radial-gradient(880px 480px at 100% 108%, var(--glow-b), transparent 60%),
+        radial-gradient(var(--dot-bg) 1px, transparent 1px),
         var(--bg);
-      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px, 100% 100%;
+      background-size: 100% 100%, 100% 100%, 24px 24px, 100% 100%;
       background-attachment: fixed;
       -webkit-font-smoothing: antialiased;
     }
 
     button, input, select, textarea {
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.875rem;
       color: var(--text);
     }
 
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
       outline: none;
       box-shadow: var(--focus-ring);
     }
 
     /* =====================================================================
-       APP SHELL
+       APP SHELL — TRAVADO EM 100VH (SEM ROLAGEM DE PÁGINA)
        ===================================================================== */
     .shell {
       display: grid;
       grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-      min-height: 100vh;
+      height: 100vh;
+      overflow: hidden;
     }
 
     /* Sidebar */
     .sidebar {
-      position: sticky;
-      top: 0;
       height: 100vh;
       display: flex;
       flex-direction: column;
-      padding: 1.4rem 1.1rem 1.2rem;
+      padding: 1.15rem 1rem 1rem;
       background: var(--sidebar);
       border-right: 1px solid var(--border);
       backdrop-filter: blur(20px);
@@ -151,27 +149,27 @@
     }
 
     .brand {
-      padding: 0 0.25rem 1.05rem;
-      margin-bottom: 1rem;
+      padding: 0 0.2rem 0.9rem;
+      margin-bottom: 0.85rem;
       border-bottom: 1px solid var(--border);
     }
 
     .brand-row {
       display: flex;
       align-items: center;
-      gap: 0.72rem;
+      gap: 0.65rem;
     }
 
     .brand-mark {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       flex: none;
-      filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 55%, transparent));
+      filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 50%, transparent));
     }
 
     .brand-word {
       font-family: var(--font-brand);
-      font-size: 1.72rem;
+      font-size: 1.62rem;
       font-weight: 800;
       letter-spacing: 0.14em;
       line-height: 1;
@@ -183,33 +181,27 @@
 
     .brand-sub {
       display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-      margin-top: 0.65rem;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.55rem;
       font-family: var(--font-brand);
       font-size: 0.8125rem;
       font-weight: 600;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.11em;
       text-transform: uppercase;
       color: var(--muted);
     }
 
-    .brand-company {
-      color: var(--text);
-    }
+    .brand-company { color: var(--text); }
 
-    /* User switcher */
-    .user-box {
-      margin-bottom: 1rem;
-    }
+    .user-box { margin-bottom: 0.85rem; }
 
     .field-label {
       display: block;
       font-size: 0.8125rem;
       font-weight: 600;
       color: var(--text-secondary);
-      margin-bottom: 0.35rem;
-      letter-spacing: 0.01em;
+      margin-bottom: 0.3rem;
     }
 
     .select-input, .text-input, .textarea-input {
@@ -217,22 +209,17 @@
       background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 0.55rem 0.75rem;
+      padding: 0.48rem 0.7rem;
       color: var(--text);
       font-size: 0.875rem;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.15s ease;
     }
 
-    .select-input:hover, .text-input:hover, .textarea-input:hover {
-      border-color: var(--border-strong);
-    }
-
-    .select-input:focus, .text-input:focus, .textarea-input:focus {
-      border-color: var(--accent);
-    }
+    .select-input:hover, .text-input:hover, .textarea-input:hover { border-color: var(--border-strong); }
+    .select-input:focus, .text-input:focus, .textarea-input:focus { border-color: var(--accent); }
 
     .user-meta {
-      margin-top: 0.4rem;
+      margin-top: 0.35rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -240,11 +227,10 @@
       color: var(--muted);
     }
 
-    /* Nav */
     .nav {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.22rem;
       flex: 1;
     }
 
@@ -252,18 +238,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.6rem;
+      gap: 0.55rem;
       width: 100%;
       text-align: left;
-      padding: 0.6rem 0.78rem;
+      padding: 0.56rem 0.72rem;
       border-radius: var(--radius-md);
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .nav-btn:hover {
@@ -282,22 +268,17 @@
     .nav-left {
       display: flex;
       align-items: center;
-      gap: 0.62rem;
+      gap: 0.58rem;
       min-width: 0;
     }
 
-    .nav-icon {
-      width: 18px;
-      height: 18px;
-      flex: none;
-      opacity: 0.85;
-    }
+    .nav-icon { width: 17px; height: 17px; flex: none; opacity: 0.85; }
 
     .nav-badge {
       font-family: var(--font-mono);
       font-size: 0.8125rem;
       font-weight: 600;
-      padding: 0.08rem 0.48rem;
+      padding: 0.06rem 0.45rem;
       border-radius: 999px;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
@@ -316,44 +297,41 @@
       border-color: var(--border-strong);
     }
 
-    /* Sidebar Footer */
     .sidebar-footer {
       margin-top: auto;
-      padding-top: 0.9rem;
+      padding-top: 0.8rem;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
     }
 
     .theme-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.5rem;
       background: transparent;
       border: none;
-      padding: 0.35rem 0.25rem;
+      padding: 0.3rem 0.2rem;
       color: var(--text);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       font-weight: 500;
       cursor: pointer;
       border-radius: var(--radius-sm);
     }
 
     .switch-track {
-      width: 38px;
-      height: 22px;
+      width: 36px;
+      height: 20px;
       border-radius: 999px;
       background: var(--surface-elevated);
       border: 1px solid var(--border-strong);
       position: relative;
-      transition: background 0.18s ease;
     }
 
     .switch-thumb {
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: var(--accent);
       position: absolute;
@@ -362,15 +340,12 @@
       transition: transform 0.18s ease;
     }
 
-    [data-theme="light"] .switch-thumb {
-      transform: translateX(16px);
-    }
+    [data-theme="light"] .switch-thumb { transform: translateX(16px); }
 
     .kbd-btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.35rem;
-      padding: 0.35rem 0.6rem;
+      padding: 0.3rem 0.55rem;
       border-radius: var(--radius-sm);
       background: var(--surface);
       border: 1px solid var(--border);
@@ -380,15 +355,12 @@
       cursor: pointer;
     }
 
-    .kbd-btn:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
+    .kbd-btn:hover { border-color: var(--border-strong); color: var(--text); }
 
     kbd {
       font-family: var(--font-mono);
       font-size: 0.8125rem;
-      padding: 0.08rem 0.38rem;
+      padding: 0.05rem 0.34rem;
       border-radius: 6px;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
@@ -396,62 +368,69 @@
     }
 
     /* =====================================================================
-       MAIN CONTENT & PAGE HEADER
+       MAIN AREA — ENXUTO E SEM ROLAGEM GLOBAL
        ===================================================================== */
     .main {
-      padding: 1.35rem 2rem 2rem;
+      height: 100vh;
+      overflow: hidden;
+      padding: 1rem 1.65rem 1.1rem;
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 1.15rem;
+      gap: 0.85rem;
     }
 
     .page-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
-      gap: 1.25rem;
+      align-items: center;
+      gap: 1rem;
       flex-wrap: wrap;
+      flex: none;
     }
 
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      color: var(--accent);
-      font-size: 0.8125rem;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+    .title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
 
     .page-title {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: clamp(1.5rem, 2.2vw, 2.05rem);
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-      margin: 0.15rem 0 0;
+      font-size: clamp(1.35rem, 1.8vw, 1.7rem);
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin: 0;
       color: var(--text);
+    }
+
+    .eyebrow-tag {
+      font-size: 0.8125rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
     }
 
     .header-right {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 0.35rem;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
     }
 
     .period-badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.32rem 0.85rem;
+      gap: 0.42rem;
+      padding: 0.28rem 0.78rem;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       color: var(--text);
-      font-size: 0.85rem;
+      font-size: 0.825rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
@@ -464,14 +443,8 @@
       box-shadow: 0 0 8px var(--accent);
     }
 
-    .header-note {
-      color: var(--text-secondary);
-      font-size: 0.85rem;
-      text-align: right;
-    }
-
     /* =====================================================================
-       CARDS, KPI STRIP & PANELS
+       CARDS, KPIS (INDICADOR LATERAL ESQUERDO — ASSINATURA HELIX) & PAINÉIS
        ===================================================================== */
     .card {
       background: var(--surface);
@@ -484,85 +457,86 @@
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 0.95rem;
+      gap: 0.8rem;
+      flex: none;
     }
 
     .kpi {
-      padding: 1rem 1.15rem;
+      padding: 0.78rem 1rem 0.78rem 1.1rem;
       position: relative;
       overflow: hidden;
       --kpi-accent: var(--accent);
-      transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+      transition: border-color 0.16s ease, background 0.16s ease;
     }
 
     .kpi:hover {
       border-color: var(--border-strong);
       background: var(--surface-elevated);
-      transform: translateY(-1px);
     }
 
     .kpi::before {
       content: "";
       position: absolute;
-      inset: 0 auto auto 0;
-      height: 3px;
-      width: 100%;
-      background: linear-gradient(90deg, var(--kpi-accent), transparent 82%);
+      inset: 10px auto 10px 0;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--kpi-accent);
     }
 
     .kpi.good { --kpi-accent: var(--good); }
     .kpi.warn { --kpi-accent: var(--warn); }
-    .kpi.bad { --kpi-accent: var(--bad); }
     .kpi.secondary { --kpi-accent: var(--accent-2); }
 
-    .kpi-label {
-      color: var(--text-secondary);
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
+    .kpi-label { color: var(--text-secondary); font-size: 0.825rem; font-weight: 600; }
 
     .kpi-value {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: clamp(1.3rem, 1.8vw, 1.85rem);
+      font-size: clamp(1.2rem, 1.55vw, 1.62rem);
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.025em;
-      line-height: 1.2;
-      margin-top: 0.3rem;
+      line-height: 1.18;
+      margin-top: 0.2rem;
       color: var(--text);
     }
 
     .kpi.good .kpi-value { color: var(--good); }
     .kpi.warn .kpi-value { color: var(--warn); }
 
-    .kpi-hint {
-      color: var(--muted);
-      font-size: 0.8125rem;
-      margin-top: 0.2rem;
-    }
+    .kpi-hint { color: var(--muted); font-size: 0.8125rem; margin-top: 0.12rem; }
 
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
+      gap: 0.85rem;
+      flex: none;
     }
 
     .panel {
-      padding: 1.1rem 1.25rem;
+      padding: 0.95rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .panel-fill {
+      flex: 1;
+      min-height: 0;
     }
 
     .panel-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 0.75rem;
-      margin-bottom: 0.25rem;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.2rem;
+      flex: none;
     }
 
     .panel-title {
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 1.06rem;
+      font-size: 1rem;
       color: var(--text);
       margin: 0;
     }
@@ -576,23 +550,20 @@
 
     .panel-sub {
       color: var(--muted);
-      font-size: 0.85rem;
-      margin: 0 0 0.9rem;
+      font-size: 0.825rem;
+      margin: 0 0 0.65rem;
+      flex: none;
     }
 
-    /* Horizontal bars (Lumen style) */
-    .bar-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
+    /* Bars */
+    .bar-list { display: flex; flex-direction: column; gap: 0.45rem; }
 
     .bar-row {
       display: grid;
-      grid-template-columns: minmax(145px, 190px) minmax(0, 1fr) 74px;
+      grid-template-columns: minmax(135px, 180px) minmax(0, 1fr) 68px;
       align-items: center;
-      gap: 0.75rem;
-      padding: 0.32rem 0.45rem;
+      gap: 0.65rem;
+      padding: 0.25rem 0.4rem;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       background: transparent;
@@ -600,17 +571,11 @@
       width: 100%;
     }
 
-    .bar-row.clickable {
-      cursor: pointer;
-    }
-
-    .bar-row.clickable:hover {
-      background: var(--surface-elevated);
-      border-color: var(--border-strong);
-    }
+    .bar-row.clickable { cursor: pointer; }
+    .bar-row.clickable:hover { background: var(--surface-elevated); border-color: var(--border-strong); }
 
     .bar-label {
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: var(--text);
       font-weight: 500;
       white-space: nowrap;
@@ -618,27 +583,15 @@
       text-overflow: ellipsis;
     }
 
-    .bar-track {
-      height: 10px;
-      border-radius: 999px;
-      background: var(--border);
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      transition: width 0.25s ease;
-    }
-
+    .bar-track { height: 9px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
     .bar-fill.good { background: var(--good); }
     .bar-fill.warn { background: var(--warn); }
     .bar-fill.bad { background: var(--bad); }
 
     .bar-val {
       font-family: var(--font-mono);
-      font-size: 0.825rem;
+      font-size: 0.8125rem;
       font-weight: 600;
       color: var(--text-secondary);
       text-align: right;
@@ -646,32 +599,26 @@
     }
 
     /* =====================================================================
-       BUTTONS & PILLS
+       BUTTONS, PILLS & TABLES
        ===================================================================== */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
-      padding: 0.55rem 1rem;
+      gap: 0.4rem;
+      padding: 0.48rem 0.9rem;
       border-radius: var(--radius-md);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--surface-elevated);
       color: var(--text);
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--border-strong);
-    }
-
-    .btn:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary {
       background: var(--btn-primary-bg);
@@ -679,10 +626,7 @@
       color: var(--btn-primary-text);
     }
 
-    .btn-primary:hover:not(:disabled) {
-      background: var(--btn-primary-hover);
-      border-color: transparent;
-    }
+    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
 
     .btn-danger {
       background: var(--bad-bg);
@@ -690,20 +634,15 @@
       color: var(--bad);
     }
 
-    .btn-danger:hover:not(:disabled) {
-      border-color: var(--bad);
-    }
+    .btn-danger:hover:not(:disabled) { border-color: var(--bad); }
 
-    .btn-sm {
-      padding: 0.36rem 0.72rem;
-      font-size: 0.8125rem;
-    }
+    .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.8125rem; }
 
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.38rem;
-      padding: 0.18rem 0.65rem;
+      gap: 0.36rem;
+      padding: 0.16rem 0.6rem;
       border-radius: 999px;
       font-size: 0.8125rem;
       font-weight: 600;
@@ -711,14 +650,7 @@
       white-space: nowrap;
     }
 
-    .pill::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .pill.good { color: var(--good); background: var(--good-bg); }
     .pill.warn { color: var(--warn); background: var(--warn-bg); }
     .pill.bad { color: var(--bad); background: var(--bad-bg); }
@@ -729,146 +661,117 @@
       font-family: var(--font-mono);
       font-size: 0.8125rem;
       font-weight: 600;
-      padding: 0.12rem 0.45rem;
+      padding: 0.1rem 0.42rem;
       border-radius: 6px;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
       color: var(--accent);
     }
 
-    /* =====================================================================
-       TABLES
-       ===================================================================== */
-    .table-wrap {
-      overflow-x: auto;
+    .table-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
-    .table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
+    .table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 
     .table th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-solid);
       text-align: left;
       color: var(--text-secondary);
       font-size: 0.8125rem;
       font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      padding: 0.65rem 0.7rem;
+      padding: 0.55rem 0.65rem;
       border-bottom: 1px solid var(--border-strong);
       white-space: nowrap;
+      z-index: 2;
     }
 
     .table td {
-      padding: 0.68rem 0.7rem;
+      padding: 0.54rem 0.65rem;
       border-bottom: 1px solid var(--border);
       color: var(--text);
       vertical-align: middle;
     }
 
-    .table tbody tr:hover {
-      background: var(--surface-elevated);
-    }
-
-    .table .num {
-      text-align: right;
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
+    .table tbody tr:hover { background: var(--surface-elevated); }
+    .table .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     /* =====================================================================
-       FILA DE EXCEÇÕES — SPLIT VIEW
+       FILA DE EXCEÇÕES — SPLIT VIEW 100% ENCAIXADO NA VIEWPORT
        ===================================================================== */
     .toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
+      gap: 0.65rem;
       flex-wrap: wrap;
+      flex: none;
     }
 
-    .filter-chips {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      flex-wrap: wrap;
-    }
+    .filter-chips { display: flex; align-items: center; gap: 0.38rem; flex-wrap: wrap; }
 
     .chip {
-      padding: 0.36rem 0.75rem;
+      padding: 0.3rem 0.68rem;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
-      font-size: 0.825rem;
+      font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .chip:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    .chip[aria-pressed="true"] {
-      background: var(--accent-soft);
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
+    .chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--border-strong); color: var(--text); }
 
     .queue-split {
+      flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: 330px minmax(0, 1fr);
-      gap: 1rem;
-      align-items: start;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 0.85rem;
     }
 
     .queue-list {
+      height: 100%;
+      overflow-y: auto;
+      padding: 0.45rem;
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 220px);
-      overflow-y: auto;
-      padding: 0.5rem;
-      gap: 0.45rem;
+      gap: 0.38rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .queue-item {
       text-align: left;
       width: 100%;
-      padding: 0.75rem 0.85rem;
+      padding: 0.62rem 0.72rem;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
       background: transparent;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      gap: 0.25rem;
     }
 
-    .queue-item:hover {
-      background: var(--surface-elevated);
-      border-color: var(--border-strong);
-    }
+    .queue-item:hover { background: var(--surface-elevated); border-color: var(--border-strong); }
+    .queue-item[aria-selected="true"] { background: var(--accent-soft); border-color: var(--border-strong); }
 
-    .queue-item[aria-selected="true"] {
-      background: var(--accent-soft);
-      border-color: var(--border-strong);
-    }
-
-    .queue-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
+    .queue-item-top { display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; }
 
     .queue-item-name {
       font-weight: 600;
-      font-size: 0.875rem;
+      font-size: 0.84rem;
       color: var(--text);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -884,54 +787,58 @@
     }
 
     .queue-detail {
+      height: 100%;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 1rem;
-      padding: 1.15rem 1.25rem;
+      gap: 0.7rem;
+      padding: 0.95rem 1.1rem;
+      overflow: hidden;
     }
 
-    .finding-banner {
-      padding: 0.8rem 1rem;
+    .next-step-banner {
+      padding: 0.65rem 0.9rem;
       border-radius: var(--radius-md);
       background: var(--warn-bg);
-      border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warn) 42%, transparent);
       border-left: 4px solid var(--warn);
       display: flex;
       flex-direction: column;
-      gap: 0.3rem;
+      gap: 0.2rem;
+      flex: none;
     }
 
-    .finding-banner.bad {
+    .next-step-banner.bad {
       background: var(--bad-bg);
-      border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+      border-color: color-mix(in srgb, var(--bad) 42%, transparent);
       border-left-color: var(--bad);
     }
 
     .finding-title {
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       color: var(--text);
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       flex-wrap: wrap;
     }
 
-    .finding-detail {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      line-height: 1.45;
-    }
+    .finding-detail { font-size: 0.835rem; color: var(--text-secondary); line-height: 1.38; }
 
     .workspace-grid {
+      flex: 1;
+      min-height: 0;
       display: grid;
-      grid-template-columns: minmax(280px, 1.05fr) minmax(320px, 1fr);
-      gap: 1rem;
-      align-items: start;
+      grid-template-columns: minmax(270px, 1.05fr) minmax(300px, 1fr);
+      gap: 0.85rem;
     }
 
-    /* Document preview panel */
     .doc-viewer {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       background: var(--surface-elevated);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -942,31 +849,33 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 0.55rem 0.85rem;
+      padding: 0.45rem 0.75rem;
       border-bottom: 1px solid var(--border);
       font-size: 0.8125rem;
       color: var(--text-secondary);
+      flex: none;
     }
 
     .doc-viewer-body {
-      padding: 0.9rem;
-      max-height: 520px;
+      flex: 1;
+      min-height: 0;
+      padding: 0.75rem;
       overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .doc-paper {
       background: var(--paper-bg);
       border: 1px solid var(--paper-border);
       border-radius: var(--radius-sm);
-      padding: 0.95rem;
-      font-size: 0.825rem;
+      padding: 0.8rem;
+      font-size: 0.8125rem;
       color: var(--text);
-      transition: transform 0.15s ease;
       transform-origin: top left;
     }
 
     .doc-paper.scanned {
-      box-shadow: inset 0 0 24px rgba(148, 163, 184, 0.10);
       background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 0);
       background-size: 8px 8px;
     }
@@ -975,51 +884,29 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      border-bottom: 2px solid var(--paper-border);
-      padding-bottom: 0.5rem;
-      margin-bottom: 0.65rem;
+      border-bottom: 1px solid var(--paper-border);
+      padding-bottom: 0.42rem;
+      margin-bottom: 0.55rem;
       gap: 0.5rem;
     }
 
     .paper-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.45rem;
-      margin-bottom: 0.65rem;
+      gap: 0.4rem;
+      margin-bottom: 0.55rem;
     }
 
-    .paper-box {
-      border: 1px solid var(--paper-border);
-      border-radius: 6px;
-      padding: 0.4rem 0.55rem;
-    }
-
-    .paper-box.highlight {
-      background: var(--paper-highlight);
-      border-color: var(--paper-highlight-border);
-    }
-
-    .paper-box-label {
-      font-size: 0.8125rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .paper-box-val {
-      font-family: var(--font-mono);
-      font-size: 0.825rem;
-      font-weight: 600;
-      color: var(--text);
-      word-break: break-all;
-      margin-top: 0.12rem;
-    }
+    .paper-box { border: 1px solid var(--paper-border); border-radius: 6px; padding: 0.34rem 0.5rem; }
+    .paper-box.highlight { background: var(--paper-highlight); border-color: var(--paper-highlight-border); }
+    .paper-box-label { font-size: 0.8125rem; color: var(--muted); }
+    .paper-box-val { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; color: var(--text); word-break: break-all; margin-top: 0.08rem; }
 
     .xml-pre {
       margin: 0;
       font-family: var(--font-mono);
       font-size: 0.8125rem;
-      line-height: 1.55;
+      line-height: 1.48;
       white-space: pre-wrap;
       word-break: break-word;
       color: var(--text-secondary);
@@ -1029,124 +916,129 @@
       display: block;
       background: var(--paper-highlight);
       border-left: 3px solid var(--paper-highlight-border);
-      padding: 0.1rem 0.4rem;
-      margin: 0.15rem -0.4rem;
+      padding: 0.08rem 0.35rem;
+      margin: 0.1rem -0.35rem;
       color: var(--text);
       font-weight: 600;
     }
 
-    /* Form panel */
-    .form-panel {
+    /* Form panel (scrolls internally ONLY if expanded) */
+    .form-shell {
+      height: 100%;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
+      gap: 0.65rem;
+    }
+
+    .form-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .form-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.7rem;
+      gap: 0.55rem;
     }
 
-    .form-field.full {
-      grid-column: 1 / -1;
-    }
+    .form-field.full { grid-column: 1 / -1; }
 
     .form-field.flagged .text-input {
       border-color: var(--warn);
       background: color-mix(in srgb, var(--warn-bg) 55%, var(--surface-elevated));
     }
 
-    .field-help {
-      font-size: 0.8125rem;
-      color: var(--muted);
-      margin-top: 0.22rem;
-    }
+    .field-help { font-size: 0.8125rem; color: var(--muted); margin-top: 0.18rem; }
 
     .dup-box {
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 0.75rem;
+      padding: 0.65rem;
       background: var(--surface-elevated);
       display: flex;
       flex-direction: column;
-      gap: 0.55rem;
+      gap: 0.45rem;
     }
 
     .dup-row {
       display: grid;
-      grid-template-columns: 0.8fr 1.2fr 1fr auto;
-      gap: 0.45rem;
+      grid-template-columns: 0.75fr 1.2fr 1fr auto;
+      gap: 0.4rem;
       align-items: center;
     }
 
     .action-bar {
+      flex: none;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      padding-top: 0.85rem;
+      gap: 0.6rem;
+      padding-top: 0.65rem;
       border-top: 1px solid var(--border);
     }
 
-    .reject-box {
-      padding: 0.85rem 1rem;
-      border-radius: var(--radius-md);
-      background: var(--bad-bg);
-      border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent);
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-
     /* =====================================================================
-       APROVAÇÕES & UPLOAD
+       APROVAÇÕES & ENVIO
        ===================================================================== */
     .approval-grid {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+      align-content: start;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     .approval-card {
-      padding: 1.1rem 1.2rem;
+      padding: 1rem 1.1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.8rem;
+      gap: 0.65rem;
     }
 
     .guard-note {
-      padding: 0.6rem 0.8rem;
+      padding: 0.55rem 0.75rem;
       border-radius: var(--radius-sm);
       background: var(--warn-bg);
       border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
       font-size: 0.825rem;
       color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      flex-wrap: wrap;
     }
 
     .dropzone {
       border: 2px dashed var(--border-strong);
       border-radius: var(--radius-lg);
-      padding: 2rem 1.5rem;
+      padding: 1.5rem 1.25rem;
       text-align: center;
       background: var(--surface-elevated);
       cursor: pointer;
-      transition: border-color 0.16s ease, background 0.16s ease;
     }
 
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
 
     /* =====================================================================
-       MODAL / DRAWER & TOAST
+       MODALS & TOAST
        ===================================================================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 17, 0.68);
+      background: rgba(4, 9, 13, 0.72);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
@@ -1155,95 +1047,86 @@
       padding: 1rem;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal {
-      width: min(560px, 100%);
+      width: min(520px, 100%);
       max-height: 85vh;
       overflow-y: auto;
-      padding: 1.25rem 1.4rem;
+      padding: 1.15rem 1.3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
     }
 
     .timeline {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-      margin-top: 0.8rem;
+      gap: 0.65rem;
       border-left: 2px solid var(--border-strong);
-      padding-left: 1rem;
+      padding-left: 0.95rem;
     }
 
-    .timeline-step {
-      position: relative;
-    }
+    .timeline-step { position: relative; }
 
     .timeline-step::before {
       content: "";
       position: absolute;
-      left: -1.36rem;
-      top: 0.3rem;
-      width: 10px;
-      height: 10px;
+      left: -1.32rem;
+      top: 0.28rem;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--accent);
     }
 
     .toast-region {
       position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
+      bottom: 1rem;
+      right: 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.45rem;
       z-index: 80;
       max-width: 420px;
     }
 
     .toast {
-      padding: 0.8rem 1rem;
+      padding: 0.72rem 0.95rem;
       border-radius: var(--radius-md);
       background: var(--surface-elevated-solid);
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       color: var(--text);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.8rem;
+      gap: 0.75rem;
     }
 
     .toast.good { border-left: 4px solid var(--good); }
     .toast.warn { border-left: 4px solid var(--warn); }
     .toast.bad { border-left: 4px solid var(--bad); }
 
-    .empty-state {
-      padding: 2rem;
-      text-align: center;
-      color: var(--text-secondary);
-    }
-
+    .empty-state { padding: 1.75rem; text-align: center; color: var(--text-secondary); }
     .hidden { display: none !important; }
 
-    @media (max-width: 1200px) {
+    @media (max-width: 1180px) {
       .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .workspace-grid { grid-template-columns: 1fr; }
+      .approval-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 960px) {
-      .shell { grid-template-columns: 1fr; }
-      .sidebar { position: static; height: auto; }
-      .queue-split { grid-template-columns: 1fr; }
-      .grid-2 { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
+      .sidebar { height: auto; }
+      .main { height: auto; overflow: visible; }
+      .queue-split, .workspace-grid, .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="shell">
-    <!-- SIDEBAR -->
     <aside class="sidebar" aria-label="Navegação principal">
       <div class="brand">
         <div class="brand-row">
@@ -1256,14 +1139,14 @@
             </defs>
             <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" stroke="url(#hxGrad)" stroke-width="2.6" fill="none" />
             <path d="M13,12 C21,12 19,28 27,28" stroke="url(#hxGrad)" stroke-width="2.6" stroke-linecap="round" />
-            <path d="M27,12 C19,12 21,28 13,28" stroke="url(#hxGrad)" stroke-width="2.6" stroke-linecap="round" opacity="0.65" />
+            <path d="M27,12 C19,12 21,28 13,28" stroke="url(#hxGrad)" stroke-width="2.6" stroke-linecap="round" opacity="0.6" />
             <circle cx="20" cy="20" r="3.2" fill="url(#hxGrad)" />
           </svg>
           <span class="brand-word">HELIX</span>
         </div>
         <div class="brand-sub">
           <span class="brand-company">VERTEX STORE</span>
-          <span>CONTAS A PAGAR</span>
+          <span>FINANCEIRO</span>
         </div>
       </div>
 
@@ -1322,7 +1205,6 @@
       </div>
     </aside>
 
-    <!-- MAIN -->
     <main class="main" id="mainContent"></main>
   </div>
 
@@ -1331,21 +1213,40 @@
     <div class="card modal">
       <div class="panel-head">
         <h2 class="panel-title" id="shortcutsTitle">Atalhos de teclado</h2>
-        <button class="btn btn-sm" id="closeShortcuts" type="button">Fechar <kbd>Esc</kbd></button>
+        <button class="btn btn-sm" data-close-modal type="button">Fechar <kbd>Esc</kbd></button>
       </div>
-      <p class="panel-sub">Funcionam fora de campos de texto, para revisar a fila sem tirar a mão do teclado.</p>
       <table class="table">
         <tbody>
           <tr><td><kbd>1</kbd> – <kbd>5</kbd></td><td>Alterna entre Visão geral, Fila, Aprovações, Agenda e Envio</td></tr>
           <tr><td><kbd>J</kbd> / <kbd>K</kbd> ou <kbd>↓</kbd> / <kbd>↑</kbd></td><td>Próxima / anterior exceção na fila</td></tr>
-          <tr><td><kbd>/</kbd></td><td>Foca o campo de busca da tela atual</td></tr>
+          <tr><td><kbd>/</kbd></td><td>Foca a busca da tela atual</td></tr>
           <tr><td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>Salva/confirma a correção do documento aberto</td></tr>
-          <tr><td><kbd>R</kbd></td><td>Abre o motivo de rejeição na fila de exceções</td></tr>
-          <tr><td><kbd>T</kbd></td><td>Alterna entre tema escuro e tema claro</td></tr>
-          <tr><td><kbd>?</kbd></td><td>Abre ou fecha este guia de atalhos</td></tr>
-          <tr><td><kbd>Esc</kbd></td><td>Fecha janelas abertas ou cancela rejeição</td></tr>
+          <tr><td><kbd>R</kbd></td><td>Abre o modal de rejeição na fila</td></tr>
+          <tr><td><kbd>T</kbd></td><td>Alterna tema escuro / claro</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Abre ou fecha este guia</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Fecha janelas abertas</td></tr>
         </tbody>
       </table>
+    </div>
+  </div>
+
+  <!-- MODAL: REJEIÇÃO / RECUSA (ZERO SALTO DE LAYOUT) -->
+  <div class="modal-backdrop" id="reasonModal" role="dialog" aria-modal="true" aria-labelledby="reasonModalTitle">
+    <div class="card modal">
+      <div class="panel-head">
+        <h2 class="panel-title" id="reasonModalTitle">Motivo obrigatório</h2>
+        <button class="btn btn-sm" data-close-modal type="button">Fechar <kbd>Esc</kbd></button>
+      </div>
+      <div id="reasonModalSub" class="finding-detail"></div>
+      <div class="filter-chips" id="reasonQuickChips"></div>
+      <div>
+        <label class="field-label" for="reasonModalInput">Motivo (registrado na trilha · I10)</label>
+        <textarea id="reasonModalInput" class="textarea-input" rows="2" placeholder="Descreva o motivo..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+        <button class="btn btn-sm" data-close-modal type="button">Cancelar</button>
+        <button class="btn btn-sm btn-danger" id="reasonModalConfirm" type="button">Confirmar</button>
+      </div>
     </div>
   </div>
 
@@ -1354,7 +1255,7 @@
     <div class="card modal">
       <div class="panel-head">
         <h2 class="panel-title" id="auditTitle">Trilha de auditoria</h2>
-        <button class="btn btn-sm" id="closeAudit" type="button">Fechar <kbd>Esc</kbd></button>
+        <button class="btn btn-sm" data-close-modal type="button">Fechar <kbd>Esc</kbd></button>
       </div>
       <div id="auditBody"></div>
     </div>
@@ -1363,16 +1264,13 @@
   <div class="toast-region" id="toastRegion" aria-live="polite"></div>
 
   <script>
-    /* =====================================================================
-       DADOS FICTÍCIOS DO LOTE DEMO — HELIX (VERTEX STORE)
-       ===================================================================== */
     const APPROVAL_LIMIT = 1000.00;
     const UPLOAD_LIMIT = 5;
 
     const USERS = [
-      { id: "u-analyst-1", name: "Ana Analista", role: "analyst", roleLabel: "Analista", limitText: "Alçada até R$ 1.000,00" },
-      { id: "u-analyst-2", name: "Bruno Analista", role: "analyst", roleLabel: "Analista", limitText: "Alçada até R$ 1.000,00" },
-      { id: "u-manager", name: "Gil Gestor", role: "manager", roleLabel: "Gestor", limitText: "Sem limite de alçada" }
+      { id: "u-analyst-1", name: "Ana Analista", role: "analyst", roleLabel: "Analista", limitText: "Até R$ 1.000" },
+      { id: "u-analyst-2", name: "Bruno Analista", role: "analyst", roleLabel: "Analista", limitText: "Até R$ 1.000" },
+      { id: "u-manager", name: "Gil Gestor", role: "manager", roleLabel: "Gestor", limitText: "Sem limite" }
     ];
 
     const RULE_REASONS = {
@@ -1387,7 +1285,7 @@
       C01: "NF-e não confere com o pedido: pedido inexistente, outro fornecedor ou valor.",
       C02: "Boleto não casa com a duplicata (fornecedor, valor ou vencimento) ou já há boleto.",
       C03: "Documento já registrado antes (chave de acesso ou linha digitável repetida).",
-      CONFIRMATION_REQUIRED: "DANFE escaneada lida por IA: confira no documento o número, o vencimento e o valor de cada duplicata; confirme ou corrija."
+      CONFIRMATION_REQUIRED: "DANFE escaneada lida por IA: confira as duplicatas no documento e confirme ou corrija."
     };
 
     const INVOICE_LABELS = [
@@ -1398,17 +1296,17 @@
       { key: "series", label: "Série" },
       { key: "issued_at", label: "Emissão (AAAA-MM-DD)" },
       { key: "order_reference", label: "Pedido" },
-      { key: "items_total", label: "Soma dos itens (R$)", help: "Produtos + frete + impostos - desconto." },
-      { key: "total", label: "Total da nota (R$)", help: "Use ponto nos centavos: 1234.56" }
+      { key: "items_total", label: "Soma dos itens (R$)" },
+      { key: "total", label: "Total da nota (R$)" }
     ];
 
     const BOLETO_LABELS = [
       { key: "digitable_line", label: "Linha digitável", full: true },
       { key: "beneficiary_cnpj", label: "CNPJ do beneficiário" },
       { key: "order_id", label: "Pedido" },
-      { key: "installment_number", label: "Parcela (ex.: 001)", help: "O que vem depois da barra no nº do documento." },
+      { key: "installment_number", label: "Parcela (ex.: 001)" },
       { key: "due_date", label: "Vencimento (AAAA-MM-DD)" },
-      { key: "amount", label: "Valor (R$)", help: "Use ponto nos centavos: 1234.56" }
+      { key: "amount", label: "Valor (R$)" }
     ];
 
     const PAYABLE_STATE_LABELS = {
@@ -1424,16 +1322,16 @@
       userId: "u-analyst-1",
       theme: "dark",
       selectedDocId: "doc-101",
+      showAllFields: false,
       docZoom: 1,
-      rejectOpen: false,
       queueSearch: "",
       queueTypeFilter: "all",
       queueCodeFilter: "all",
       scheduleFilter: "all",
       scheduleSearch: "",
       uploadsUsed: 0,
-      uploadedHashes: new Set(["sha256-9a4f1c8e2b", "sha256-7d2c0a1f44"]),
       uploadHistory: [],
+      pendingReasonAction: null,
       batchStats: {
         totalProcessed: 386,
         autoReconciled: 291,
@@ -1446,16 +1344,15 @@
           original_name: "danfe_escaneado_0014.pdf",
           kind: "nfe",
           format: "pdf_scan",
-          origin: "LLM (gemini-3.5-flash-lite)",
+          origin: "IA (gemini-3.5-flash-lite)",
           supplier_name: "Kroma Distribuidora Ltda",
           amount: 1420.80,
-          findings: [
-            {
-              code: "CONFIRMATION_REQUIRED",
-              detail: "DANFE escaneada lida por IA com 2 duplicatas detectadas. Confirme os valores no documento original antes de gerar os títulos."
-            }
-          ],
-          flaggedFields: ["total"],
+          nextStep: "Confira as 2 duplicatas no documento à esquerda e clique em Confirmar (ou ajuste se necessário).",
+          findings: [{
+            code: "CONFIRMATION_REQUIRED",
+            detail: "2 duplicatas lidas por IA (R$ 710,40 cada). Nenhum título nasce sem confirmação humana."
+          }],
+          flaggedFields: [],
           extracted_fields: {
             access_key: "35261142891034000182550010000148201948271630",
             issuer_cnpj: "42.891.034/0001-82",
@@ -1480,12 +1377,11 @@
           origin: "Parser XML (nfelib)",
           supplier_name: "Nordeste Eletro Comércio",
           amount: 845.50,
-          findings: [
-            {
-              code: "R06",
-              detail: "Total da nota informado (R$ 895,50) difere da soma dos itens (R$ 845,50) e das duplicatas (R$ 845,50)."
-            }
-          ],
+          nextStep: "Ajuste o Total da nota para bater com a soma dos itens (845.50) ou rejeite o documento.",
+          findings: [{
+            code: "R06",
+            detail: "Total informado (R$ 895,50) difere da soma dos itens e duplicatas (R$ 845,50)."
+          }],
           flaggedFields: ["total"],
           extracted_fields: {
             access_key: "35261161204883000155550010000831091204958112",
@@ -1497,9 +1393,7 @@
             order_reference: "OL-905110",
             items_total: "845.50",
             total: "895.50",
-            installments: [
-              { number: "001", due_date: "2026-12-22", amount: "845.50" }
-            ]
+            installments: [{ number: "001", due_date: "2026-12-22", amount: "845.50" }]
           }
         },
         {
@@ -1507,15 +1401,14 @@
           original_name: "boleto_escaneado_0042.pdf",
           kind: "boleto",
           format: "pdf_scan",
-          origin: "LLM (gemini-3.5-flash-lite)",
+          origin: "IA (gemini-3.5-flash-lite)",
           supplier_name: "Sul Brasil Acessórios",
           amount: 489.90,
-          findings: [
-            {
-              code: "R05",
-              detail: "Vencimento impresso lido como 2026-12-28, mas a linha digitável codifica vencimento 2026-12-20 (fator 1067)."
-            }
-          ],
+          nextStep: "Corrija o Vencimento para 2026-12-20 (conforme a linha digitável) ou rejeite.",
+          findings: [{
+            code: "R05",
+            detail: "Vencimento impresso lido como 2026-12-28, mas a linha digitável codifica 2026-12-20."
+          }],
           flaggedFields: ["due_date"],
           extracted_fields: {
             digitable_line: "34191.09008 63571.277308 71444.640008 6 10670000048990",
@@ -1531,15 +1424,14 @@
           original_name: "danfe_escaneado_0023_borrado.pdf",
           kind: "nfe",
           format: "pdf_scan",
-          origin: "Leitura recusada (schema IA)",
+          origin: "Leitura recusada (IA)",
           supplier_name: "Veloce Suprimentos S/A",
           amount: 632.00,
-          findings: [
-            {
-              code: "R08",
-              detail: "Leitura por IA recusada: imagem com ruído alto impediu extrair chave de acesso e CNPJ com segurança. Preencha os campos conferindo no documento."
-            }
-          ],
+          nextStep: "A leitura por IA foi recusada. Preencha os campos conferindo na imagem à esquerda.",
+          findings: [{
+            code: "R08",
+            detail: "Ruído alto na imagem impediu extrair chave de acesso e CNPJ com segurança."
+          }],
           flaggedFields: ["access_key", "issuer_cnpj", "order_reference"],
           extracted_fields: null,
           preview_hint: {
@@ -1563,12 +1455,11 @@
           origin: "Parser PDF (FEBRABAN)",
           supplier_name: "Atlas Logística & Casa",
           amount: 1290.00,
-          findings: [
-            {
-              code: "C02",
-              detail: "Nenhum título aberto encontrado para pedido OL-905889, parcela 001 e fornecedor 77.310.442/0001-08."
-            }
-          ],
+          nextStep: "Confira Pedido e Parcela contra o documento; se o pedido não existir, rejeite.",
+          findings: [{
+            code: "C02",
+            detail: "Nenhum título aberto para pedido OL-905889, parcela 001 e CNPJ 77.310.442/0001-08."
+          }],
           flaggedFields: ["order_id", "installment_number"],
           extracted_fields: {
             digitable_line: "23793.38128 60083.013528 56000.063303 9 10720000129000",
@@ -1587,12 +1478,11 @@
           origin: "Parser XML (nfelib)",
           supplier_name: "Casa & Forma Móveis",
           amount: 518.40,
-          findings: [
-            {
-              code: "R01",
-              detail: "CNPJ do emitente 34.119.820/0001-99 falhou no dígito verificador (esperado final -41)."
-            }
-          ],
+          nextStep: "Corrija o dígito verificador do CNPJ do emitente (final esperado -41) ou rejeite.",
+          findings: [{
+            code: "R01",
+            detail: "CNPJ 34.119.820/0001-99 falhou no dígito verificador (chave indica final -41)."
+          }],
           flaggedFields: ["issuer_cnpj"],
           extracted_fields: {
             access_key: "35261134119820000141550010000910041982736451",
@@ -1615,12 +1505,11 @@
           origin: "Parser XML (nfelib)",
           supplier_name: "Ponto Tech Importados",
           amount: 1780.00,
-          findings: [
-            {
-              code: "C01",
-              detail: "Pedido OL-999999 não existe na base de compras da Vertex Store."
-            }
-          ],
+          nextStep: "Informe o código correto do Pedido ou rejeite esta nota.",
+          findings: [{
+            code: "C01",
+            detail: "Pedido OL-999999 não existe na base de compras da Vertex Store."
+          }],
           flaggedFields: ["order_reference"],
           extracted_fields: {
             access_key: "35261188450219000130550010000972111459203847",
@@ -1643,12 +1532,11 @@
           origin: "Parser PDF (DANFE)",
           supplier_name: "Beleza Pura Cosméticos",
           amount: 392.00,
-          findings: [
-            {
-              code: "C03",
-              detail: "Chave de acesso já conciliada no documento nfe_00044.xml em 2026-11-24."
-            }
-          ],
+          nextStep: "Nota já conciliada via XML anteriormente. Recomendado: Rejeitar como duplicada.",
+          findings: [{
+            code: "C03",
+            detail: "Chave de acesso já conciliada em nfe_00044.xml em 2026-11-24."
+          }],
           flaggedFields: ["access_key"],
           extracted_fields: {
             access_key: "35261119384756000122550010000440021093847561",
@@ -1690,12 +1578,11 @@
           due_date: "2026-12-14",
           amount: 760.40,
           state: "awaiting_approval",
-          reason: "Documento corrigido manualmente por Ana Analista",
+          reason: "Corrigido manualmente por Ana Analista",
           corrected_by: "u-analyst-1",
           audit: [
-            { at: "2026-12-02 14:05", actor: "Sistema", step: "EXTRAIDO → EXCECAO", note: "DANFE escaneada aguardando confirmação (CONFIRMATION_REQUIRED)." },
             { at: "2026-12-02 14:21", actor: "Ana Analista", step: "EXCECAO → EXTRAIDO", note: "Duplicata 001 confirmada após conferência." },
-            { at: "2026-12-02 14:21", actor: "Sistema", step: "PRONTO → AGUARDANDO_APROVACAO", note: "Houve correção humana; exige aprovação independente (I9)." }
+            { at: "2026-12-02 14:21", actor: "Sistema", step: "PRONTO → AGUARDANDO_APROVACAO", note: "Exige aprovação independente (I9)." }
           ]
         },
         {
@@ -1710,7 +1597,6 @@
           reason: "Valor acima da alçada automática (R$ 1.000,00)",
           corrected_by: null,
           audit: [
-            { at: "2026-12-03 10:40", actor: "Sistema", step: "RECEBIDO → CONCILIADO", note: "Conciliação em três vias aprovada." },
             { at: "2026-12-03 10:40", actor: "Sistema", step: "PRONTO → AGUARDANDO_APROVACAO", note: "Valor R$ 1.890,50 exige aprovação de gestor (I7)." }
           ]
         },
@@ -1723,7 +1609,7 @@
           due_date: "2026-12-18",
           amount: 642.00,
           state: "awaiting_approval",
-          reason: "Documento corrigido manualmente por Bruno Analista",
+          reason: "Corrigido manualmente por Bruno Analista",
           corrected_by: "u-analyst-2",
           audit: [
             { at: "2026-12-04 11:18", actor: "Bruno Analista", step: "EXCECAO → EXTRAIDO", note: "Corrigiu vencimento divergente no boleto escaneado." },
@@ -1739,12 +1625,9 @@
           due_date: "2026-12-11",
           amount: 392.00,
           state: "approved",
-          reason: "Aprovado automaticamente (≤ R$ 1.000,00)",
+          reason: "Aprovado automaticamente",
           corrected_by: null,
-          audit: [
-            { at: "2026-11-24 16:02", actor: "Sistema", step: "RECEBIDO → CONCILIADO", note: "NF-e XML + Boleto PDF nativo." },
-            { at: "2026-11-24 16:02", actor: "Sistema", step: "PRONTO → APROVADO", note: "Sem exceção e valor ≤ R$ 1.000,00 (I7)." }
-          ]
+          audit: [{ at: "2026-11-24 16:02", actor: "Sistema", step: "PRONTO → APROVADO", note: "Sem exceção e valor ≤ R$ 1.000,00 (I7)." }]
         },
         {
           id: "pay-206",
@@ -1755,11 +1638,9 @@
           due_date: "2026-12-13",
           amount: 814.90,
           state: "approved",
-          reason: "Aprovado automaticamente (≤ R$ 1.000,00)",
+          reason: "Aprovado automaticamente",
           corrected_by: null,
-          audit: [
-            { at: "2026-11-26 08:31", actor: "Sistema", step: "PRONTO → APROVADO", note: "Conciliação em três vias sem desvios." }
-          ]
+          audit: [{ at: "2026-11-26 08:31", actor: "Sistema", step: "PRONTO → APROVADO", note: "Conciliação em três vias sem desvios." }]
         },
         {
           id: "pay-207",
@@ -1772,9 +1653,7 @@
           state: "approved",
           reason: "Aprovado por Gil Gestor",
           corrected_by: null,
-          audit: [
-            { at: "2026-11-28 15:44", actor: "Gil Gestor", step: "AGUARDANDO_APROVACAO → APROVADO", note: "Aprovação dentro da alçada de gestor." }
-          ]
+          audit: [{ at: "2026-11-28 15:44", actor: "Gil Gestor", step: "AGUARDANDO_APROVACAO → APROVADO", note: "Aprovação dentro da alçada de gestor." }]
         },
         {
           id: "pay-208",
@@ -1787,10 +1666,7 @@
           state: "exported",
           reason: "Enviado ao ERP simulado",
           corrected_by: null,
-          audit: [
-            { at: "2026-11-25 11:00", actor: "Sistema", step: "PRONTO → APROVADO", note: "Aprovação automática." },
-            { at: "2026-12-05 17:10", actor: "Ana Analista", step: "APROVADO → EXPORTADO", note: "Exportado via ERP simulado (Idempotency-Key registrada)." }
-          ]
+          audit: [{ at: "2026-12-05 17:10", actor: "Ana Analista", step: "APROVADO → EXPORTADO", note: "Exportado via ERP simulado (Idempotency-Key)." }]
         },
         {
           id: "pay-209",
@@ -1803,16 +1679,11 @@
           state: "awaiting_boleto",
           reason: "NF-e conciliada; aguardando boleto",
           corrected_by: null,
-          audit: [
-            { at: "2026-12-06 09:50", actor: "Sistema", step: "VALIDADO → CONCILIADO", note: "NF-e casada com pedido OL-905004. Título criado aguardando boleto." }
-          ]
+          audit: [{ at: "2026-12-06 09:50", actor: "Sistema", step: "VALIDADO → CONCILIADO", note: "NF-e casada com pedido OL-905004." }]
         }
       ]
     };
 
-    /* =====================================================================
-       UTILITÁRIOS
-       ===================================================================== */
     const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const currentUser = () => USERS.find((u) => u.id === state.userId) || USERS[0];
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -1830,7 +1701,7 @@
         el.appendChild(btn);
       }
       region.appendChild(el);
-      setTimeout(() => el.remove(), 4600);
+      setTimeout(() => el.remove(), 4200);
     }
 
     function filteredExceptions() {
@@ -1839,16 +1710,13 @@
         if (state.queueTypeFilter === "xml" && doc.format !== "xml") return false;
         if (state.queueTypeFilter === "danfe" && !(doc.kind === "nfe" && doc.format !== "xml")) return false;
         if (state.queueTypeFilter === "boleto" && doc.kind !== "boleto") return false;
-        if (state.queueTypeFilter === "ai" && !doc.origin.includes("LLM") && !doc.origin.includes("IA")) return false;
+        if (state.queueTypeFilter === "ai" && !doc.origin.includes("IA")) return false;
         if (state.queueCodeFilter !== "all" && !doc.findings.some((f) => f.code === state.queueCodeFilter)) return false;
         if (q) {
           const hay = [
-            doc.original_name,
-            doc.supplier_name,
-            doc.extracted_fields?.order_reference,
-            doc.extracted_fields?.order_id,
-            doc.extracted_fields?.issuer_cnpj,
-            doc.extracted_fields?.beneficiary_cnpj,
+            doc.original_name, doc.supplier_name,
+            doc.extracted_fields?.order_reference, doc.extracted_fields?.order_id,
+            doc.extracted_fields?.issuer_cnpj, doc.extracted_fields?.beneficiary_cnpj,
             ...doc.findings.map((f) => f.code)
           ].filter(Boolean).join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
@@ -1870,7 +1738,7 @@
     }
 
     /* =====================================================================
-       RENDER: VISÃO GERAL
+       TELA 1: VISÃO GERAL (ENCAIXA EM 100VH SEM ROLAGEM)
        ===================================================================== */
     function renderOverview() {
       const pendingExc = state.exceptions.length;
@@ -1882,41 +1750,41 @@
 
       const reasonCounts = {};
       state.exceptions.forEach((d) => d.findings.forEach((f) => { reasonCounts[f.code] = (reasonCounts[f.code] || 0) + 1; }));
-      const reasonEntries = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]);
+      const reasonEntries = Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const maxReason = Math.max(1, ...reasonEntries.map((r) => r[1]));
 
       const upcoming = state.payables
         .filter((p) => p.state === "approved" || p.state === "awaiting_approval")
         .sort((a, b) => a.due_date.localeCompare(b.due_date))
-        .slice(0, 5);
+        .slice(0, 4);
 
       return `
         <header class="page-header">
-          <div>
-            <div class="eyebrow">HELIX · VERTEX STORE</div>
-            <h1 class="page-title">Visão geral de contas a pagar</h1>
+          <div class="title-group">
+            <h1 class="page-title">Visão geral</h1>
+            <span class="eyebrow-tag">CONTAS A PAGAR · VERTEX STORE</span>
           </div>
           <div class="header-right">
-            <div class="period-badge"><span class="period-dot"></span>Lote demo · ${state.batchStats.totalProcessed} documentos</div>
-            <div class="header-note">Alçada automática: ≤ ${brl(APPROVAL_LIMIT)} · Tolerância de valor: R$ 0,00</div>
+            <div class="period-badge"><span class="period-dot"></span>Lote demo · ${state.batchStats.totalProcessed} docs · Alçada ≤ ${brl(APPROVAL_LIMIT)}</div>
+            <button class="btn btn-sm btn-primary" data-go="queue" type="button">Abrir fila (${pendingExc})</button>
           </div>
         </header>
 
         <section class="kpi-grid" aria-label="Indicadores do lote">
           <div class="card kpi">
-            <div class="kpi-label">Documentos processados</div>
+            <div class="kpi-label">Processados</div>
             <div class="kpi-value">${state.batchStats.totalProcessed}</div>
             <div class="kpi-hint">XML, DANFE e boletos</div>
           </div>
           <div class="card kpi good">
-            <div class="kpi-label">Conciliação automática</div>
+            <div class="kpi-label">Conciliação direta</div>
             <div class="kpi-value">${autoPct}%</div>
-            <div class="kpi-hint">${state.batchStats.autoReconciled} sem intervenção humana</div>
+            <div class="kpi-hint">${state.batchStats.autoReconciled} sem humano</div>
           </div>
           <div class="card kpi warn">
-            <div class="kpi-label">Exceções pendentes</div>
+            <div class="kpi-label">Exceções abertas</div>
             <div class="kpi-value">${pendingExc}</div>
-            <div class="kpi-hint">Recorte ativo na fila</div>
+            <div class="kpi-hint">Prontas para revisão</div>
           </div>
           <div class="card kpi secondary">
             <div class="kpi-label">Aguardando aprovação</div>
@@ -1933,10 +1801,10 @@
         <section class="grid-2">
           <div class="card panel">
             <div class="panel-head">
-              <h2 class="panel-title">Destino dos documentos do lote</h2>
+              <h2 class="panel-title">Destino dos documentos</h2>
               <span class="panel-stat">3 vias: Pedido ↔ NF-e ↔ Boleto</span>
             </div>
-            <p class="panel-sub">Só o que falha em regra ou pede confirmação de IA chega à fila humana.</p>
+            <p class="panel-sub">Só falhas de regra ou confirmação de IA chegam à fila humana.</p>
             <div class="bar-list">
               <div class="bar-row">
                 <span class="bar-label">Conciliados automático</span>
@@ -1945,17 +1813,17 @@
               </div>
               <div class="bar-row">
                 <span class="bar-label">Corrigidos por analista</span>
-                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, state.batchStats.correctedCount / state.batchStats.totalProcessed * 100).toFixed(1)}%"></div></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${Math.max(6, state.batchStats.correctedCount / state.batchStats.totalProcessed * 100).toFixed(1)}%"></div></div>
                 <span class="bar-val">${state.batchStats.correctedCount}</span>
               </div>
               <div class="bar-row">
                 <span class="bar-label">Exceções pendentes</span>
-                <div class="bar-track"><div class="bar-fill warn" style="width:${Math.max(4, pendingExc / 20 * 100).toFixed(1)}%"></div></div>
+                <div class="bar-track"><div class="bar-fill warn" style="width:${Math.max(6, pendingExc / 20 * 100).toFixed(1)}%"></div></div>
                 <span class="bar-val">${pendingExc}</span>
               </div>
               <div class="bar-row">
                 <span class="bar-label">Rejeitados com motivo</span>
-                <div class="bar-track"><div class="bar-fill bad" style="width:${Math.max(3, state.batchStats.rejectedCount / state.batchStats.totalProcessed * 100).toFixed(1)}%"></div></div>
+                <div class="bar-track"><div class="bar-fill bad" style="width:${Math.max(4, state.batchStats.rejectedCount / state.batchStats.totalProcessed * 100).toFixed(1)}%"></div></div>
                 <span class="bar-val">${state.batchStats.rejectedCount}</span>
               </div>
             </div>
@@ -1963,10 +1831,10 @@
 
           <div class="card panel">
             <div class="panel-head">
-              <h2 class="panel-title">Exceções por motivo</h2>
-              <span class="panel-stat">Clique para filtrar a fila</span>
+              <h2 class="panel-title">Principais motivos na fila</h2>
+              <span class="panel-stat">Clique para abrir filtrado</span>
             </div>
-            <p class="panel-sub">Cada código explica em português o que impediu a aprovação direta.</p>
+            <p class="panel-sub">Cada código leva direto aos documentos correspondentes.</p>
             <div class="bar-list">
               ${reasonEntries.length ? reasonEntries.map(([code, count]) => `
                 <button class="bar-row clickable" data-jump-code="${esc(code)}" type="button">
@@ -1974,29 +1842,27 @@
                   <div class="bar-track"><div class="bar-fill warn" style="width:${(count / maxReason * 100).toFixed(0)}%"></div></div>
                   <span class="bar-val">${count} doc${count > 1 ? "s" : ""}</span>
                 </button>
-              `).join("") : `<div class="empty-state">Nenhuma exceção pendente no lote.</div>`}
+              `).join("") : `<div class="empty-state">Fila zerada!</div>`}
             </div>
           </div>
         </section>
 
-        <section class="card panel">
+        <section class="card panel panel-fill">
           <div class="panel-head">
             <h2 class="panel-title">Próximos vencimentos</h2>
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-              <button class="btn btn-sm btn-primary" data-go="queue" type="button">Abrir fila de exceções</button>
-              <button class="btn btn-sm" data-go="approvals" type="button">Revisar aprovações</button>
+            <div style="display:flex;gap:0.45rem;">
+              <button class="btn btn-sm" data-go="approvals" type="button">Aprovações (${pendingAppr.length})</button>
               <button class="btn btn-sm" data-go="schedule" type="button">Ver agenda completa</button>
             </div>
           </div>
-          <p class="panel-sub">Títulos ordenados por data de vencimento.</p>
-          <div class="table-wrap">
+          <div class="table-scroll">
             <table class="table">
               <thead>
                 <tr>
                   <th>Vencimento</th>
                   <th>Fornecedor</th>
                   <th>Pedido</th>
-                  <th>Duplicata</th>
+                  <th>Dup.</th>
                   <th class="num">Valor</th>
                   <th>Situação</th>
                 </tr>
@@ -2006,8 +1872,8 @@
                   const st = PAYABLE_STATE_LABELS[p.state];
                   return `
                     <tr>
-                      <td>${esc(p.due_date)}</td>
-                      <td><strong>${esc(p.supplier_name)}</strong><br><span style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(p.supplier_cnpj)}</span></td>
+                      <td style="font-family:var(--font-mono);">${esc(p.due_date)}</td>
+                      <td><strong>${esc(p.supplier_name)}</strong> <span style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(p.supplier_cnpj)}</span></td>
                       <td><span class="code-tag">${esc(p.order_id)}</span></td>
                       <td>${esc(p.installment_number)}</td>
                       <td class="num">${brl(p.amount)}</td>
@@ -2023,7 +1889,7 @@
     }
 
     /* =====================================================================
-       RENDER: DOCUMENT PREVIEW (XML / DANFE / BOLETO)
+       DOCUMENT PREVIEW
        ===================================================================== */
     function renderDocumentPreview(doc) {
       const f = doc.extracted_fields || doc.preview_hint || {};
@@ -2034,7 +1900,7 @@
         const lines = [
           `<NFe xmlns="http://www.portalfiscal.inf.br/nfe">`,
           `  <infNFe Id="NFe${f.access_key}" versao="4.00">`,
-          `    <ide><nNF>${f.number}</nNF><serie>${f.series}</serie><dhEmi>${f.issued_at}T14:22:00-03:00</dhEmi></ide>`,
+          `    <ide><nNF>${f.number}</nNF><serie>${f.series}</serie><dhEmi>${f.issued_at}</dhEmi></ide>`,
           `    <emit><CNPJ>${f.issuer_cnpj}</CNPJ><xNome>${doc.supplier_name}</xNome></emit>`,
           `    <dest><CNPJ>${f.recipient_cnpj}</CNPJ><xNome>VERTEX STORE LTDA</xNome></dest>`,
           `    <total><ICMSTot><vProd>${f.items_total}</vProd><vNF>${f.total}</vNF></ICMSTot></total>`,
@@ -2059,8 +1925,8 @@
           <div class="doc-paper ${scannedClass}" style="${zoomStyle}">
             <div class="paper-head">
               <div>
-                <strong>DANFE — Documento Auxiliar da NF-e</strong>
-                <div style="color:var(--muted);font-size:0.8125rem;">${esc(doc.supplier_name)} · Série ${esc(f.series)} · Nº ${esc(f.number)}</div>
+                <strong>DANFE — NF-e Nº ${esc(f.number)} · Série ${esc(f.series)}</strong>
+                <div style="color:var(--muted);">${esc(doc.supplier_name)}</div>
               </div>
               <span class="pill ${doc.format === "pdf_scan" ? "warn" : "info"}">${doc.format === "pdf_scan" ? "Escaneado" : "PDF nativo"}</span>
             </div>
@@ -2073,23 +1939,23 @@
                 <div class="paper-box-label">CNPJ Emitente</div>
                 <div class="paper-box-val">${esc(f.issuer_cnpj)}</div>
               </div>
-              <div class="paper-box">
-                <div class="paper-box-label">CNPJ Destinatário</div>
-                <div class="paper-box-val">${esc(f.recipient_cnpj)}</div>
-              </div>
               <div class="paper-box ${flagged.has("order_reference") ? "highlight" : ""}">
-                <div class="paper-box-label">Pedido (Dados Adicionais)</div>
+                <div class="paper-box-label">Pedido</div>
                 <div class="paper-box-val">${esc(f.order_reference)}</div>
               </div>
+              <div class="paper-box">
+                <div class="paper-box-label">Emissão</div>
+                <div class="paper-box-val">${esc(f.issued_at)}</div>
+              </div>
               <div class="paper-box ${flagged.has("total") ? "highlight" : ""}">
-                <div class="paper-box-label">Valor Total da Nota</div>
+                <div class="paper-box-label">Valor Total</div>
                 <div class="paper-box-val">${brl(f.total)}</div>
               </div>
             </div>
-            <div class="paper-box">
+            <div class="paper-box ${doc.findings[0]?.code === "CONFIRMATION_REQUIRED" ? "highlight" : ""}">
               <div class="paper-box-label">Faturas / Duplicatas impressas</div>
               ${(f.installments || []).map((dup) => `
-                <div style="display:flex;justify-content:space-between;margin-top:0.3rem;font-family:var(--font-mono);font-size:0.8125rem;">
+                <div style="display:flex;justify-content:space-between;margin-top:0.25rem;font-family:var(--font-mono);">
                   <span>Dup. ${esc(dup.number)}</span>
                   <span>Venc. ${esc(dup.due_date)}</span>
                   <strong>${brl(dup.amount)}</strong>
@@ -2100,14 +1966,13 @@
         `;
       }
 
-      // Boleto
       const scannedClass = doc.format === "pdf_scan" ? "scanned" : "";
       return `
         <div class="doc-paper ${scannedClass}" style="${zoomStyle}">
           <div class="paper-head">
             <div>
               <strong>BOLETO BANCÁRIO · FEBRABAN</strong>
-              <div style="color:var(--muted);font-size:0.8125rem;">${esc(doc.supplier_name)}</div>
+              <div style="color:var(--muted);">${esc(doc.supplier_name)}</div>
             </div>
             <span class="pill ${doc.format === "pdf_scan" ? "warn" : "info"}">${doc.format === "pdf_scan" ? "Escaneado" : "PDF nativo"}</span>
           </div>
@@ -2125,18 +1990,18 @@
               <div class="paper-box-val">${esc(f.due_date)}</div>
             </div>
             <div class="paper-box ${flagged.has("order_id") || flagged.has("installment_number") ? "highlight" : ""}">
-              <div class="paper-box-label">Nº do documento (Pedido / Parcela)</div>
+              <div class="paper-box-label">Pedido / Parcela</div>
               <div class="paper-box-val">${esc(f.order_id)} / ${esc(f.installment_number)}</div>
             </div>
             <div class="paper-box ${flagged.has("amount") ? "highlight" : ""}">
-              <div class="paper-box-label">Valor do documento</div>
+              <div class="paper-box-label">Valor</div>
               <div class="paper-box-val">${brl(f.amount)}</div>
             </div>
           </div>
-          <svg viewBox="0 0 320 34" width="100%" height="34" aria-label="Código de barras simulado" style="margin-top:0.3rem;">
+          <svg viewBox="0 0 320 30" width="100%" height="30" aria-label="Código de barras simulado">
             ${Array.from({ length: 44 }, (_, i) => {
               const w = (i % 3 === 0) ? 4 : (i % 2 === 0 ? 2 : 1.5);
-              return `<rect x="${4 + i * 7}" y="2" width="${w}" height="30" fill="currentColor" opacity="0.82"/>`;
+              return `<rect x="${4 + i * 7}" y="2" width="${w}" height="26" fill="currentColor" opacity="0.82"/>`;
             }).join("")}
           </svg>
         </div>
@@ -2144,29 +2009,42 @@
     }
 
     /* =====================================================================
-       RENDER: FILA DE EXCEÇÕES (SPLIT VIEW)
+       TELA 2: FILA DE EXCEÇÕES — ZERO ATRITO & SEM ROLAGEM GLOBAL
        ===================================================================== */
     function renderQueue() {
       const list = filteredExceptions();
-      let active = list.find((d) => d.id === state.selectedDocId) || list[0] || null;
+      let idx = list.findIndex((d) => d.id === state.selectedDocId);
+      if (idx < 0 && list.length) idx = 0;
+      const active = list[idx] || null;
       if (active) state.selectedDocId = active.id;
 
       const allCodes = Array.from(new Set(state.exceptions.flatMap((d) => d.findings.map((f) => f.code)))).sort();
+      const isConfirmation = active?.findings.some((f) => f.code === "CONFIRMATION_REQUIRED");
+      const isBlankForm = active?.extracted_fields === null;
+      const allFieldsMeta = active ? (active.kind === "nfe" ? INVOICE_LABELS : BOLETO_LABELS) : [];
+      const flaggedSet = new Set(active?.flaggedFields || []);
+      const visibleFields = (!active || isBlankForm || state.showAllFields)
+        ? allFieldsMeta
+        : (isConfirmation ? [] : allFieldsMeta.filter((m) => flaggedSet.has(m.key)));
+      const hiddenCount = allFieldsMeta.length - visibleFields.length;
 
       return `
         <header class="page-header">
-          <div>
-            <div class="eyebrow">FILA DE EXCEÇÕES · REVISÃO HUMANA</div>
-            <h1 class="page-title">Tratar documentos com exceção</h1>
+          <div class="title-group">
+            <h1 class="page-title">Fila de exceções</h1>
+            <span class="eyebrow-tag">${list.length} de ${state.exceptions.length} pendentes</span>
           </div>
           <div class="header-right">
-            <div class="period-badge"><span class="period-dot"></span>${list.length} exibido${list.length === 1 ? "" : "s"} de ${state.exceptions.length} pendentes</div>
-            <div class="header-note">Navegue com <kbd>J</kbd> / <kbd>K</kbd> · Salve com <kbd>Ctrl+Enter</kbd> · Rejeite com <kbd>R</kbd></div>
+            ${active ? `
+              <span style="font-size:0.825rem;color:var(--muted);font-family:var(--font-mono);">Item ${idx + 1} de ${list.length}</span>
+              <button class="btn btn-sm" id="prevDocBtn" ${list.length <= 1 ? "disabled" : ""} type="button">← Anterior</button>
+              <button class="btn btn-sm" id="nextDocBtn" ${list.length <= 1 ? "disabled" : ""} type="button">Próximo →</button>
+            ` : ""}
           </div>
         </header>
 
         <div class="toolbar">
-          <div class="filter-chips" role="group" aria-label="Filtrar por tipo de documento">
+          <div class="filter-chips" role="group" aria-label="Filtrar por tipo">
             ${[
               ["all", "Todos"],
               ["xml", "NF-e XML"],
@@ -2177,19 +2055,19 @@
               <button class="chip" data-qtype="${val}" aria-pressed="${state.queueTypeFilter === val}" type="button">${label}</button>
             `).join("")}
           </div>
-          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
-            <select id="queueCodeSelect" class="select-input" style="width:auto;min-width:190px;" aria-label="Filtrar por código de regra">
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <select id="queueCodeSelect" class="select-input" style="width:auto;min-width:170px;" aria-label="Filtrar por regra">
               <option value="all">Todos os motivos</option>
               ${allCodes.map((c) => `<option value="${esc(c)}" ${state.queueCodeFilter === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
             </select>
-            <input id="queueSearchInput" class="text-input" style="width:240px;" type="search" placeholder="Buscar arquivo, pedido, CNPJ (/)" value="${esc(state.queueSearch)}" aria-label="Buscar na fila de exceções" />
+            <input id="queueSearchInput" class="text-input" style="width:220px;" type="search" placeholder="Buscar arquivo, pedido (/)" value="${esc(state.queueSearch)}" aria-label="Buscar na fila" />
           </div>
         </div>
 
-        ${list.length === 0 ? `
-          <div class="card empty-state">
+        ${!active ? `
+          <div class="card empty-state" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
             <h2 class="panel-title">Nenhuma exceção encontrada</h2>
-            <p class="panel-sub" style="margin-top:0.4rem;">Limpe os filtros ou envie um novo documento para testar o fluxo.</p>
+            <p class="panel-sub" style="margin-top:0.35rem;">Limpe os filtros ou envie um documento para testar o fluxo.</p>
             <button class="btn btn-primary" id="clearQueueFilters" type="button">Limpar filtros</button>
           </div>
         ` : `
@@ -2214,110 +2092,90 @@
             </div>
 
             <div class="card queue-detail">
-              <div class="panel-head" style="flex-wrap:wrap;">
+              <div class="panel-head">
                 <div>
                   <h2 class="panel-title">${esc(active.original_name)}</h2>
-                  <div style="font-size:0.825rem;color:var(--muted);margin-top:0.15rem;">
-                    ${esc(active.supplier_name)} · Origem: <strong>${esc(active.origin)}</strong>
-                  </div>
+                  <div style="font-size:0.8125rem;color:var(--muted);">${esc(active.supplier_name)} · Origem: <strong>${esc(active.origin)}</strong></div>
                 </div>
-                <span class="pill ${active.extracted_fields === null ? "bad" : "warn"}">
-                  ${active.extracted_fields === null ? "Preenchimento manual" : "Exceção ativa"}
-                </span>
+                <span class="pill ${isBlankForm ? "bad" : "warn"}">${isBlankForm ? "Preenchimento manual" : active.findings[0].code}</span>
               </div>
 
-              ${active.findings.map((f) => `
-                <div class="finding-banner ${f.code === "R08" || f.code === "C03" ? "bad" : ""}">
-                  <div class="finding-title">
-                    <span class="code-tag">${esc(f.code)}</span>
-                    <span>${esc(RULE_REASONS[f.code] || "Motivo de validação.")}</span>
-                  </div>
-                  <div class="finding-detail">Detalhe: ${esc(f.detail)}</div>
+              <div class="next-step-banner ${active.findings[0].code === "R08" || active.findings[0].code === "C03" ? "bad" : ""}">
+                <div class="finding-title">
+                  <span>O que fazer agora:</span>
+                  <span style="font-weight:500;">${esc(active.nextStep)}</span>
                 </div>
-              `).join("")}
+                <div class="finding-detail"><strong>${esc(active.findings[0].code)}:</strong> ${esc(active.findings[0].detail)}</div>
+              </div>
 
               <div class="workspace-grid">
                 <div class="doc-viewer">
                   <div class="doc-viewer-bar">
-                    <span><strong>Documento original</strong> (somente leitura)</span>
-                    <div style="display:flex;align-items:center;gap:0.35rem;">
+                    <span><strong>Documento original</strong></span>
+                    <div style="display:flex;align-items:center;gap:0.3rem;">
                       <button class="btn btn-sm" id="zoomOut" type="button" aria-label="Diminuir zoom">−</button>
-                      <span style="font-family:var(--font-mono);min-width:44px;text-align:center;">${Math.round(state.docZoom * 100)}%</span>
+                      <span style="font-family:var(--font-mono);min-width:42px;text-align:center;">${Math.round(state.docZoom * 100)}%</span>
                       <button class="btn btn-sm" id="zoomIn" type="button" aria-label="Aumentar zoom">+</button>
                     </div>
                   </div>
-                  <div class="doc-viewer-body">
-                    ${renderDocumentPreview(active)}
-                  </div>
+                  <div class="doc-viewer-body">${renderDocumentPreview(active)}</div>
                 </div>
 
-                <form class="form-panel" id="correctionForm" novalidate>
-                  <div class="panel-head">
-                    <h3 class="panel-title" style="font-size:0.96rem;">Campos do documento</h3>
-                    <span class="panel-stat">Sem digitar nome de campo</span>
-                  </div>
-                  ${active.extracted_fields === null ? `
-                    <div class="guard-note">
-                      Nenhum campo foi aproveitado da leitura por IA. Preencha todos os campos conferindo no documento ao lado.
-                    </div>
-                  ` : ""}
-
-                  <div class="form-grid">
-                    ${(active.kind === "nfe" ? INVOICE_LABELS : BOLETO_LABELS).map((meta) => {
-                      const val = active.extracted_fields ? (active.extracted_fields[meta.key] || "") : "";
-                      const isFlagged = (active.flaggedFields || []).includes(meta.key);
-                      return `
-                        <div class="form-field ${meta.full ? "full" : ""} ${isFlagged ? "flagged" : ""}">
-                          <label class="field-label" for="fld-${meta.key}">${esc(meta.label)}${isFlagged ? " · revisar" : ""}</label>
-                          <input class="text-input" id="fld-${meta.key}" name="${meta.key}" value="${esc(val)}" required />
-                          ${meta.help ? `<div class="field-help">${esc(meta.help)}</div>` : ""}
+                <form class="form-shell" id="correctionForm" novalidate>
+                  <div class="form-body">
+                    ${active.kind === "nfe" && (isConfirmation || isBlankForm || state.showAllFields) ? `
+                      <div class="dup-box">
+                        <div class="panel-head" style="margin:0;">
+                          <strong style="font-size:0.86rem;">Duplicatas da nota (conferir no documento)</strong>
+                          <button class="btn btn-sm" id="addDupBtn" type="button">+ Duplicata</button>
                         </div>
-                      `;
-                    }).join("")}
+                        <div id="dupRows" style="display:flex;flex-direction:column;gap:0.4rem;">
+                          ${((active.extracted_fields?.installments && active.extracted_fields.installments.length)
+                            ? active.extracted_fields.installments
+                            : [{ number: "001", due_date: "", amount: "" }]
+                          ).map((dup, i) => `
+                            <div class="dup-row" data-dup-row>
+                              <input class="text-input" name="dup_number_${i}" placeholder="001" value="${esc(dup.number)}" aria-label="Número da duplicata" />
+                              <input class="text-input" name="dup_due_${i}" placeholder="AAAA-MM-DD" value="${esc(dup.due_date)}" aria-label="Vencimento" />
+                              <input class="text-input" name="dup_amount_${i}" placeholder="0.00" value="${esc(dup.amount)}" aria-label="Valor" />
+                              <button class="btn btn-sm" type="button" data-remove-dup title="Remover">×</button>
+                            </div>
+                          `).join("")}
+                        </div>
+                      </div>
+                    ` : ""}
+
+                    ${visibleFields.length ? `
+                      <div class="form-grid">
+                        ${visibleFields.map((meta) => {
+                          const val = active.extracted_fields ? (active.extracted_fields[meta.key] || "") : "";
+                          const isFlagged = flaggedSet.has(meta.key);
+                          return `
+                            <div class="form-field ${meta.full || visibleFields.length === 1 ? "full" : ""} ${isFlagged ? "flagged" : ""}">
+                              <label class="field-label" for="fld-${meta.key}">${esc(meta.label)}${isFlagged ? " · revisar" : ""}</label>
+                              <input class="text-input" id="fld-${meta.key}" name="${meta.key}" value="${esc(val)}" required />
+                            </div>
+                          `;
+                        }).join("")}
+                      </div>
+                    ` : ""}
+
+                    ${!isBlankForm ? `
+                      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:0.2rem;">
+                        <span style="font-size:0.8125rem;color:var(--muted);">
+                          ${state.showAllFields ? "Exibindo todos os campos do documento." : `${hiddenCount} campo${hiddenCount === 1 ? "" : "s"} já conferido${hiddenCount === 1 ? "" : "s"} oculto${hiddenCount === 1 ? "" : "s"}.`}
+                        </span>
+                        <button class="btn btn-sm" id="toggleAllFieldsBtn" type="button">
+                          ${state.showAllFields ? "Mostrar só o necessário" : `Ver todos os ${allFieldsMeta.length} campos`}
+                        </button>
+                      </div>
+                    ` : ""}
                   </div>
-
-                  ${active.kind === "nfe" ? `
-                    <div class="dup-box">
-                      <div class="panel-head" style="margin:0;">
-                        <strong style="font-size:0.86rem;">Duplicatas da nota</strong>
-                        <button class="btn btn-sm" id="addDupBtn" type="button">+ Duplicata</button>
-                      </div>
-                      <div id="dupRows" style="display:flex;flex-direction:column;gap:0.45rem;">
-                        ${((active.extracted_fields?.installments && active.extracted_fields.installments.length)
-                          ? active.extracted_fields.installments
-                          : [{ number: "001", due_date: "", amount: "" }]
-                        ).map((dup, idx) => `
-                          <div class="dup-row" data-dup-row>
-                            <input class="text-input" name="dup_number_${idx}" placeholder="001" value="${esc(dup.number)}" aria-label="Número da duplicata" />
-                            <input class="text-input" name="dup_due_${idx}" placeholder="AAAA-MM-DD" value="${esc(dup.due_date)}" aria-label="Vencimento da duplicata" />
-                            <input class="text-input" name="dup_amount_${idx}" placeholder="0.00" value="${esc(dup.amount)}" aria-label="Valor da duplicata" />
-                            <button class="btn btn-sm" type="button" data-remove-dup title="Remover duplicata" aria-label="Remover duplicata">×</button>
-                          </div>
-                        `).join("")}
-                      </div>
-                    </div>
-                  ` : ""}
-
-                  ${state.rejectOpen ? `
-                    <div class="reject-box" id="rejectBox">
-                      <label class="field-label" for="rejectReasonInput">Motivo da rejeição (obrigatório · I10)</label>
-                      <div class="filter-chips">
-                        <button class="chip" type="button" data-quick-reject="Documento duplicado já pago">Duplicado</button>
-                        <button class="chip" type="button" data-quick-reject="Fornecedor não reconhecido na compra">Fornecedor incorreto</button>
-                        <button class="chip" type="button" data-quick-reject="Documento ilegível; solicitar reenvio ao fornecedor">Ilegível</button>
-                      </div>
-                      <textarea id="rejectReasonInput" class="textarea-input" rows="2" placeholder="Descreva o motivo da rejeição..."></textarea>
-                      <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
-                        <button class="btn btn-sm" id="cancelRejectBtn" type="button">Cancelar</button>
-                        <button class="btn btn-sm btn-danger" id="confirmRejectBtn" type="button">Confirmar rejeição</button>
-                      </div>
-                    </div>
-                  ` : ""}
 
                   <div class="action-bar">
-                    <button class="btn btn-danger" id="toggleRejectBtn" type="button">Rejeitar documento <kbd>R</kbd></button>
+                    <button class="btn btn-danger" id="openRejectModalBtn" type="button">Rejeitar <kbd>R</kbd></button>
                     <button class="btn btn-primary" type="submit">
-                      ${active.extracted_fields === null ? "Enviar campos preenchidos" : "Salvar correção e revalidar"}
+                      ${isBlankForm ? "Enviar preenchimento" : (isConfirmation ? "Confirmar e revalidar" : "Salvar correção")}
                     </button>
                   </div>
                 </form>
@@ -2329,7 +2187,7 @@
     }
 
     /* =====================================================================
-       RENDER: APROVAÇÕES
+       TELA 3: APROVAÇÕES (ATALHO 1-CLIQUE NA DEMO PARA TESTAR ALÇADA/I9)
        ===================================================================== */
     function renderApprovals() {
       const user = currentUser();
@@ -2337,29 +2195,36 @@
 
       return `
         <header class="page-header">
-          <div>
-            <div class="eyebrow">APROVAÇÕES · ALÇADA E SEGREGAÇÃO</div>
-            <h1 class="page-title">Títulos aguardando aprovação</h1>
+          <div class="title-group">
+            <h1 class="page-title">Aprovações</h1>
+            <span class="eyebrow-tag">ALÇADA E SEGREGAÇÃO (I8 · I9)</span>
           </div>
           <div class="header-right">
             <div class="period-badge"><span class="period-dot"></span>${esc(user.name)} · ${esc(user.limitText)}</div>
-            <div class="header-note">Invariantes I8 e I9: analista aprova até ${brl(APPROVAL_LIMIT)}; quem corrigiu não aprova.</div>
           </div>
         </header>
 
         ${pending.length === 0 ? `
-          <div class="card empty-state">
+          <div class="card empty-state" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
             <h2 class="panel-title">Nenhum título aguardando aprovação</h2>
-            <p class="panel-sub" style="margin-top:0.4rem;">Todos os títulos pendentes já foram decididos.</p>
+            <p class="panel-sub" style="margin-top:0.35rem;">Todos os títulos pendentes já foram decididos.</p>
           </div>
         ` : `
           <section class="approval-grid">
             ${pending.map((p) => {
               const overLimit = user.role !== "manager" && p.amount > APPROVAL_LIMIT;
               const sameAuthor = p.corrected_by === user.id;
-              const blockedMsg = sameAuthor
-                ? "Bloqueado por segregação de funções (I9): você corrigiu este documento. Troque de usuário na barra lateral para aprovar."
-                : (overLimit ? `Acima da alçada de analista (${brl(APPROVAL_LIMIT)}). Troque para Gil Gestor para aprovar.` : null);
+              let blockedMsg = null;
+              let switchTarget = null;
+              if (sameAuthor) {
+                blockedMsg = "Bloqueado (I9): você corrigiu este documento.";
+                switchTarget = p.amount > APPROVAL_LIMIT
+                  ? { id: "u-manager", label: "Trocar para Gil Gestor" }
+                  : { id: user.id === "u-analyst-1" ? "u-analyst-2" : "u-analyst-1", label: user.id === "u-analyst-1" ? "Trocar para Bruno" : "Trocar para Ana" };
+              } else if (overLimit) {
+                blockedMsg = `Acima da alçada de analista (${brl(APPROVAL_LIMIT)}).`;
+                switchTarget = { id: "u-manager", label: "Trocar para Gil Gestor" };
+              }
 
               return `
                 <article class="card approval-card">
@@ -2368,34 +2233,28 @@
                       <h2 class="panel-title">${esc(p.supplier_name)}</h2>
                       <div style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(p.supplier_cnpj)}</div>
                     </div>
-                    <strong style="font-family:var(--font-display);font-size:1.35rem;font-variant-numeric:tabular-nums;">${brl(p.amount)}</strong>
+                    <strong style="font-family:var(--font-display);font-size:1.32rem;font-variant-numeric:tabular-nums;">${brl(p.amount)}</strong>
                   </div>
 
-                  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+                  <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
                     <span class="code-tag">Pedido ${esc(p.order_id)}</span>
                     <span class="code-tag">Dup. ${esc(p.installment_number)}</span>
                     <span class="pill warn">Vence ${esc(p.due_date)}</span>
                   </div>
 
-                  <div style="font-size:0.85rem;color:var(--text-secondary);">
-                    <strong>Motivo da fila:</strong> ${esc(p.reason)}
-                  </div>
+                  <div style="font-size:0.84rem;color:var(--text-secondary);">${esc(p.reason)}</div>
 
-                  ${blockedMsg ? `<div class="guard-note">${esc(blockedMsg)}</div>` : ""}
-
-                  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-top:auto;">
-                    <button class="btn btn-primary" data-approve="${esc(p.id)}" ${blockedMsg ? "disabled" : ""} type="button">Aprovar pagamento</button>
-                    <button class="btn btn-danger" data-open-refuse="${esc(p.id)}" type="button">Recusar</button>
-                    <button class="btn btn-sm" data-audit="${esc(p.id)}" style="margin-left:auto;" type="button">Ver trilha</button>
-                  </div>
-
-                  <div class="reject-box hidden" id="refuse-box-${esc(p.id)}">
-                    <label class="field-label" for="refuse-input-${esc(p.id)}">Motivo da recusa (obrigatório · I10)</label>
-                    <input class="text-input" id="refuse-input-${esc(p.id)}" placeholder="Ex.: divergência comercial com fornecedor" />
-                    <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
-                      <button class="btn btn-sm" data-cancel-refuse="${esc(p.id)}" type="button">Cancelar</button>
-                      <button class="btn btn-sm btn-danger" data-confirm-refuse="${esc(p.id)}" type="button">Confirmar recusa</button>
+                  ${blockedMsg ? `
+                    <div class="guard-note">
+                      <span>${esc(blockedMsg)}</span>
+                      <button class="btn btn-sm" data-switch-user="${esc(switchTarget.id)}" type="button">${esc(switchTarget.label)}</button>
                     </div>
+                  ` : ""}
+
+                  <div style="display:flex;gap:0.45rem;align-items:center;margin-top:auto;">
+                    <button class="btn btn-primary" data-approve="${esc(p.id)}" ${blockedMsg ? "disabled" : ""} type="button">Aprovar</button>
+                    <button class="btn btn-danger" data-refuse="${esc(p.id)}" type="button">Recusar</button>
+                    <button class="btn btn-sm" data-audit="${esc(p.id)}" style="margin-left:auto;" type="button">Trilha</button>
                   </div>
                 </article>
               `;
@@ -2406,7 +2265,7 @@
     }
 
     /* =====================================================================
-       RENDER: AGENDA DE PAGAMENTOS
+       TELA 4: AGENDA DE PAGAMENTOS (CABECALHO FIXO + LISTA COM SCROLL PROPRIO)
        ===================================================================== */
     function renderSchedule() {
       const q = state.scheduleSearch.trim().toLowerCase();
@@ -2420,13 +2279,13 @@
 
       return `
         <header class="page-header">
-          <div>
-            <div class="eyebrow">AGENDA DE PAGAMENTOS · TÍTULOS A PAGAR</div>
-            <h1 class="page-title">Agenda e exportação ERP</h1>
+          <div class="title-group">
+            <h1 class="page-title">Agenda de pagamentos</h1>
+            <span class="eyebrow-tag">${rows.length} títulos · ${brl(totalFiltered)}</span>
           </div>
           <div class="header-right">
-            <div class="period-badge"><span class="period-dot"></span>${rows.length} títulos · ${brl(totalFiltered)}</div>
-            <div class="header-note">Clique em "Trilha" para ver cada transição do arquivo até o título.</div>
+            <button class="btn btn-sm" id="exportCsvBtn" type="button">Exportar CSV</button>
+            <button class="btn btn-sm btn-primary" id="exportErpBtn" ${readyToExport === 0 ? "disabled" : ""} type="button">Enviar ao ERP (${readyToExport})</button>
           </div>
         </header>
 
@@ -2443,22 +2302,18 @@
               <button class="chip" data-sfilter="${val}" aria-pressed="${state.scheduleFilter === val}" type="button">${label}</button>
             `).join("")}
           </div>
-          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
-            <input id="scheduleSearchInput" class="text-input" style="width:230px;" type="search" placeholder="Buscar fornecedor ou pedido (/)" value="${esc(state.scheduleSearch)}" aria-label="Buscar na agenda" />
-            <button class="btn" id="exportCsvBtn" type="button">Exportar CSV</button>
-            <button class="btn btn-primary" id="exportErpBtn" ${readyToExport === 0 ? "disabled" : ""} type="button">Enviar ao ERP (${readyToExport})</button>
-          </div>
+          <input id="scheduleSearchInput" class="text-input" style="width:230px;" type="search" placeholder="Buscar fornecedor ou pedido (/)" value="${esc(state.scheduleSearch)}" aria-label="Buscar na agenda" />
         </div>
 
-        <section class="card panel">
-          <div class="table-wrap">
+        <section class="card panel panel-fill">
+          <div class="table-scroll">
             <table class="table">
               <thead>
                 <tr>
                   <th>Vencimento</th>
                   <th>Fornecedor (CNPJ)</th>
                   <th>Pedido</th>
-                  <th>Duplicata</th>
+                  <th>Dup.</th>
                   <th class="num">Valor</th>
                   <th>Situação</th>
                   <th>Auditoria</th>
@@ -2470,7 +2325,7 @@
                   return `
                     <tr>
                       <td style="font-family:var(--font-mono);">${esc(p.due_date)}</td>
-                      <td><strong>${esc(p.supplier_name)}</strong><br><span style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(p.supplier_cnpj)}</span></td>
+                      <td><strong>${esc(p.supplier_name)}</strong> <span style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(p.supplier_cnpj)}</span></td>
                       <td><span class="code-tag">${esc(p.order_id)}</span></td>
                       <td>${esc(p.installment_number)}</td>
                       <td class="num">${brl(p.amount)}</td>
@@ -2487,7 +2342,7 @@
     }
 
     /* =====================================================================
-       RENDER: ENVIAR DOCUMENTO
+       TELA 5: ENVIAR DOCUMENTO (100VH SEM ROLAGEM)
        ===================================================================== */
     function renderUpload() {
       const remaining = Math.max(0, UPLOAD_LIMIT - state.uploadsUsed);
@@ -2495,26 +2350,25 @@
 
       return `
         <header class="page-header">
-          <div>
-            <div class="eyebrow">CAIXA DE ENTRADA · UPLOAD E DEDUPLICAÇÃO</div>
+          <div class="title-group">
             <h1 class="page-title">Enviar documento</h1>
+            <span class="eyebrow-tag">UPLOAD · SHA-256 (I1) · COTA T13</span>
           </div>
           <div class="header-right">
-            <div class="period-badge"><span class="period-dot"></span>Envios restantes na sessão: ${remaining} de ${UPLOAD_LIMIT}</div>
-            <div class="header-note">Limite de 10 MB · Deduplicação por hash SHA-256 (invariante I1)</div>
+            <div class="period-badge"><span class="period-dot"></span>Envios restantes: ${remaining} de ${UPLOAD_LIMIT}</div>
           </div>
         </header>
 
-        <section class="grid-2">
-          <div class="card panel" style="display:flex;flex-direction:column;gap:0.9rem;">
-            <div class="panel-head" style="margin:0;">
-              <h2 class="panel-title">Novo envio</h2>
-              <span class="panel-stat">XML ou PDF</span>
+        <section class="grid-2" style="flex:1;min-height:0;">
+          <div class="card panel" style="gap:0.8rem;">
+            <div class="panel-head">
+              <h2 class="panel-title">Novo arquivo</h2>
+              <span class="panel-stat">XML ou PDF · até 10 MB</span>
             </div>
 
             ${locked ? `
               <div class="guard-note">
-                Limite de ${UPLOAD_LIMIT} envios por sessão atingido (T13). As outras telas seguem ativas normalmente.
+                <span>Limite de ${UPLOAD_LIMIT} envios por sessão atingido (T13). As outras telas seguem ativas.</span>
               </div>
             ` : `
               <div>
@@ -2527,13 +2381,13 @@
 
               <label class="dropzone" id="uploadDropzone">
                 <input type="file" id="uploadFileInput" accept=".xml,.pdf" class="hidden" />
-                <div style="font-family:var(--font-display);font-weight:700;font-size:1.05rem;">Arraste um arquivo XML ou PDF aqui</div>
-                <div style="color:var(--muted);font-size:0.85rem;margin-top:0.35rem;">ou clique para escolher no computador (até 10 MB)</div>
+                <div style="font-family:var(--font-display);font-weight:700;font-size:1rem;">Arraste um arquivo XML ou PDF aqui</div>
+                <div style="color:var(--muted);font-size:0.835rem;margin-top:0.25rem;">ou clique para escolher no computador</div>
               </label>
 
               <div>
-                <div class="field-label">Ou teste agora com uma amostra da demo:</div>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <div class="field-label">Testar agora com amostra da demo (1 clique):</div>
+                <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
                   <button class="btn btn-sm btn-primary" data-sample="clean" type="button">NF-e limpa (aprova direto)</button>
                   <button class="btn btn-sm" data-sample="exception" type="button">DANFE escaneada (vai à fila)</button>
                   <button class="btn btn-sm" data-sample="duplicate" type="button">Arquivo repetido (SHA-256)</button>
@@ -2547,15 +2401,13 @@
               <h2 class="panel-title">Envios desta sessão</h2>
               <span class="panel-stat">${state.uploadsUsed} / ${UPLOAD_LIMIT}</span>
             </div>
-            <p class="panel-sub">Cada arquivo enviado é verificado por magic bytes e hash antes de entrar no processador.</p>
+            <p class="panel-sub">Cada arquivo é verificado por magic bytes e hash antes de entrar no processador.</p>
             ${state.uploadHistory.length === 0 ? `
-              <div class="empty-state">Nenhum documento enviado nesta sessão ainda.</div>
+              <div class="empty-state">Nenhum envio realizado nesta sessão.</div>
             ` : `
-              <div class="table-wrap">
+              <div class="table-scroll">
                 <table class="table">
-                  <thead>
-                    <tr><th>Arquivo</th><th>Resultado</th><th>Destino</th></tr>
-                  </thead>
+                  <thead><tr><th>Arquivo</th><th>Resultado</th><th>Destino</th></tr></thead>
                   <tbody>
                     ${state.uploadHistory.map((h) => `
                       <tr>
@@ -2574,34 +2426,70 @@
     }
 
     /* =====================================================================
-       AÇÕES & EVENTOS
+       AÇÕES & MODAIS
        ===================================================================== */
+    function openReasonModal({ title, sub, chips, confirmLabel, onConfirm }) {
+      document.getElementById("reasonModalTitle").textContent = title;
+      document.getElementById("reasonModalSub").textContent = sub;
+      document.getElementById("reasonModalInput").value = "";
+      document.getElementById("reasonModalConfirm").textContent = confirmLabel;
+      const box = document.getElementById("reasonQuickChips");
+      box.innerHTML = chips.map((c) => `<button class="chip" type="button">${esc(c)}</button>`).join("");
+      box.querySelectorAll("button").forEach((btn) => {
+        btn.onclick = () => { document.getElementById("reasonModalInput").value = btn.textContent; };
+      });
+      state.pendingReasonAction = onConfirm;
+      document.getElementById("reasonModal").classList.add("open");
+      document.getElementById("reasonModalInput").focus();
+    }
+
+    function openAuditModal(payableId) {
+      const p = state.payables.find((x) => x.id === payableId);
+      if (!p) return;
+      document.getElementById("auditBody").innerHTML = `
+        <div class="finding-detail" style="margin-bottom:0.65rem;">${esc(p.supplier_name)} · Pedido ${esc(p.order_id)} · <strong>${brl(p.amount)}</strong></div>
+        <div class="timeline">
+          ${p.audit.map((step) => `
+            <div class="timeline-step">
+              <div style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(step.at)} · ${esc(step.actor)}</div>
+              <div style="font-weight:700;">${esc(step.step)}</div>
+              <div style="font-size:0.84rem;color:var(--text-secondary);">${esc(step.note)}</div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("auditModal").classList.add("open");
+    }
+
     function handleCorrectionSubmit(e) {
       e.preventDefault();
       const doc = state.exceptions.find((d) => d.id === state.selectedDocId);
       if (!doc) return;
 
-      const form = e.target;
-      const fd = new FormData(form);
-      const requiredFields = doc.kind === "nfe" ? INVOICE_LABELS : BOLETO_LABELS;
-      const missing = requiredFields.filter((f) => !String(fd.get(f.key) || "").trim());
-      if (missing.length) {
-        toast(`Preencha os campos obrigatórios: ${missing.map((m) => m.label).join(", ")}.`, "bad");
-        return;
+      const fd = new FormData(e.target);
+      const isBlank = doc.extracted_fields === null;
+      if (isBlank) {
+        const requiredFields = doc.kind === "nfe" ? INVOICE_LABELS : BOLETO_LABELS;
+        const missing = requiredFields.filter((f) => !String(fd.get(f.key) || "").trim());
+        if (missing.length) {
+          toast(`Preencha os campos obrigatórios: ${missing.map((m) => m.label).join(", ")}.`, "bad");
+          return;
+        }
       }
 
       const user = currentUser();
-      const amountRaw = doc.kind === "nfe" ? fd.get("total") : fd.get("amount");
+      const base = doc.extracted_fields || {};
+      const amountRaw = doc.kind === "nfe" ? (fd.get("total") || base.total) : (fd.get("amount") || base.amount);
       const amount = Number(String(amountRaw).replace(",", ".")) || doc.amount;
-      const orderId = String(doc.kind === "nfe" ? fd.get("order_reference") : fd.get("order_id"));
-      const cnpj = String(doc.kind === "nfe" ? fd.get("issuer_cnpj") : fd.get("beneficiary_cnpj"));
-      const dueDate = String(doc.kind === "nfe" ? (fd.get("dup_due_0") || "2026-12-28") : fd.get("due_date"));
+      const orderId = String(doc.kind === "nfe" ? (fd.get("order_reference") || base.order_reference || "OL-905408") : (fd.get("order_id") || base.order_id));
+      const cnpj = String(doc.kind === "nfe" ? (fd.get("issuer_cnpj") || base.issuer_cnpj || "53.118.902/0001-67") : (fd.get("beneficiary_cnpj") || base.beneficiary_cnpj));
+      const dueDate = String(doc.kind === "nfe" ? (fd.get("dup_due_0") || base.installments?.[0]?.due_date || "2026-12-28") : (fd.get("due_date") || base.due_date));
 
       state.exceptions = state.exceptions.filter((d) => d.id !== doc.id);
       state.batchStats.correctedCount += 1;
-      state.rejectOpen = false;
+      state.showAllFields = false;
 
-      const newPayable = {
+      state.payables.unshift({
         id: `pay-${Date.now().toString().slice(-4)}`,
         supplier_name: doc.supplier_name,
         supplier_cnpj: cnpj,
@@ -2616,32 +2504,14 @@
           { at: "Agora", actor: user.name, step: "EXCECAO → EXTRAIDO", note: `Campos conferidos e salvos em ${doc.original_name}.` },
           { at: "Agora", actor: "Sistema", step: "PRONTO → AGUARDANDO_APROVACAO", note: "Revalidado e encaminhado para aprovação independente (I9)." }
         ]
-      };
-      state.payables.unshift(newPayable);
+      });
 
-      const nextList = filteredExceptions();
-      state.selectedDocId = nextList[0]?.id || null;
+      state.selectedDocId = filteredExceptions()[0]?.id || null;
       render();
-      toast(`${doc.original_name} corrigido e revalidado. Título enviado para Aprovações.`, "good", {
+      toast(`${doc.original_name} revalidado e enviado para Aprovações.`, "good", {
         label: "Ver Aprovações",
         onClick: () => { state.page = "approvals"; render(); }
       });
-    }
-
-    function handleRejectConfirm() {
-      const doc = state.exceptions.find((d) => d.id === state.selectedDocId);
-      const reason = document.getElementById("rejectReasonInput")?.value.trim();
-      if (!doc) return;
-      if (!reason) {
-        toast("Informe o motivo da rejeição (obrigatório pela regra I10).", "bad");
-        return;
-      }
-      state.exceptions = state.exceptions.filter((d) => d.id !== doc.id);
-      state.batchStats.rejectedCount += 1;
-      state.rejectOpen = false;
-      state.selectedDocId = filteredExceptions()[0]?.id || null;
-      render();
-      toast(`${doc.original_name} rejeitado com motivo registrado na trilha.`, "warn");
     }
 
     function simulateUpload(name, mode) {
@@ -2649,21 +2519,13 @@
       state.uploadsUsed += 1;
 
       if (mode === "duplicate") {
-        const hash = "sha256-9a4f1c8e2b";
-        state.uploadHistory.unshift({
-          name,
-          hash,
-          status: "Reenvio deduplicado",
-          tone: "info",
-          dest: "Nada duplicado (I1)"
-        });
+        state.uploadHistory.unshift({ name, hash: "sha256-9a4f1c8e2b", status: "Reenvio deduplicado", tone: "info", dest: "Nada duplicado (I1)" });
         render();
         toast("Arquivo já havia sido recebido (SHA-256 idêntico). Nada foi duplicado.", "warn");
         return;
       }
 
       const hash = `sha256-${Math.random().toString(16).slice(2, 12)}`;
-      state.uploadedHashes.add(hash);
       state.batchStats.totalProcessed += 1;
 
       if (mode === "exception") {
@@ -2673,14 +2535,12 @@
           original_name: name,
           kind: "nfe",
           format: "pdf_scan",
-          origin: "LLM (gemini-3.5-flash-lite)",
+          origin: "IA (gemini-3.5-flash-lite)",
           supplier_name: "Lumina Casa & Design",
           amount: 720.00,
-          findings: [{
-            code: "CONFIRMATION_REQUIRED",
-            detail: "DANFE escaneada lida por IA. Confira e confirme a duplicata no documento original."
-          }],
-          flaggedFields: ["total"],
+          nextStep: "Confira a duplicata lida por IA e clique em Confirmar.",
+          findings: [{ code: "CONFIRMATION_REQUIRED", detail: "1 duplicata lida por IA aguardando confirmação." }],
+          flaggedFields: [],
           extracted_fields: {
             access_key: "35261241098234000177550010000512091728394051",
             issuer_cnpj: "41.098.234/0001-77",
@@ -2697,7 +2557,7 @@
         state.selectedDocId = newId;
         state.uploadHistory.unshift({ name, hash, status: "Exceção (IA)", tone: "warn", dest: "Fila de exceções" });
         render();
-        toast(`${name} recebido e enviado para a Fila de exceções.`, "warn", {
+        toast(`${name} enviado para a Fila de exceções.`, "warn", {
           label: "Abrir na fila",
           onClick: () => { state.page = "queue"; render(); }
         });
@@ -2712,11 +2572,9 @@
           due_date: "2026-12-29",
           amount: 465.00,
           state: "approved",
-          reason: "Aprovado automaticamente (≤ R$ 1.000,00)",
+          reason: "Aprovado automaticamente",
           corrected_by: null,
-          audit: [
-            { at: "Agora", actor: "Sistema", step: "RECEBIDO → APROVADO", note: `Arquivo ${name} validado, conciliado e aprovado automaticamente.` }
-          ]
+          audit: [{ at: "Agora", actor: "Sistema", step: "RECEBIDO → APROVADO", note: `${name} validado e aprovado automaticamente.` }]
         });
         state.uploadHistory.unshift({ name, hash, status: "Aprovado direto", tone: "good", dest: "Agenda de pagamentos" });
         render();
@@ -2725,24 +2583,6 @@
           onClick: () => { state.page = "schedule"; render(); }
         });
       }
-    }
-
-    function openAuditModal(payableId) {
-      const p = state.payables.find((x) => x.id === payableId);
-      if (!p) return;
-      document.getElementById("auditBody").innerHTML = `
-        <p class="panel-sub">${esc(p.supplier_name)} · Pedido ${esc(p.order_id)} · ${brl(p.amount)}</p>
-        <div class="timeline">
-          ${p.audit.map((step) => `
-            <div class="timeline-step">
-              <div style="font-size:0.8125rem;color:var(--muted);font-family:var(--font-mono);">${esc(step.at)} · ${esc(step.actor)}</div>
-              <div style="font-weight:700;margin-top:0.1rem;">${esc(step.step)}</div>
-              <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.15rem;">${esc(step.note)}</div>
-            </div>
-          `).join("")}
-        </div>
-      `;
-      document.getElementById("auditModal").classList.add("open");
     }
 
     function exportCsv() {
@@ -2761,10 +2601,7 @@
       toast(`CSV exportado com ${approved.length} títulos.`, "good");
     }
 
-    /* =====================================================================
-       RENDER PRINCIPAL + BINDING
-       ===================================================================== */
-    function render() {
+    function render(autoFocusFlagged = false) {
       updateSidebar();
       const main = document.getElementById("mainContent");
       if (state.page === "overview") main.innerHTML = renderOverview();
@@ -2773,23 +2610,55 @@
       else if (state.page === "schedule") main.innerHTML = renderSchedule();
       else if (state.page === "upload") main.innerHTML = renderUpload();
       bindPageEvents();
+
+      if (autoFocusFlagged && state.page === "queue") {
+        const firstFlagged = document.querySelector(".form-field.flagged input");
+        if (firstFlagged) firstFlagged.focus();
+      }
+    }
+
+    function selectQueueDelta(delta) {
+      const list = filteredExceptions();
+      if (!list.length) return;
+      const idx = list.findIndex((d) => d.id === state.selectedDocId);
+      state.selectedDocId = list[(idx + delta + list.length) % list.length].id;
+      state.showAllFields = false;
+      render(true);
+    }
+
+    function triggerRejectCurrentDoc() {
+      const doc = state.exceptions.find((d) => d.id === state.selectedDocId);
+      if (!doc) return;
+      openReasonModal({
+        title: `Rejeitar ${doc.original_name}`,
+        sub: "A rejeição encerra o documento sem criar título a pagar.",
+        chips: ["Documento duplicado já pago", "Fornecedor incorreto", "Documento ilegível; solicitar reenvio"],
+        confirmLabel: "Confirmar rejeição",
+        onConfirm: (reason) => {
+          state.exceptions = state.exceptions.filter((d) => d.id !== doc.id);
+          state.batchStats.rejectedCount += 1;
+          state.selectedDocId = filteredExceptions()[0]?.id || null;
+          state.showAllFields = false;
+          render();
+          toast(`${doc.original_name} rejeitado com motivo registrado.`, "warn");
+        }
+      });
     }
 
     function bindPageEvents() {
-      // Overview jumps
       document.querySelectorAll("[data-jump-code]").forEach((btn) => {
         btn.onclick = () => {
           state.queueCodeFilter = btn.dataset.jumpCode;
           state.queueTypeFilter = "all";
           state.page = "queue";
-          render();
+          state.showAllFields = false;
+          render(true);
         };
       });
       document.querySelectorAll("[data-go]").forEach((btn) => {
-        btn.onclick = () => { state.page = btn.dataset.go; render(); };
+        btn.onclick = () => { state.page = btn.dataset.go; render(state.page === "queue"); };
       });
 
-      // Queue events
       document.querySelectorAll("[data-qtype]").forEach((btn) => {
         btn.onclick = () => { state.queueTypeFilter = btn.dataset.qtype; render(); };
       });
@@ -2801,27 +2670,34 @@
       if (clearBtn) clearBtn.onclick = () => { state.queueSearch = ""; state.queueTypeFilter = "all"; state.queueCodeFilter = "all"; render(); };
 
       document.querySelectorAll("[data-select-doc]").forEach((btn) => {
-        btn.onclick = () => { state.selectedDocId = btn.dataset.selectDoc; state.rejectOpen = false; render(); };
+        btn.onclick = () => { state.selectedDocId = btn.dataset.selectDoc; state.showAllFields = false; render(true); };
       });
+      const prevBtn = document.getElementById("prevDocBtn");
+      const nextBtn = document.getElementById("nextDocBtn");
+      if (prevBtn) prevBtn.onclick = () => selectQueueDelta(-1);
+      if (nextBtn) nextBtn.onclick = () => selectQueueDelta(1);
 
       const zoomIn = document.getElementById("zoomIn");
       const zoomOut = document.getElementById("zoomOut");
       if (zoomIn) zoomIn.onclick = () => { state.docZoom = Math.min(1.4, +(state.docZoom + 0.1).toFixed(1)); render(); };
       if (zoomOut) zoomOut.onclick = () => { state.docZoom = Math.max(0.8, +(state.docZoom - 0.1).toFixed(1)); render(); };
 
+      const toggleAll = document.getElementById("toggleAllFieldsBtn");
+      if (toggleAll) toggleAll.onclick = () => { state.showAllFields = !state.showAllFields; render(); };
+
       const addDupBtn = document.getElementById("addDupBtn");
       if (addDupBtn) {
         addDupBtn.onclick = () => {
           const box = document.getElementById("dupRows");
-          const idx = box.querySelectorAll("[data-dup-row]").length;
+          const i = box.querySelectorAll("[data-dup-row]").length;
           const row = document.createElement("div");
           row.className = "dup-row";
           row.setAttribute("data-dup-row", "");
           row.innerHTML = `
-            <input class="text-input" name="dup_number_${idx}" placeholder="00${idx + 1}" value="00${idx + 1}" aria-label="Número da duplicata" />
-            <input class="text-input" name="dup_due_${idx}" placeholder="AAAA-MM-DD" aria-label="Vencimento da duplicata" />
-            <input class="text-input" name="dup_amount_${idx}" placeholder="0.00" aria-label="Valor da duplicata" />
-            <button class="btn btn-sm" type="button" data-remove-dup title="Remover duplicata">×</button>
+            <input class="text-input" name="dup_number_${i}" placeholder="00${i + 1}" value="00${i + 1}" aria-label="Número da duplicata" />
+            <input class="text-input" name="dup_due_${i}" placeholder="AAAA-MM-DD" aria-label="Vencimento" />
+            <input class="text-input" name="dup_amount_${i}" placeholder="0.00" aria-label="Valor" />
+            <button class="btn btn-sm" type="button" data-remove-dup title="Remover">×</button>
           `;
           box.appendChild(row);
           row.querySelector("[data-remove-dup]").onclick = () => { if (box.children.length > 1) row.remove(); };
@@ -2837,54 +2713,49 @@
       const form = document.getElementById("correctionForm");
       if (form) form.onsubmit = handleCorrectionSubmit;
 
-      const toggleReject = document.getElementById("toggleRejectBtn");
-      if (toggleReject) toggleReject.onclick = () => { state.rejectOpen = !state.rejectOpen; render(); document.getElementById("rejectReasonInput")?.focus(); };
-      const cancelReject = document.getElementById("cancelRejectBtn");
-      if (cancelReject) cancelReject.onclick = () => { state.rejectOpen = false; render(); };
-      const confirmReject = document.getElementById("confirmRejectBtn");
-      if (confirmReject) confirmReject.onclick = handleRejectConfirm;
-      document.querySelectorAll("[data-quick-reject]").forEach((btn) => {
+      const rejectBtn = document.getElementById("openRejectModalBtn");
+      if (rejectBtn) rejectBtn.onclick = triggerRejectCurrentDoc;
+
+      // Approvals
+      document.querySelectorAll("[data-switch-user]").forEach((btn) => {
         btn.onclick = () => {
-          const inp = document.getElementById("rejectReasonInput");
-          if (inp) inp.value = btn.dataset.quickReject;
+          state.userId = btn.dataset.switchUser;
+          render();
+          toast(`Usuário alterado para ${currentUser().name}.`, "good");
         };
       });
-
-      // Approvals events
       document.querySelectorAll("[data-approve]").forEach((btn) => {
         btn.onclick = () => {
           const p = state.payables.find((x) => x.id === btn.dataset.approve);
           if (!p) return;
           const user = currentUser();
           p.state = "approved";
-          p.audit.push({ at: "Agora", actor: user.name, step: "AGUARDANDO_APROVACAO → APROVADO", note: `Aprovado por ${user.name} (${user.roleLabel}).` });
+          p.audit.push({ at: "Agora", actor: user.name, step: "AGUARDANDO_APROVACAO → APROVADO", note: `Aprovado por ${user.name}.` });
           render();
           toast(`Título ${p.order_id} (${brl(p.amount)}) aprovado e agendado.`, "good");
         };
       });
-
-      document.querySelectorAll("[data-open-refuse]").forEach((btn) => {
-        btn.onclick = () => document.getElementById(`refuse-box-${btn.dataset.openRefuse}`)?.classList.remove("hidden");
-      });
-      document.querySelectorAll("[data-cancel-refuse]").forEach((btn) => {
-        btn.onclick = () => document.getElementById(`refuse-box-${btn.dataset.cancelRefuse}`)?.classList.add("hidden");
-      });
-      document.querySelectorAll("[data-confirm-refuse]").forEach((btn) => {
+      document.querySelectorAll("[data-refuse]").forEach((btn) => {
         btn.onclick = () => {
-          const id = btn.dataset.confirmRefuse;
-          const reason = document.getElementById(`refuse-input-${id}`)?.value.trim();
-          if (!reason) { toast("Informe o motivo da recusa (obrigatório · I10).", "bad"); return; }
-          const p = state.payables.find((x) => x.id === id);
+          const p = state.payables.find((x) => x.id === btn.dataset.refuse);
           if (!p) return;
-          const user = currentUser();
-          p.state = "refused";
-          p.audit.push({ at: "Agora", actor: user.name, step: "AGUARDANDO_APROVACAO → RECUSADO", note: `Recusado: ${reason}` });
-          render();
-          toast(`Título ${p.order_id} recusado.`, "warn");
+          openReasonModal({
+            title: `Recusar título ${p.order_id}`,
+            sub: `${p.supplier_name} · ${brl(p.amount)}`,
+            chips: ["Divergência comercial com fornecedor", "Pedido cancelado posteriormente", "Aguardando nota de crédito"],
+            confirmLabel: "Confirmar recusa",
+            onConfirm: (reason) => {
+              const user = currentUser();
+              p.state = "refused";
+              p.audit.push({ at: "Agora", actor: user.name, step: "AGUARDANDO_APROVACAO → RECUSADO", note: `Recusado: ${reason}` });
+              render();
+              toast(`Título ${p.order_id} recusado.`, "warn");
+            }
+          });
         };
       });
 
-      // Schedule events
+      // Schedule
       document.querySelectorAll("[data-sfilter]").forEach((btn) => {
         btn.onclick = () => { state.scheduleFilter = btn.dataset.sfilter; render(); };
       });
@@ -2900,7 +2771,7 @@
           state.payables.forEach((p) => {
             if (p.state === "approved") {
               p.state = "exported";
-              p.audit.push({ at: "Agora", actor: user.name, step: "APROVADO → EXPORTADO", note: "Enviado ao ERP simulado com Idempotency-Key." });
+              p.audit.push({ at: "Agora", actor: user.name, step: "APROVADO → EXPORTADO", note: "Enviado ao ERP simulado." });
               count += 1;
             }
           });
@@ -2909,12 +2780,11 @@
         };
       }
 
-      // Audit modal
       document.querySelectorAll("[data-audit]").forEach((btn) => {
         btn.onclick = () => openAuditModal(btn.dataset.audit);
       });
 
-      // Upload events
+      // Upload
       const fileInput = document.getElementById("uploadFileInput");
       const dropzone = document.getElementById("uploadDropzone");
       if (fileInput && dropzone) {
@@ -2934,19 +2804,12 @@
       document.querySelectorAll("[data-sample]").forEach((btn) => {
         btn.onclick = () => {
           const mode = btn.dataset.sample;
-          const names = {
-            clean: "nfe_demo_limpa_0120.xml",
-            exception: "danfe_escaneado_demo_0099.pdf",
-            duplicate: "nfe_00044_reenvio.xml"
-          };
+          const names = { clean: "nfe_demo_limpa_0120.xml", exception: "danfe_escaneado_demo_0099.pdf", duplicate: "nfe_00044_reenvio.xml" };
           simulateUpload(names[mode], mode);
         };
       });
     }
 
-    /* =====================================================================
-       INICIALIZAÇÃO & ATALHOS GLOBAIS
-       ===================================================================== */
     function setTheme(theme) {
       state.theme = theme;
       document.documentElement.setAttribute("data-theme", theme);
@@ -2959,17 +2822,26 @@
       userSelect.onchange = () => { state.userId = userSelect.value; render(); };
 
       document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.onclick = () => { state.page = btn.dataset.page; render(); };
+        btn.onclick = () => { state.page = btn.dataset.page; render(state.page === "queue"); };
       });
 
       document.getElementById("themeToggle").onclick = () => setTheme(state.theme === "dark" ? "light" : "dark");
       document.getElementById("openShortcuts").onclick = () => document.getElementById("shortcutsModal").classList.add("open");
-      document.getElementById("closeShortcuts").onclick = () => document.getElementById("shortcutsModal").classList.remove("open");
-      document.getElementById("closeAudit").onclick = () => document.getElementById("auditModal").classList.remove("open");
 
+      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+        btn.onclick = () => btn.closest(".modal-backdrop").classList.remove("open");
+      });
       document.querySelectorAll(".modal-backdrop").forEach((m) => {
         m.onclick = (e) => { if (e.target === m) m.classList.remove("open"); };
       });
+
+      document.getElementById("reasonModalConfirm").onclick = () => {
+        const val = document.getElementById("reasonModalInput").value.trim();
+        if (!val) { toast("Informe o motivo (obrigatório · I10).", "bad"); return; }
+        document.getElementById("reasonModal").classList.remove("open");
+        if (state.pendingReasonAction) state.pendingReasonAction(val);
+        state.pendingReasonAction = null;
+      };
 
       document.addEventListener("keydown", (e) => {
         const tag = (e.target.tagName || "").toLowerCase();
@@ -2977,19 +2849,16 @@
 
         if (e.key === "Escape") {
           document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
-          if (state.rejectOpen) { state.rejectOpen = false; render(); }
           return;
         }
-
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && state.page === "queue") {
           document.getElementById("correctionForm")?.requestSubmit();
           return;
         }
-
         if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
 
         const pageKeys = { "1": "overview", "2": "queue", "3": "approvals", "4": "schedule", "5": "upload" };
-        if (pageKeys[e.key]) { state.page = pageKeys[e.key]; render(); return; }
+        if (pageKeys[e.key]) { state.page = pageKeys[e.key]; render(state.page === "queue"); return; }
         if (e.key === "t" || e.key === "T") { setTheme(state.theme === "dark" ? "light" : "dark"); return; }
         if (e.key === "?") { document.getElementById("shortcutsModal").classList.toggle("open"); return; }
         if (e.key === "/") {
@@ -2999,24 +2868,9 @@
         }
 
         if (state.page === "queue") {
-          const list = filteredExceptions();
-          const idx = list.findIndex((d) => d.id === state.selectedDocId);
-          if ((e.key === "j" || e.key === "J" || e.key === "ArrowDown") && list.length) {
-            e.preventDefault();
-            state.selectedDocId = list[(idx + 1) % list.length].id;
-            state.rejectOpen = false;
-            render();
-          } else if ((e.key === "k" || e.key === "K" || e.key === "ArrowUp") && list.length) {
-            e.preventDefault();
-            state.selectedDocId = list[(idx - 1 + list.length) % list.length].id;
-            state.rejectOpen = false;
-            render();
-          } else if (e.key === "r" || e.key === "R") {
-            e.preventDefault();
-            state.rejectOpen = true;
-            render();
-            document.getElementById("rejectReasonInput")?.focus();
-          }
+          if (e.key === "j" || e.key === "J" || e.key === "ArrowDown") { e.preventDefault(); selectQueueDelta(1); }
+          else if (e.key === "k" || e.key === "K" || e.key === "ArrowUp") { e.preventDefault(); selectQueueDelta(-1); }
+          else if (e.key === "r" || e.key === "R") { e.preventDefault(); triggerRejectCurrentDoc(); }
         }
       });
 
