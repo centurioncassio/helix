@@ -489,25 +489,52 @@ window.PROJECT_MAP = {
           "id": "fila",
           "title": "Fila de exceções",
           "tech": "Streamlit",
-          "status": "done",
+          "status": "doing",
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
           "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24).",
           "adrs": [
-            "0010"
+            "0010",
+            "0016"
           ],
           "issues": [
             16,
             24,
             88,
-            97
+            97,
+            112,
+            113,
+            114,
+            115
           ],
           "files": [
             "src/helix/adapters/ui/app.py",
             "src/helix/adapters/ui/client.py",
             "src/helix/adapters/ui/reasons.py",
             "tests/ui/test_ui.py"
+          ],
+          "blocks": [
+            {
+              "title": "Interface atual em Streamlit",
+              "status": "done",
+              "issue": 16
+            },
+            {
+              "title": "Protótipo visual aprovado",
+              "status": "todo",
+              "issue": 112
+            },
+            {
+              "title": "Interface React",
+              "status": "todo",
+              "issue": 114
+            },
+            {
+              "title": "Troca na demo, sem Streamlit",
+              "status": "todo",
+              "issue": 115
+            }
           ]
         },
         {
@@ -663,14 +690,15 @@ window.PROJECT_MAP = {
         "id": "api",
         "title": "API",
         "tech": "FastAPI · OpenAPI · RFC 9457",
-        "status": "done",
+        "status": "doing",
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
         "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Exportação em CSV e ERP simulado (#22). Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88). A correção também preenche documento sem extração: exige todos os campos obrigatórios e diz quais faltam (#97).",
         "adrs": [
           "0011",
-          "0015"
+          "0015",
+          "0016"
         ],
         "issues": [
           9,
@@ -678,7 +706,8 @@ window.PROJECT_MAP = {
           22,
           52,
           88,
-          97
+          97,
+          113
         ],
         "files": [
           "src/helix/adapters/api/",
@@ -712,6 +741,11 @@ window.PROJECT_MAP = {
             "title": "Campos extraídos no documento (só leitura)",
             "status": "done",
             "issue": 88
+          },
+          {
+            "title": "Pronta para o navegador e protegida",
+            "status": "todo",
+            "issue": 113
           }
         ]
       },
@@ -890,17 +924,19 @@ window.PROJECT_MAP = {
         "tech": "Render free · Docker",
         "status": "doing",
         "summary": "Qualquer avaliador usa o Helix pelo navegador",
-        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. Pronto e testado no CI; ainda não publicado.",
+        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. No ar em https://helix-demo-ulbp.onrender.com; falta trocar para a interface nova.",
         "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
-        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; Streamlit em $PORT, API e worker em localhost; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova fila, API fechada e memória. Falta o responsável conectar o repo no Render (docs/deploy.md). O mesmo lote e supervisor rodam localmente com `python -m helix.demo` (#25).",
+        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; Streamlit em $PORT, API e worker em localhost; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova fila, API fechada e memória. Publicado no Render em 2026-12-08, com smoke na URL (#24). O mesmo lote e supervisor rodam localmente com `python -m helix.demo` (#25).",
         "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
         "adrs": [
-          "0014"
+          "0014",
+          "0016"
         ],
         "issues": [
           24,
           25,
-          107
+          107,
+          115
         ],
         "files": [
           "Dockerfile",
@@ -1261,6 +1297,12 @@ window.PROJECT_MAP = {
       "title": "Extrações versionadas",
       "decision": "Campos extraídos em tabela extractions append-only, uma versão por correção.",
       "why": "Guarda histórico e origem de cada valor e permite corrigir sem reler o arquivo."
+    },
+    "0016": {
+      "file": "0016-interface-react.md",
+      "title": "Interface React",
+      "decision": "React servido pela própria API, no lugar do Streamlit.",
+      "why": "Máxima fluidez num servidor fraco; as regras já vivem na API."
     }
   }
 };
