@@ -34,10 +34,11 @@ Passos da opção B (e também da C, para os commits novos):
 
 As contagens da tabela são de 2026-12-07 e crescem a cada commit de branch; refaça-as no dia da publicação.
 
-- [ ] Decisão: A / B / C
+- [x] Decisão do responsável (2026-12-07): **B**. O `user.email` do repositório local já usa o noreply; os 19 commits antigos da `main` ficam como estão.
+- [ ] Em outra máquina ou clone, repita o passo 2
 
 ### BLOQUEIO 2: licença do código
-Não há arquivo `LICENSE`. Sem ele, quem vê o código não tem permissão para usar, copiar ou modificar.
+Sem um arquivo `LICENSE`, quem vê o código não tem permissão para usar, copiar ou modificar.
 
 | Opção | Efeito |
 |---|---|
@@ -47,7 +48,7 @@ Não há arquivo `LICENSE`. Sem ele, quem vê o código não tem permissão para
 
 A licença escolhida vale só para o código. `data/demo` e `data/llm_recordings` continuam em CC BY-NC-SA 4.0, e o `LICENSE` ou o README deve dizer isso.
 
-- [ ] Decisão, arquivo `LICENSE` e a última linha do README atualizada
+- [x] Decisão do responsável (2026-12-07): **MIT**. Arquivo [LICENSE](../LICENSE) e README atualizados.
 
 ### Dados da Olist
 Licença conferida em 2026-12-07 na API pública do Kaggle: **CC BY-NC-SA 4.0**, autora Olist. O lote é material adaptado. O [texto da licença](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en) permite redistribuir, com estas condições:
@@ -66,7 +67,7 @@ Licença conferida em 2026-12-07 na API pública do Kaggle: **CC BY-NC-SA 4.0**,
 - [ ] Troque o aviso "Demo pública: pendente" do README pela URL e informe o tempo medido no Render.
 
 ## 3. Tornar público
-Só com os bloqueios 1 e 2 decididos.
+Os bloqueios 1 e 2 foram decididos em 2026-12-07.
 
 - [ ] Releia issues, PRs e logs do Actions: ao publicar, o histórico e os logs do Actions ficam visíveis a todos, qualquer pessoa pode fazer fork e as push rulesets são desativadas ([documentação](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility), lida em 2026-12-07).
 - [ ] **Settings → General → Danger Zone → Change visibility → Public**.

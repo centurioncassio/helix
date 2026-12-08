@@ -191,4 +191,4 @@ O projeto foi construído com agentes de IA sob regras escritas ([AGENTS.md](AGE
 - **Dados:** `data/demo` e `data/llm_recordings` derivam do [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), de Olist, sob [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (conferida no Kaggle em 2026-12-07), e seguem a mesma licença: crédito, uso não comercial e compartilhamento igual.
 - **O que mudou em relação à base:** uma amostra dos pedidos virou NF-e, DANFE e boletos, com CNPJs, razões sociais, endereços e bancos fictícios e erros injetados. A Olist não endossa este projeto.
 - A base original não está no repositório: `uv run python -m helix.generator` a baixa, com checagem SHA-256, e recria o lote.
-- **Código:** ainda sem licença definida.
+- **Código:** [MIT](LICENSE). Não vale para `data/demo` e `data/llm_recordings`, que seguem a licença dos dados acima.

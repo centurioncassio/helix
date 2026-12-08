@@ -3,6 +3,7 @@ name = "helix"
 version = "0.0.0"
 description = "Supplier documents become verified payables; only exceptions reach finance."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
