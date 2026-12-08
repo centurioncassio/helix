@@ -493,7 +493,7 @@ window.PROJECT_MAP = {
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24). Protótipo navegável da nova interface React (família Lumen, tema escuro e claro, split view na fila, guia visual e contraste WCAG 2.2 AA medido) em docs/prototype/, aguardando aprovação (#112).",
+          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24). Protótipo navegável da nova interface React (identidade Esmeralda/Teal da família Vertex Store, tema escuro e claro, layout 100vh, split view na fila, guia visual e contraste WCAG 2.2 AA medido) em docs/prototype/, aprovado pelo responsável (#112).",
           "adrs": [
             "0010",
             "0016"
@@ -523,7 +523,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Protótipo visual aprovado",
-              "status": "doing",
+              "status": "done",
               "issue": 112
             },
             {
