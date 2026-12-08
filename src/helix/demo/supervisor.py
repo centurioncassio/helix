@@ -25,6 +25,7 @@ logger = logging.getLogger("helix.supervisor")
 
 API_HOST = "127.0.0.1"
 API_PORT = 8000
+PUBLIC_HOST = "0.0.0.0"  # noqa: S104  # the container has to be reachable from the platform
 DEFAULT_PORT = 10000  # Render's default for $PORT
 MAX_UPLOAD_MB = 10  # same as ingestion.MAX_BYTES; Streamlit's own default (200) would fit in no RAM
 GRACE_SECONDS = 8.0  # below the 10 s of `docker stop` and the 30 s of Render
@@ -33,21 +34,21 @@ POLL_SECONDS = 0.2
 Command = Sequence[str]
 
 
-def api_command() -> Command:
+def api_command(port: int = API_PORT) -> Command:
     return (
         *(sys.executable, "-m", "uvicorn", "--factory"),
         "helix.adapters.api.serve:create_default_app",
-        *("--host", API_HOST, "--port", str(API_PORT)),
+        *("--host", API_HOST, "--port", str(port)),
     )
 
 
-def dependent_commands(port: int) -> dict[str, Command]:
+def dependent_commands(port: int, host: str = PUBLIC_HOST) -> dict[str, Command]:
     ui = Path(__file__).resolve().parents[1] / "adapters" / "ui" / "app.py"
     return {
         "worker": (sys.executable, "-m", "helix.worker"),
         "ui": (
             *(sys.executable, "-m", "streamlit", "run", str(ui)),
-            "--server.address=0.0.0.0",
+            f"--server.address={host}",
             f"--server.port={port}",
             "--server.headless=true",
             "--server.fileWatcherType=none",
@@ -58,9 +59,10 @@ def dependent_commands(port: int) -> dict[str, Command]:
     }
 
 
-def api_ready() -> bool:
+def listening(port: int) -> bool:
+    """Whether some process accepts connections on this local port."""
     try:
-        with socket.create_connection((API_HOST, API_PORT), timeout=1):
+        with socket.create_connection((API_HOST, port), timeout=1):
             return True
     except OSError:
         return False
@@ -119,8 +121,8 @@ def _terminate(running: Mapping[str, subprocess.Popen[bytes]], grace: float) -> 
             log_event(logger, "process_killed", process=name)
 
 
-def main() -> None:
-    configure_logging()
+def serve(state: Path, port: int, host: str = PUBLIC_HOST, api_port: int = API_PORT) -> int:
+    """Run the three processes over the database and files in `state` until asked to stop."""
     stop = threading.Event()
 
     def request_stop(signum: int, _frame: FrameType | None) -> None:
@@ -129,15 +131,21 @@ def main() -> None:
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
 
-    state = Path(os.environ["HELIX_DEMO_RUNTIME_DIR"])
-    reset_state(Path(os.environ["HELIX_DEMO_STATE_DIR"]), state)
     os.environ["HELIX_DATABASE_URL"] = f"sqlite:///{state / 'helix.db'}"
     os.environ["HELIX_STORAGE_DIR"] = str(state / "storage")
-    os.environ["HELIX_API_URL"] = f"http://{API_HOST}:{API_PORT}"
-    port = int(os.environ.get("PORT") or DEFAULT_PORT)
-    code = supervise(api_command(), dependent_commands(port), api_ready, stop)
+    os.environ["HELIX_API_URL"] = f"http://{API_HOST}:{api_port}"
+    code = supervise(
+        api_command(api_port), dependent_commands(port, host), lambda: listening(api_port), stop
+    )
     log_event(logger, "supervisor_stopped", code=code)
-    sys.exit(code)
+    return code
+
+
+def main() -> None:
+    configure_logging()
+    state = Path(os.environ["HELIX_DEMO_RUNTIME_DIR"])
+    reset_state(Path(os.environ["HELIX_DEMO_STATE_DIR"]), state)
+    sys.exit(serve(state, int(os.environ.get("PORT") or DEFAULT_PORT)))
 
 
 if __name__ == "__main__":

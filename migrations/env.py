@@ -29,12 +29,16 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     url = config.attributes.get("url")
-    with make_engine(url).connect() as connection:
-        context.configure(
-            connection=connection, target_metadata=target_metadata, render_as_batch=True
-        )
-        with context.begin_transaction():
-            context.run_migrations()
+    engine = make_engine(url)
+    try:
+        with engine.connect() as connection:
+            context.configure(
+                connection=connection, target_metadata=target_metadata, render_as_batch=True
+            )
+            with context.begin_transaction():
+                context.run_migrations()
+    finally:
+        engine.dispose()  # a pooled connection would keep the SQLite file open
 
 
 if context.is_offline_mode():

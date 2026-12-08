@@ -174,7 +174,7 @@ window.PROJECT_MAP = {
         {
           "id": "ingestao",
           "title": "Caixa de entrada",
-          "tech": "Pasta monitorada · upload via API",
+          "tech": "Upload via API",
           "status": "done",
           "summary": "Recebe arquivos e descarta duplicados",
           "what": "Aceita XML, PDF e imagem por upload (pasta monitorada cortada, R4); o mesmo arquivo nunca entra duas vezes.",
@@ -366,7 +366,7 @@ window.PROJECT_MAP = {
           "summary": "Confere dígitos, somas, datas e campos obrigatórios",
           "what": "Na NF-e, confere dígitos do CNPJ e da chave, campos da chave, soma dos itens e das duplicatas, datas e campos obrigatórios. No boleto, confere os dígitos do CNPJ e da linha digitável, e se valor e vencimento batem com ela.",
           "why": "Regra de negócio é código testável; a IA nunca decide o que é válido.",
-          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97). Número de duplicata repetido na mesma nota é R08 em qualquer origem e recusado na correção (#97); duplicata sem número, idem (#105).",
+          "how": "Funções puras R01–R08: DV de CNPJ (inclusive alfanumérico), chave e linha digitável; campos extraídos conferidos contra os codificados nelas. Mutação (mutmut) em regras e conciliação: 701 mutantes, 683 mortos, 12 mortos na coleta, 6 equivalentes justificados no PR #23. R07 com emissão só com data (DANFE) compara por dia, no fuso de São Paulo (#88). Boleto corrigido ou preenchido por humano passa por R01, R04, R05 e R08 em rules/boleto.py (#97). Número de duplicata repetido na mesma nota é R08 em qualquer origem e recusado na correção (#97); duplicata sem número, idem (#105), salvo no DANFE nativo com várias duplicatas, em que o achado é R06.",
           "adrs": [
             "0009"
           ],
@@ -620,6 +620,8 @@ window.PROJECT_MAP = {
           25
         ],
         "files": [
+          "README.md",
+          "docs/publicacao.md",
           "docs/vision.md",
           "docs/domain.md",
           "docs/planejamento.md",
@@ -647,6 +649,11 @@ window.PROJECT_MAP = {
           },
           {
             "title": "README final e checklist de publicação",
+            "status": "done",
+            "issue": 25
+          },
+          {
+            "title": "Vídeo, repo público e release v1.0.0",
             "status": "todo",
             "issue": 25
           }
@@ -656,11 +663,11 @@ window.PROJECT_MAP = {
         "id": "api",
         "title": "API",
         "tech": "FastAPI · OpenAPI · RFC 9457",
-        "status": "doing",
+        "status": "done",
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Faltam exportação e erp-sim. Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88). A correção também preenche documento sem extração: exige todos os campos obrigatórios e diz quais faltam (#97).",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Exportação em CSV e ERP simulado (#22). Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88). A correção também preenche documento sem extração: exige todos os campos obrigatórios e diz quais faltam (#97).",
         "adrs": [
           "0011",
           "0015"
@@ -668,6 +675,7 @@ window.PROJECT_MAP = {
         "issues": [
           9,
           14,
+          22,
           52,
           88,
           97
@@ -697,7 +705,7 @@ window.PROJECT_MAP = {
           },
           {
             "title": "Exportação CSV e endpoint ERP simulado",
-            "status": "todo",
+            "status": "done",
             "issue": 22
           },
           {
@@ -829,7 +837,7 @@ window.PROJECT_MAP = {
         "summary": "Barra código fora do padrão antes de entrar",
         "what": "A cada PR, confere estilo, tipos, testes, eval offline e o mapa.",
         "why": "O mesmo critério para todos, humano ou agente.",
-        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Imagem postgres do serviço fixada por digest (#77). Eval offline no CI (#21). Diff do OpenAPI e imagem entram nas issues de API e deploy.",
+        "how": "Local (#1): pre-commit roda gitleaks, ruff, mypy e pytest com as versões do uv.lock. CI (#2) .github/workflows/ci.yml: ruff, mypy, pytest, check_map e gitleaks; Actions por SHA, permissions contents: read, uv sync --locked, Dependabot (uv e Actions). Imagem postgres do serviço fixada por digest (#77). Eval offline (#21), diff do OpenAPI (#14) e build + smoke da imagem (#24) no CI. Falta ativar secret scanning e CodeQL, que dependem de repo público (docs/publicacao.md).",
         "adrs": [
           "0003",
           "0013"
@@ -838,6 +846,7 @@ window.PROJECT_MAP = {
           1,
           2,
           21,
+          25,
           77
         ],
         "files": [
@@ -865,8 +874,13 @@ window.PROJECT_MAP = {
           },
           {
             "title": "Eval offline no CI",
-            "status": "todo",
+            "status": "done",
             "issue": 21
+          },
+          {
+            "title": "Secret scanning e CodeQL (exigem repo público)",
+            "status": "todo",
+            "issue": 25
           }
         ]
       },
@@ -878,13 +892,14 @@ window.PROJECT_MAP = {
         "summary": "Qualquer avaliador usa o Helix pelo navegador",
         "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. Pronto e testado no CI; ainda não publicado.",
         "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
-        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; Streamlit em $PORT, API e worker em localhost; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova fila, API fechada e memória. Falta o responsável conectar o repo no Render (docs/deploy.md).",
+        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; Streamlit em $PORT, API e worker em localhost; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova fila, API fechada e memória. Falta o responsável conectar o repo no Render (docs/deploy.md). O mesmo lote e supervisor rodam localmente com `python -m helix.demo` (#25).",
         "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
         "adrs": [
           "0014"
         ],
         "issues": [
           24,
+          25,
           107
         ],
         "files": [
@@ -892,11 +907,13 @@ window.PROJECT_MAP = {
           "render.yaml",
           "deploy/smoke.sh",
           "docs/deploy.md",
+          "src/helix/demo/__main__.py",
           "src/helix/demo/batch.py",
           "src/helix/demo/supervisor.py",
           "src/helix/demo/smoke.py",
           "src/helix/demo/load.py",
           "tests/demo/test_batch.py",
+          "tests/demo/test_local.py",
           "tests/demo/test_load.py",
           "tests/demo/test_supervisor.py"
         ]
@@ -1008,7 +1025,7 @@ window.PROJECT_MAP = {
       "steps": [
         {
           "at": "ingestao",
-          "text": "O XML cai na pasta; o hash confirma que é novo."
+          "text": "O XML entra por upload; o hash confirma que é novo."
         },
         {
           "at": "parser_xml",
@@ -1035,11 +1052,11 @@ window.PROJECT_MAP = {
     {
       "id": "boleto_excecao",
       "title": "Um boleto escaneado com valor divergente",
-      "intro": "Chega a foto de um boleto cujo valor não bate com o pedido.",
+      "intro": "Chega um boleto escaneado em PDF cujo valor não bate com o pedido.",
       "steps": [
         {
           "at": "ingestao",
-          "text": "A imagem entra pela API de upload."
+          "text": "O PDF escaneado entra pela API de upload."
         },
         {
           "at": "extrator_ia",
@@ -1144,9 +1161,10 @@ window.PROJECT_MAP = {
       "source": "README.md",
       "sections": [
         {
-          "h": "Hoje",
+          "h": "Um comando",
           "items": [
-            "Em planejamento; comandos entram no M1.",
+            "`uv run --locked python -m helix.demo` sobe tudo com 343 documentos já processados; só precisa de Git e uv.",
+            "Abre em http://127.0.0.1:8501, com banco temporário: não usa data/helix.db nem .env.",
             "Riscos aceitos: identidade simulada, dados fictícios."
           ]
         }

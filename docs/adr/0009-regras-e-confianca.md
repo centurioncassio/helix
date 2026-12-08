@@ -59,6 +59,7 @@ O documento-base previa um "limiar de confiança" para mandar a extração da IA
 - A comparação é exata, como no banco: `1` e `001` são duplicatas diferentes.
 
 ## Adendo (2026-12-07) — duplicata sem número (#105)
-- `nDup` é opcional no schema da NF-e, mas o título é identificado por ele. Ausente, vazio ou só com espaços é R08, em toda origem: exceção e nenhum título na leitura; recusado na correção.
+- `nDup` é opcional no schema da NF-e, mas o título é identificado por ele. Ausente, vazio ou só com espaços: exceção e nenhum título na leitura, em toda origem; recusado na correção.
+- O achado é R08, com uma diferença no **DANFE nativo**: o leitor só reconhece a linha de duplicata que tem número. Com várias duplicatas e uma sem número, essa linha não é lida, a soma não fecha e o achado é **R06**. Se a única duplicata não tem número, nenhuma é lida e o achado é R08.
 - O número nunca é inventado pelo sistema (nem pela posição): quem o informa é o analista.
 - Nota sem nenhuma duplicata não muda: segue a regra de cada origem.
