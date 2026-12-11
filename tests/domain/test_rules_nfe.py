@@ -60,17 +60,17 @@ def test_valid_invoice_has_no_findings() -> None:
 
 def test_r01_reports_each_invalid_cnpj_with_its_role() -> None:
     assert check_cnpjs(replace(VALID, issuer_cnpj="11222333000182")) == (
-        err("R01", "issuer CNPJ '11222333000182' has invalid check digits"),
+        err("R01", "CNPJ do emitente '11222333000182' com dígitos verificadores inválidos"),
     )
     assert check_cnpjs(replace(VALID, recipient_cnpj="11444777000162")) == (
-        err("R01", "recipient CNPJ '11444777000162' has invalid check digits"),
+        err("R01", "CNPJ do destinatário '11444777000162' com dígitos verificadores inválidos"),
     )
 
 
 def test_r02_invalid_key() -> None:
     bad = KEY[:43] + str((int(KEY[43]) + 1) % 10)
     assert check_access_key(replace(VALID, access_key=bad)) == (
-        err("R02", f"access key {bad!r} is invalid"),
+        err("R02", f"chave de acesso {bad!r} inválida"),
     )
 
 
@@ -79,14 +79,14 @@ def test_r02_invalid_key() -> None:
     [
         (
             {"issued_at": datetime(2026, 10, 2)},
-            "issued_at (AAMM) '2610' differs from the access key '2611'",
+            "data de emissão (AAMM) '2610' difere da chave de acesso, '2611'",
         ),
         (
             {"issuer_cnpj": RECIPIENT},
-            f"issuer_cnpj {RECIPIENT!r} differs from the access key {ISSUER!r}",
+            f"CNPJ do emitente {RECIPIENT!r} difere da chave de acesso, {ISSUER!r}",
         ),
-        ({"series": "2"}, "series '002' differs from the access key '001'"),
-        ({"number": "124"}, "number '000000124' differs from the access key '000000123'"),
+        ({"series": "2"}, "série '002' difere da chave de acesso, '001'"),
+        ({"number": "124"}, "número '000000124' difere da chave de acesso, '000000123'"),
     ],
 )
 def test_r03_names_the_divergent_field(change: dict[str, object], reason: str) -> None:
@@ -96,7 +96,7 @@ def test_r03_names_the_divergent_field(change: dict[str, object], reason: str) -
 def test_r06_items_total_and_tolerance() -> None:
     off = replace(VALID, items_total=Decimal("100.03"))
     assert check_installments_total(off) == (
-        err("R06", "sum of items 100.03 differs from total 100.00"),
+        err("R06", "soma dos itens 100.03 difere do total 100.00"),
     )
     assert check_installments_total(off, Decimal("0.03")) == ()
     assert validate_invoice(off, Decimal("0.03")) == ()
@@ -105,7 +105,7 @@ def test_r06_items_total_and_tolerance() -> None:
 def test_r06_installments_total_and_tolerance() -> None:
     off = replace(VALID, installments=(Installment("001", date(2026, 12, 2), Decimal("100.03")),))
     assert check_installments_total(off) == (
-        err("R06", "sum of installments differs from the NF-e total (I4)"),
+        err("R06", "soma das duplicatas difere do total da NF-e (I4)"),
     )
     assert check_installments_total(off, Decimal("0.03")) == ()
     assert validate_invoice(off, Decimal("0.03")) == ()
@@ -116,7 +116,7 @@ def test_r07_due_date_on_issue_date_passes_and_earlier_fails() -> None:
     assert check_due_dates(same) == ()
     early = replace(VALID, installments=(Installment("002", date(2026, 11, 1), TOTAL),))
     assert check_due_dates(early) == (
-        err("R07", "installment 002 due 2026-11-01 before issue 2026-11-02"),
+        err("R07", "duplicata 002 vence em 2026-11-01, antes da emissão em 2026-11-02"),
     )
 
 
@@ -126,7 +126,7 @@ def test_r07_issue_before_purchase_naive_and_aware() -> None:
     assert check_issue_after_purchase(VALID, order) == ()
     earlier = replace(VALID, issued_at=datetime(2026, 11, 2, 9, 59))
     assert check_issue_after_purchase(earlier, order) == (
-        err("R07", "issued 2026-11-02 before purchase 2026-11-02"),
+        err("R07", "emitida em 2026-11-02, antes da compra em 2026-11-02"),
     )
     aware = replace(VALID, issued_at=datetime(2026, 11, 2, 13, 0, tzinfo=UTC))
     assert check_issue_after_purchase(aware, order) == ()
@@ -154,7 +154,9 @@ def test_r07_issue_without_time_is_compared_by_day(
     if passes:
         assert findings == ()
     else:
-        assert findings == (err("R07", f"issued {issued} before purchase {purchased_at:%Y-%m-%d}"),)
+        assert findings == (
+            err("R07", f"emitida em {issued}, antes da compra em {purchased_at:%Y-%m-%d}"),
+        )
 
 
 class _OnTokyoMachine(datetime):
@@ -176,10 +178,10 @@ def test_r07_due_date_and_r03_with_an_issue_without_time() -> None:
     assert check_due_dates(same) == ()
     early = replace(danfe, installments=(Installment("001", date(2026, 11, 1), TOTAL),))
     assert check_due_dates(early) == (
-        err("R07", "installment 001 due 2026-11-01 before issue 2026-11-02"),
+        err("R07", "duplicata 001 vence em 2026-11-01, antes da emissão em 2026-11-02"),
     )
     assert check_key_fields(replace(danfe, issued_at=date(2026, 10, 2))) == (
-        err("R03", "issued_at (AAMM) '2610' differs from the access key '2611'"),
+        err("R03", "data de emissão (AAMM) '2610' difere da chave de acesso, '2611'"),
     )
 
 
@@ -194,31 +196,31 @@ def test_r07_due_date_and_r03_with_an_issue_without_time() -> None:
 )
 def test_r08_each_missing_field(change: dict[str, object], name: str) -> None:
     assert check_required(replace(VALID, **change)) == (  # type: ignore[arg-type]
-        err("R08", f"{name} missing or malformed"),
+        err("R08", f"{name} ausente ou em formato inválido"),
     )
 
 
 def test_r08_reports_all_missing_fields_in_order() -> None:
     bad = replace(VALID, number="x", series="y", order_reference=None)
     assert [f.reason for f in check_required(bad)] == [
-        "number missing or malformed",
-        "series missing or malformed",
-        "order_reference missing or malformed",
+        "number ausente ou em formato inválido",
+        "series ausente ou em formato inválido",
+        "order_reference ausente ou em formato inválido",
     ]
 
 
 def test_c03_duplicate_key() -> None:
-    assert check_duplicate(VALID, {KEY}) == (err("C03", f"access key {KEY} already registered"),)
+    assert check_duplicate(VALID, {KEY}) == (err("C03", f"chave de acesso {KEY} já registrada"),)
     assert check_duplicate(VALID, set()) == ()
 
 
 def test_c01_order_not_found_supplier_and_total() -> None:
-    assert check_order(VALID, None) == (err("C01", "order 'ORD1' not found"),)
+    assert check_order(VALID, None) == (err("C01", "pedido 'ORD1' não encontrado"),)
     assert check_order(VALID, replace(ORDER, supplier_cnpj=RECIPIENT)) == (
-        err("C01", "issuer differs from the order supplier"),
+        err("C01", "emitente difere do fornecedor do pedido"),
     )
     assert check_order(VALID, replace(ORDER, expected_value=Decimal("100.03"))) == (
-        err("C01", "total 100.00 differs from expected 100.03"),
+        err("C01", "total 100.00 difere do valor esperado do pedido, 100.03"),
     )
 
 
@@ -240,10 +242,10 @@ def test_r08_installment_number_repeated_whatever_the_amounts() -> None:
         due, part = date(2026, 12, 2), TOTAL / len(numbers)
         return replace(VALID, installments=tuple(Installment(n, due, part) for n in numbers))
 
-    repeated = err("R08", "installment number '001' repeated 2 times in the NF-e")
+    repeated = err("R08", "número de duplicata '001' repetido 2 vezes na NF-e")
     assert validate_invoice(rows("001", "001")) == (repeated,)
     assert check_installment_numbers(rows("002", "001", "002", "001", "002")) == (
-        err("R08", "installment number '002' repeated 3 times in the NF-e"),
+        err("R08", "número de duplicata '002' repetido 3 vezes na NF-e"),
         repeated,
     )
     assert validate_invoice(rows("1", "001")) == ()  # two payables in the database as well
@@ -256,7 +258,7 @@ def test_r08_installment_without_number_is_named_by_position_and_not_as_repeated
     due, part = date(2026, 12, 2), TOTAL / 4
     rows = tuple(Installment(n, due, part) for n in ("001", blank, "002", blank))
     assert validate_invoice(replace(VALID, installments=rows)) == (
-        err("R08", "installment 2 has no number"),
-        err("R08", "installment 4 has no number"),
+        err("R08", "duplicata 2 sem número"),
+        err("R08", "duplicata 4 sem número"),
     )
     assert check_installment_numbers(replace(VALID, installments=())) == ()

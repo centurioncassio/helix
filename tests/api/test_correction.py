@@ -23,6 +23,7 @@ from helix.application.process_document import Processor
 from helix.application.worker import RetryPolicy, run_once
 from helix.domain.document import Finding
 from helix.domain.rules.nfe import InvoiceFields
+from helix.settings import UPLOAD_LIMIT_ENV
 
 _ROOT = Path(__file__).resolve().parents[2]
 LIMIT = Decimal("1000.00")
@@ -44,7 +45,8 @@ def engine(tmp_path: Path) -> Iterator[Engine]:
 
 
 @pytest.fixture
-def client(engine: Engine, tmp_path: Path) -> TestClient:
+def client(engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setenv(UPLOAD_LIMIT_ENV, "100000")  # the quota has its own tests
     app = create_app(engine, tmp_path / "files", limit_provider=lambda: LIMIT)
     return TestClient(app, raise_server_exceptions=False)
 
@@ -250,7 +252,7 @@ def test_correction_with_a_repeated_installment_number_is_422_and_changes_nothin
     rows = [{**row, "amount": str(part)}, {**row, "number": " 001 ", "amount": str(total - part)}]
     r = _correct(client, doc_id, {"installments": rows})
     assert r.status_code == 422 and r.json()["code"] == "invariant-violation"
-    assert "installment number '001' repeated 2 times" in r.json()["detail"]
+    assert "número de duplicata '001' repetido 2 vezes" in r.json()["detail"]
     assert client.get(f"/api/v1/documents/{doc_id}").json() == before
     with Session(engine) as s:
         assert len(s.scalars(select(ExtractionRow)).all()) == 1
@@ -286,7 +288,7 @@ def test_xml_installment_without_number_is_r08_without_payable_until_a_human_typ
     assert _work(engine, tmp_path) == "exception"
     doc = client.get(f"/api/v1/documents/{doc_id}").json()
     assert [(f["code"], f["reason"]) for f in doc["findings"]] == [
-        ("R08", "installment 1 has no number")
+        ("R08", "duplicata 1 sem número")
     ]
     assert client.get("/api/v1/payables").json() == []
 

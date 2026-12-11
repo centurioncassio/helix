@@ -1,5 +1,7 @@
 """Document reads and state-guarded human transitions (no worker lease involved)."""
 
+from dataclasses import dataclass
+
 from sqlalchemy import Engine, select, update
 from sqlalchemy.orm import Session
 
@@ -46,6 +48,31 @@ def list_document_rows(engine: Engine, state: DocumentState) -> list[DocumentRow
             .order_by(DocumentRow.received_at, DocumentRow.id)
         )
         return list(session.scalars(stmt))
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentCounts:
+    total: int
+    by_state: dict[str, int]
+    corrected: int
+    reconciled_direct: int
+
+
+def count_documents(engine: Engine) -> DocumentCounts:
+    """Counts by state, and by whether a human ever corrected the document."""
+    with Session(engine) as session:
+        rows = session.execute(select(DocumentRow.state, DocumentRow.corrected_by)).all()
+    by_state: dict[str, int] = {}
+    for state, _ in rows:
+        by_state[state] = by_state.get(state, 0) + 1
+    return DocumentCounts(
+        total=len(rows),
+        by_state=by_state,
+        corrected=sum(1 for _, corrected_by in rows if corrected_by),
+        reconciled_direct=sum(
+            1 for state, corrected_by in rows if state == "reconciled" and not corrected_by
+        ),
+    )
 
 
 def commit_document_transition(

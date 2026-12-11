@@ -86,15 +86,15 @@ def match_validated_boleto(
     candidates = payable_candidates(fields, payables)
     findings: tuple[Finding, ...] = ()
     if fields.digitable_line in registered_lines:
-        findings = (Finding("C03", ERROR, "digitable line already registered"),)
+        findings = (Finding("C03", ERROR, "linha digitável já registrada"),)
     elif not candidates:
         findings = (Finding("C02", ERROR, UNMATCHED_BOLETO_REASON),)
     elif len(candidates) > 1:
-        findings = (Finding("C02", ERROR, "more than one payable for this boleto (I6)"),)
+        findings = (Finding("C02", ERROR, "mais de um título para este boleto (I6)"),)
     else:
         payable = candidates[0]
         if payable.state is not PayableState.AWAITING_BOLETO:
-            findings = (Finding("C02", ERROR, f"payable {payable.id} already has a boleto (I6)"),)
+            findings = (Finding("C02", ERROR, f"o título {payable.id} já tem boleto (I6)"),)
         elif not boleto_matches_installment(
             data, payable.supplier_cnpj, payable.installment, tolerance
         ):
@@ -102,8 +102,9 @@ def match_validated_boleto(
                 Finding(
                     "C02",
                     ERROR,
-                    f"boleto {data.amount} due {data.due_date} differs from installment "
-                    f"{payable.installment.amount} due {payable.installment.due_date} (I5)",
+                    f"boleto de {data.amount} com vencimento em {data.due_date} "
+                    f"difere da duplicata de {payable.installment.amount} "
+                    f"com vencimento em {payable.installment.due_date} (I5)",
                 ),
             )
     if findings:

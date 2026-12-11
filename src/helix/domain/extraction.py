@@ -80,7 +80,7 @@ class Extraction:
         object.__setattr__(self, "fields", MappingProxyType(dict(self.fields)))
 
 
-DANFE_WITHOUT_INSTALLMENTS = "installments missing in the DANFE"
+DANFE_WITHOUT_INSTALLMENTS = "duplicatas ausentes na DANFE"
 
 
 def confirmation_needed(source: ExtractionSource, invoice: InvoiceFields) -> tuple[Finding, ...]:
@@ -90,8 +90,10 @@ def confirmation_needed(source: ExtractionSource, invoice: InvoiceFields) -> tup
     """
     if source is not ExtractionSource.LLM:
         return ()
-    read = "; ".join(f"{i.number} due {i.due_date} amount {i.amount}" for i in invoice.installments)
-    return (Finding(CONFIRMATION_REQUIRED, ERROR, f"check the installments read by AI: {read}"),)
+    read = "; ".join(
+        f"{i.number} vence em {i.due_date}, valor {i.amount}" for i in invoice.installments
+    )
+    return (Finding(CONFIRMATION_REQUIRED, ERROR, f"confira as duplicatas lidas por IA: {read}"),)
 
 
 def require_confirmed_installments(latest: Extraction | None, patch: Fields) -> None:

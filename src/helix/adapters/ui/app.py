@@ -7,8 +7,8 @@ from typing import Any
 import httpx
 import streamlit as st
 
+from helix.adapters.api.reasons import business_reason
 from helix.adapters.ui.client import ApiError, HelixApi
-from helix.adapters.ui.reasons import business_reason
 
 USERS = {"Ana Analista": "u-analyst-1", "Bruno Analista": "u-analyst-2", "Gil Gestor": "u-manager"}
 INVOICE_LABELS = {

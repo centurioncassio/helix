@@ -91,7 +91,10 @@ def test_native_field_missing_or_ambiguous_is_r08(
     monkeypatch.setattr(danfe_pdf, "pdf_text", lambda _: text.replace(printed, replacement))
     fields, findings = read_danfe(b"")
     assert fields is None
-    assert [(f.code, f.reason) for f in findings] == [("R08", f"{reason} missing in the DANFE")]
+    expected = (
+        "duplicatas ausentes na DANFE" if reason == "installments" else f"{reason} ausente na DANFE"
+    )
+    assert [(f.code, f.reason) for f in findings] == [("R08", expected)]
 
 
 def test_native_money_with_thousands_and_header_charges(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -127,16 +130,16 @@ def test_scanned_answer_becomes_fields_and_the_code_does_the_sum() -> None:
 @pytest.mark.parametrize(
     ("changes", "reason"),
     [
-        ({"access_key": "123"}, "AI answer failed the schema"),
-        ({"approved": True}, "AI answer failed the schema"),
-        ({"total": 262.11}, "AI answer failed the schema"),
-        ({"issue_date": "2018-02-30"}, "AI answer failed the schema"),
-        ({"issue_date": "2018-04-20T00:00:00"}, "AI answer failed the schema"),
-        ({"issue_date": None}, "issue_date missing in the DANFE"),
-        ({"item_totals": []}, "items_total missing in the DANFE"),
-        ({"item_totals": ["215.00", None]}, "items_total missing in the DANFE"),
-        ({"freight": None}, "items_total missing in the DANFE"),
-        ({"installments": []}, "installments missing in the DANFE"),
+        ({"access_key": "123"}, "resposta da IA fora do formato esperado"),
+        ({"approved": True}, "resposta da IA fora do formato esperado"),
+        ({"total": 262.11}, "resposta da IA fora do formato esperado"),
+        ({"issue_date": "2018-02-30"}, "resposta da IA fora do formato esperado"),
+        ({"issue_date": "2018-04-20T00:00:00"}, "resposta da IA fora do formato esperado"),
+        ({"issue_date": None}, "issue_date ausente na DANFE"),
+        ({"item_totals": []}, "items_total ausente na DANFE"),
+        ({"item_totals": ["215.00", None]}, "items_total ausente na DANFE"),
+        ({"freight": None}, "items_total ausente na DANFE"),
+        ({"installments": []}, "duplicatas ausentes na DANFE"),
         (
             {
                 "installments": [
@@ -144,7 +147,7 @@ def test_scanned_answer_becomes_fields_and_the_code_does_the_sum() -> None:
                     {"number": "002", "due_date": None, "amount": "1.00"},
                 ]
             },
-            "installments missing in the DANFE",
+            "duplicatas ausentes na DANFE",
         ),
     ],
 )

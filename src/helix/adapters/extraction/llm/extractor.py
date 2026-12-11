@@ -224,9 +224,9 @@ def read_scanned_danfe(
     try:
         extraction = extract_danfe(data, provider, correlation_id)
     except LLMUnavailableError as exc:
-        return None, (Finding("R08", ERROR, f"AI extraction unavailable: {exc}"),)
+        return None, (Finding("R08", ERROR, f"extração por IA indisponível: {exc}"),)
     except ValueError:
-        return None, (Finding("R08", ERROR, "AI answer failed the schema"),)
+        return None, (Finding("R08", ERROR, "resposta da IA fora do formato esperado"),)
     return check_danfe(extraction.to_raw())
 
 
@@ -237,7 +237,7 @@ def read_scanned_boleto(
     try:
         extraction = extract_boleto(data, provider, correlation_id)
     except LLMUnavailableError as exc:
-        return None, (Finding("R08", ERROR, f"AI extraction unavailable: {exc}"),)
+        return None, (Finding("R08", ERROR, f"extração por IA indisponível: {exc}"),)
     except ValueError:
-        return None, (Finding("R08", ERROR, "AI answer failed the schema"),)
+        return None, (Finding("R08", ERROR, "resposta da IA fora do formato esperado"),)
     return check_boleto(extraction.to_raw())

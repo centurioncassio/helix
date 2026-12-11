@@ -1,6 +1,8 @@
 """HTTP API v1 (ADR-0011): the only door to the rules; errors as RFC 9457 Problem Details."""
 
 import logging
+import math
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -18,9 +20,11 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from helix.adapters.api.reasons import business_reason
 from helix.adapters.api.users import find_user
 from helix.adapters.db.documents import (
     StaleDocumentError,
+    count_documents,
     list_document_rows,
     load_document_row,
 )
@@ -49,6 +53,7 @@ from helix.logging import (
     request_id_var,
     valid_correlation_id,
 )
+from helix.settings import upload_limit, upload_window_seconds
 
 logger = logging.getLogger("helix.api")
 
@@ -58,6 +63,17 @@ PROBLEM_JSON = "application/problem+json"
 MULTIPART_OVERHEAD = 64 * 1024
 MAX_UPLOAD_BODY = MAX_BYTES + MULTIPART_OVERHEAD
 UPLOAD_PATH = f"{PREFIX}/documents"
+# Largest JSON body of any other write route (a correction with many installments is a few KB).
+MAX_WRITE_BODY = 64 * 1024
+WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+# The API answers data, never a page: nothing it returns may load or run anything (T16).
+API_CSP = "default-src 'none'; frame-ancestors 'self'"
+SECURITY_HEADERS = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"x-frame-options", b"SAMEORIGIN"),
+    (b"strict-transport-security", b"max-age=31536000"),
+)
 
 
 class Problem(BaseModel):
@@ -74,7 +90,8 @@ class Problem(BaseModel):
 class FindingOut(BaseModel):
     code: str
     severity: str
-    reason: str
+    reason: str = Field(description="Technical detail of the finding, in Portuguese.")
+    motive: str = Field(description="What the rule code means for the business, in Portuguese.")
 
 
 class DocumentOut(BaseModel):
@@ -113,6 +130,20 @@ class PayableOut(BaseModel):
     boleto_id: str | None
 
 
+class SummaryOut(BaseModel):
+    """The dashboard numbers: documents by outcome and the payables still to decide or pay."""
+
+    documents_total: int
+    documents_reconciled_direct: int = Field(description="Reconciled without any human correction.")
+    documents_corrected: int = Field(description="Corrected by a human at least once.")
+    documents_rejected: int
+    exceptions_open: int
+    payables_awaiting_approval: int
+    payables_awaiting_approval_amount: Decimal
+    payables_scheduled: int = Field(description="Approved or already exported.")
+    payables_scheduled_amount: Decimal
+
+
 class ReasonIn(BaseModel):
     reason: str = Field(min_length=1)
 
@@ -122,6 +153,14 @@ class CorrectionIn(BaseModel):
 
     fields: dict[str, Any] = Field(min_length=1)
 
+
+# Magic bytes -> served type. Anything else is the XML, shown as plain text so it is never parsed.
+_FILE_TYPES = {
+    b"%PDF-": "application/pdf",
+    b"\x89PNG\r\n\x1a\n": "image/png",
+    b"\xff\xd8\xff": "image/jpeg",
+}
+_XML_AS_TEXT = "text/plain"
 
 _PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
     status: {"model": Problem, "content": {PROBLEM_JSON: {}}}
@@ -150,27 +189,59 @@ class _BodyTooLargeError(Exception):
 
 
 class UploadSizeLimit:
-    """T2: cut the upload body while it is being received, before it is buffered whole."""
+    """T2: cut a write body while it is being received, before it is buffered whole.
 
-    def __init__(self, app: ASGIApp, limit: int = MAX_UPLOAD_BODY) -> None:
+    The upload gets the file limit; every other write route gets the small JSON limit.
+    """
+
+    def __init__(
+        self, app: ASGIApp, limit: int = MAX_UPLOAD_BODY, write_limit: int = MAX_WRITE_BODY
+    ) -> None:
         self.app = app
         self.limit = limit
+        self.write_limit = write_limit
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["path"] != UPLOAD_PATH or scope["method"] != "POST":
+        if scope["type"] != "http" or scope["method"] not in WRITE_METHODS:
             await self.app(scope, receive, send)
             return
+        is_upload = scope["path"] == UPLOAD_PATH and scope["method"] == "POST"
+        limit = self.limit if is_upload else self.write_limit
         too_large = _problem(
             413,
             "payload-too-large",
-            "Arquivo grande demais",
-            f"Máximo de {MAX_BYTES} bytes.",
-            UPLOAD_PATH,
+            "Arquivo grande demais" if is_upload else "Requisição grande demais",
+            f"Máximo de {MAX_BYTES if is_upload else limit} bytes.",
+            scope["path"],
         )
         for name, value in scope["headers"]:
-            if name == b"content-length" and value.isdigit() and int(value) > self.limit:
+            if name == b"content-length" and value.isdigit() and int(value) > limit:
                 await too_large(scope, receive, send)
                 return
+        if not is_upload:
+            # Small by limit: read it whole, so a route that never reads its body is cut too.
+            body = bytearray()
+            more = True
+            while more:
+                message = await receive()
+                if message["type"] != "http.request":
+                    return
+                body += message.get("body", b"")
+                if len(body) > limit:
+                    await too_large(scope, receive, send)
+                    return
+                more = message.get("more_body", False)
+            replayed = False
+
+            async def replay() -> Message:
+                nonlocal replayed
+                if replayed:
+                    return await receive()
+                replayed = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+            await self.app(scope, replay, send)
+            return
         received = 0
         exceeded = False
         started = False
@@ -180,7 +251,7 @@ class UploadSizeLimit:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.limit:
+                if received > limit:
                     exceeded = True
                     raise _BodyTooLargeError
             return message
@@ -201,6 +272,75 @@ class UploadSizeLimit:
                 raise
         if exceeded and not started:
             await too_large(scope, receive, send)
+
+
+class UploadRateLimit:
+    """T13: one fixed window for the whole server, counting every upload attempt.
+
+    The counter is global on purpose: no header (`X-Helix-User`, `X-Forwarded-For`) or cookie
+    picks the bucket, so none can reset it. Cost accepted: a visitor can use up everyone's quota
+    until the window turns over.
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        limit: int,
+        window_seconds: int,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.app = app
+        self.limit = limit
+        self.window = window_seconds
+        self.clock = clock
+        self.started = clock()
+        self.count = 0
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"] != UPLOAD_PATH or scope["method"] != "POST":
+            await self.app(scope, receive, send)
+            return
+        now = self.clock()
+        if now - self.started >= self.window:
+            self.started, self.count = now, 0
+        if self.count >= self.limit:
+            retry_after = max(1, math.ceil(self.started + self.window - now))
+            refused = _problem(
+                429,
+                "upload-rate-limited",
+                "Limite de envios atingido",
+                f"Máximo de {self.limit} envios a cada {self.window} segundos; "
+                f"tente de novo em {retry_after} segundos.",
+                UPLOAD_PATH,
+            )
+            refused.headers["Retry-After"] = str(retry_after)
+            await refused(scope, receive, send)
+            return
+        self.count += 1
+        await self.app(scope, receive, send)
+
+
+class SecurityHeaders:
+    """T16: headers that keep a browser from interpreting what the API returns."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        is_api = scope["path"].startswith(f"{PREFIX}/")
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = message.setdefault("headers", [])
+                headers.extend(SECURITY_HEADERS)
+                if is_api:
+                    headers.append((b"content-security-policy", API_CSP.encode()))
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 class CorrelationId:
@@ -267,7 +407,7 @@ def _document_out(row: DocumentRow, fields: dict[str, Any] | None) -> DocumentOu
         size_bytes=row.size_bytes,
         received_at=row.received_at,
         attempts=row.attempts,
-        findings=[FindingOut(**f) for f in row.findings],
+        findings=[FindingOut(**f, motive=business_reason(f["code"])) for f in row.findings],
         extracted_fields=fields,
     )
 
@@ -343,6 +483,7 @@ def create_app(
     engine: Engine,
     storage_dir: Path,
     limit_provider: Callable[[], Decimal] = approval_limit,
+    clock: Callable[[], float] = time.monotonic,
 ) -> FastAPI:
     app = FastAPI(
         title="Helix API",
@@ -351,6 +492,10 @@ def create_app(
         responses=_PROBLEM_RESPONSES,
     )
     app.add_middleware(UploadSizeLimit)
+    app.add_middleware(
+        UploadRateLimit, limit=upload_limit(), window_seconds=upload_window_seconds(), clock=clock
+    )
+    app.add_middleware(SecurityHeaders)
     app.add_middleware(CorrelationId)
     configure_logging()
 
@@ -427,7 +572,10 @@ def create_app(
     @app.post(
         UPLOAD_PATH,
         status_code=201,
-        responses={200: {"model": UploadOut, "description": "Reenvio: documento original"}},
+        responses={
+            200: {"model": UploadOut, "description": "Reenvio: documento original"},
+            429: {"model": Problem, "content": {PROBLEM_JSON: {}}},
+        },
     )
     async def upload_document(
         file: Annotated[UploadFile, File()],
@@ -458,6 +606,48 @@ def create_app(
         if row is None:
             raise _NotFoundError(f"document {document_id}")
         return _document_out(row, latest_fields(engine, [row.id]).get(row.id))
+
+    @app.get(
+        f"{PREFIX}/documents/{{document_id}}/file",
+        response_class=Response,
+        responses={200: {"content": {m: {} for m in (*_FILE_TYPES.values(), _XML_AS_TEXT)}}},
+    )
+    def get_document_file(document_id: str) -> Response:
+        """The original file, byte for byte, typed by its magic bytes and never as markup (T16)."""
+        row = load_document_row(engine, document_id)
+        path = None if row is None else storage_dir / row.content_hash
+        if row is None or path is None or not path.is_file():
+            raise _NotFoundError(f"document {document_id}")
+        content = path.read_bytes()
+        media_type = next(
+            (m for magic, m in _FILE_TYPES.items() if content.startswith(magic)), _XML_AS_TEXT
+        )
+        return Response(
+            content,
+            media_type=media_type,
+            headers={"Content-Disposition": f'inline; filename="{row.id}"'},
+        )
+
+    @app.get(f"{PREFIX}/summary")
+    def summary() -> SummaryOut:
+        """The dashboard numbers."""
+        counts = count_documents(engine)
+        payables = list_payables(engine)
+        waiting = [p for p in payables if p.state is PayableState.AWAITING_APPROVAL]
+        scheduled = [
+            p for p in payables if p.state in (PayableState.APPROVED, PayableState.EXPORTED)
+        ]
+        return SummaryOut(
+            documents_total=counts.total,
+            documents_reconciled_direct=counts.reconciled_direct,
+            documents_corrected=counts.corrected,
+            documents_rejected=counts.by_state.get(DocumentState.REJECTED.value, 0),
+            exceptions_open=counts.by_state.get(DocumentState.EXCEPTION.value, 0),
+            payables_awaiting_approval=len(waiting),
+            payables_awaiting_approval_amount=sum((p.amount for p in waiting), Decimal(0)),
+            payables_scheduled=len(scheduled),
+            payables_scheduled_amount=sum((p.amount for p in scheduled), Decimal(0)),
+        )
 
     @app.get(f"{PREFIX}/exceptions")
     def list_exceptions() -> list[DocumentOut]:

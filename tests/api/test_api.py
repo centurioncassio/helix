@@ -33,6 +33,7 @@ from helix.domain.document import Document, DocumentState
 from helix.domain.errors import InvariantViolationError
 from helix.domain.payable import Payable, PayableState
 from helix.logging import JsonFormatter
+from helix.settings import UPLOAD_LIMIT_ENV
 
 _ROOT = Path(__file__).resolve().parents[2]
 _HDR = {"X-Helix-User": "u-manager"}
@@ -51,7 +52,8 @@ def engine(tmp_path: Path) -> Iterator[Engine]:
 
 
 @pytest.fixture
-def app(engine: Engine, tmp_path: Path) -> FastAPI:
+def app(engine: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    monkeypatch.setenv(UPLOAD_LIMIT_ENV, "100000")  # the quota has its own tests
     return create_app(engine, tmp_path / "files", limit_provider=lambda: Decimal("1000.00"))
 
 
@@ -160,7 +162,8 @@ def test_size_limit_ignores_other_routes() -> None:
     async def inner(scope: Any, receive: Any, send: Any) -> None:
         called.append(scope["path"])
 
-    asyncio.run(UploadSizeLimit(inner, limit=1)({"type": "http", "path": "/x"}, None, None))  # type: ignore[arg-type]
+    scope = {"type": "http", "method": "GET", "path": "/x"}
+    asyncio.run(UploadSizeLimit(inner, limit=1)(scope, None, None))  # type: ignore[arg-type]
     assert called == ["/x"]
 
 
@@ -438,3 +441,39 @@ def test_csv_neutralize_covers_all_prefixes() -> None:
     for c in ("=1", "+1", "-1", "@a", "\tx", "\rx"):
         assert neutralize(c) == "'" + c
     assert neutralize("abc") == "abc"
+
+
+def test_summary_counts_documents_and_payables(client: TestClient, engine: Engine) -> None:
+    empty = client.get("/api/v1/summary").json()
+    assert empty == {
+        "documents_total": 0,
+        "documents_reconciled_direct": 0,
+        "documents_corrected": 0,
+        "documents_rejected": 0,
+        "exceptions_open": 0,
+        "payables_awaiting_approval": 0,
+        "payables_awaiting_approval_amount": "0",
+        "payables_scheduled": 0,
+        "payables_scheduled_amount": "0",
+    }
+    _awaiting(engine)
+    assert _upload(client, _xml()).status_code == 201
+    r = client.get("/api/v1/summary").json()
+    assert r["documents_total"] == 1 and r["documents_reconciled_direct"] == 0
+    assert r["payables_awaiting_approval"] == 1
+    assert r["payables_awaiting_approval_amount"] == "5000.00"
+    assert r["payables_scheduled"] == 0
+
+
+def test_finding_carries_the_business_motive_in_portuguese(
+    client: TestClient, engine: Engine
+) -> None:
+    doc_id = _upload(client, _xml()).json()["document_id"]
+    with Session(engine) as s, s.begin():
+        row = s.get(DocumentRow, doc_id)
+        assert row is not None
+        row.state = "exception"
+        row.findings = [{"code": "R06", "severity": "error", "reason": "soma dos itens 1 difere"}]
+    [finding] = client.get(f"/api/v1/documents/{doc_id}").json()["findings"]
+    assert finding["reason"] == "soma dos itens 1 difere"
+    assert finding["motive"].startswith("Os valores não fecham")

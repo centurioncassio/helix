@@ -60,8 +60,11 @@ def _finding(code: str, reason: str) -> Finding:
 def check_cnpjs(fields: InvoiceFields) -> tuple[Finding, ...]:
     """R01: issuer and recipient CNPJ check digits."""
     return tuple(
-        _finding("R01", f"{name} CNPJ {value!r} has invalid check digits")
-        for name, value in (("issuer", fields.issuer_cnpj), ("recipient", fields.recipient_cnpj))
+        _finding("R01", f"CNPJ {name} {value!r} com dígitos verificadores inválidos")
+        for name, value in (
+            ("do emitente", fields.issuer_cnpj),
+            ("do destinatário", fields.recipient_cnpj),
+        )
         if not is_valid_cnpj(value)
     )
 
@@ -70,7 +73,7 @@ def check_access_key(fields: InvoiceFields) -> tuple[Finding, ...]:
     """R02: 44 digits with a valid check digit."""
     if is_valid_nfe_key(fields.access_key):
         return ()
-    return (_finding("R02", f"access key {fields.access_key!r} is invalid"),)
+    return (_finding("R02", f"chave de acesso {fields.access_key!r} inválida"),)
 
 
 def check_key_fields(fields: InvoiceFields) -> tuple[Finding, ...]:
@@ -79,13 +82,13 @@ def check_key_fields(fields: InvoiceFields) -> tuple[Finding, ...]:
     if len(key) != 44:
         return ()  # R02 already reports a malformed key
     encoded = {
-        "issued_at (AAMM)": (key[2:6], f"{fields.issued_at:%y%m}"),
-        "issuer_cnpj": (key[6:20], fields.issuer_cnpj),
-        "series": (key[22:25], fields.series.zfill(3)),
-        "number": (key[25:34], fields.number.zfill(9)),
+        "data de emissão (AAMM)": (key[2:6], f"{fields.issued_at:%y%m}"),
+        "CNPJ do emitente": (key[6:20], fields.issuer_cnpj),
+        "série": (key[22:25], fields.series.zfill(3)),
+        "número": (key[25:34], fields.number.zfill(9)),
     }
     return tuple(
-        _finding("R03", f"{name} {extracted!r} differs from the access key {in_key!r}")
+        _finding("R03", f"{name} {extracted!r} difere da chave de acesso, {in_key!r}")
         for name, (in_key, extracted) in encoded.items()
         if in_key != extracted
     )
@@ -98,12 +101,12 @@ def check_installments_total(
     findings = []
     if abs(fields.items_total - fields.total) > tolerance:
         findings.append(
-            _finding("R06", f"sum of items {fields.items_total} differs from total {fields.total}")
+            _finding("R06", f"soma dos itens {fields.items_total} difere do total {fields.total}")
         )
     if fields.installments and not installments_match_total(
         fields.installments, fields.total, tolerance
     ):
-        findings.append(_finding("R06", "sum of installments differs from the NF-e total (I4)"))
+        findings.append(_finding("R06", "soma das duplicatas difere do total da NF-e (I4)"))
     return tuple(findings)
 
 
@@ -111,7 +114,7 @@ def check_due_dates(fields: InvoiceFields) -> tuple[Finding, ...]:
     """R07: every due date is on or after the issue date."""
     issued = issue_day(fields.issued_at)
     return tuple(
-        _finding("R07", f"installment {i.number} due {i.due_date} before issue {issued}")
+        _finding("R07", f"duplicata {i.number} vence em {i.due_date}, antes da emissão em {issued}")
         for i in fields.installments
         if i.due_date < issued
     )
@@ -137,7 +140,8 @@ def check_issue_after_purchase(fields: InvoiceFields, order: Order) -> tuple[Fin
     return (
         _finding(
             "R07",
-            f"issued {fields.issued_at:%Y-%m-%d} before purchase {order.purchased_at:%Y-%m-%d}",
+            f"emitida em {fields.issued_at:%Y-%m-%d}, "
+            f"antes da compra em {order.purchased_at:%Y-%m-%d}",
         ),
     )
 
@@ -151,7 +155,7 @@ def check_required(fields: InvoiceFields) -> tuple[Finding, ...]:
         problems.append("series")
     if not fields.order_reference:
         problems.append("order_reference")
-    return tuple(_finding("R08", f"{name} missing or malformed") for name in problems)
+    return tuple(_finding("R08", f"{name} ausente ou em formato inválido") for name in problems)
 
 
 def check_installment_numbers(fields: InvoiceFields) -> tuple[Finding, ...]:
@@ -160,12 +164,12 @@ def check_installment_numbers(fields: InvoiceFields) -> tuple[Finding, ...]:
     Compared exactly as the payable stores it: "1" and "001" are two different payables.
     """
     missing = tuple(
-        _finding("R08", f"installment {position} has no number")
+        _finding("R08", f"duplicata {position} sem número")
         for position, i in enumerate(fields.installments, start=1)
         if not i.number.strip()
     )
     return missing + tuple(
-        _finding("R08", f"installment number {number!r} repeated {times} times in the NF-e")
+        _finding("R08", f"número de duplicata {number!r} repetido {times} vezes na NF-e")
         for number, times in Counter(i.number for i in fields.installments).items()
         if times > 1 and number.strip()
     )
@@ -191,7 +195,7 @@ def check_duplicate(
 ) -> tuple[Finding, ...]:
     """C03: the access key is already registered."""
     if fields.access_key in registered_keys:
-        return (_finding("C03", f"access key {fields.access_key} already registered"),)
+        return (_finding("C03", f"chave de acesso {fields.access_key} já registrada"),)
     return ()
 
 
@@ -200,13 +204,16 @@ def check_order(
 ) -> tuple[Finding, ...]:
     """C01: order exists, its supplier is the issuer and the total equals the expected value."""
     if order is None:
-        return (_finding("C01", f"order {fields.order_reference!r} not found"),)
+        return (_finding("C01", f"pedido {fields.order_reference!r} não encontrado"),)
     findings = []
     if order.supplier_cnpj != fields.issuer_cnpj:
-        findings.append(_finding("C01", "issuer differs from the order supplier"))
+        findings.append(_finding("C01", "emitente difere do fornecedor do pedido"))
     if not within_tolerance(fields.total, order.expected_value, tolerance):
         findings.append(
-            _finding("C01", f"total {fields.total} differs from expected {order.expected_value}")
+            _finding(
+                "C01",
+                f"total {fields.total} difere do valor esperado do pedido, {order.expected_value}",
+            )
         )
     return tuple(findings)
 

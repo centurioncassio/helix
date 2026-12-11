@@ -69,7 +69,7 @@ def check_danfe(raw: RawDanfe) -> tuple[InvoiceFields | None, tuple[Finding, ...
         try:
             installments.append(Installment(number, due, amount))
         except InvariantViolationError as exc:
-            findings.append(Finding("R08", ERROR, f"duplicata {number!r} malformed: {exc}"))
+            findings.append(Finding("R08", ERROR, f"duplicata {number!r} malformada: {exc}"))
     if not raw.installments:
         findings.append(Finding("R08", ERROR, DANFE_WITHOUT_INSTALLMENTS))
     required = {
@@ -84,7 +84,7 @@ def check_danfe(raw: RawDanfe) -> tuple[InvoiceFields | None, tuple[Finding, ...
         "order_reference": raw.order_reference,
     }
     findings += [
-        Finding("R08", ERROR, f"{name} missing in the DANFE")
+        Finding("R08", ERROR, f"{name} ausente na DANFE")
         for name, value in required.items()
         if value is None
     ]
