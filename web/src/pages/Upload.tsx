@@ -41,7 +41,7 @@ export function UploadPage({ go }: { go: (page: Page) => void }) {
 
   const upload = useMutation({
     mutationFn: (file: File) => api.upload(file, kind),
-    onSuccess: async (result, file) => {
+    onSuccess: (result, file) => {
       setProblem(null);
       const hash = result.content_hash.slice(0, 12);
       if (result.resent) {
@@ -56,7 +56,8 @@ export function UploadPage({ go }: { go: (page: Page) => void }) {
           },
         });
       }
-      await refresh();
+      // Not awaited: the upload is done, and a file chosen meanwhile must not be dropped.
+      void refresh();
       // The worker processes in the background: look again a few times.
       for (const wait of [3000, 8000, 15000]) setTimeout(() => void refresh(), wait);
     },
@@ -137,6 +138,7 @@ export function UploadPage({ go }: { go: (page: Page) => void }) {
                   accept=".xml,.pdf"
                   className="sr-only"
                   aria-label="Arquivo XML ou PDF"
+                  disabled={upload.isPending}
                   onChange={(event) => {
                     take(event.target.files?.[0]);
                     event.target.value = "";

@@ -277,7 +277,11 @@ test("envio: novo, reenvio deduplicado e limite do servidor (429)", async ({ pag
   await page.goto("/#/upload");
   const original = readFileSync(`${DEMO}/nfe/nfe_0000.xml`);
   const input = page.getByLabel("Arquivo XML ou PDF");
-  const send = (name: string, buffer: Buffer) => input.setInputFiles({ name, mimeType: "text/xml", buffer });
+  const send = async (name: string, buffer: Buffer) => {
+    // The page takes a new file only once the previous upload has settled.
+    await expect(input).toBeEnabled();
+    await input.setInputFiles({ name, mimeType: "text/xml", buffer });
+  };
 
   await send("novo.xml", Buffer.concat([original, Buffer.from("\n<!-- e2e novo -->")]));
   await expect(page.getByText(/novo\.xml recebido/)).toBeVisible();
