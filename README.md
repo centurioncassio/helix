@@ -2,11 +2,11 @@
 
 Notas fiscais e boletos de fornecedores viram títulos a pagar já conferidos. Só o que não bate chega a uma pessoa do financeiro.
 
-> **Demo pública: pendente.** A imagem está pronta e testada no CI, mas ainda não foi publicada ([#24](https://github.com/centurioncassio/helix/issues/24)). A URL entra aqui depois do deploy. Até lá, [rode na sua máquina](#rodar-com-um-comando).
+> **Demo pública: https://helix-demo-ulbp.onrender.com** (servidor gratuito: se estiver dormindo, a primeira visita leva cerca de 1 minuto; a alçada é R$ 150,00 e tudo volta ao lote original a cada reinício). Prefere rodar na sua máquina? [Um comando](#rodar-com-um-comando).
 
 ![Fila de exceções: uma NF-e barrada porque o total não confere com o pedido](docs/img/fila.png)
 
-*Tela real da aplicação com o lote de demonstração.*
+*Tela real da aplicação (interface React) com o lote de demonstração.*
 
 ## O problema
 A Vertex Store (e-commerce fictício) vende em dropshipping: cada pedido é atendido por um fornecedor, que manda NF-e e boleto. O financeiro digita e confere tudo à mão. É lento, e valor errado, nota repetida e fornecedor trocado chegam ao pagamento.
@@ -158,11 +158,11 @@ O modelo de ameaças está em [docs/threats.md](docs/threats.md). Em resumo:
 - **Login simulado.** O usuário vem no cabeçalho `X-Helix-User`, sem senha: quem acessa a API pode se passar por outro. O papel vem do cadastro no servidor ([T9](docs/threats.md)).
 - **Documentos vão a um serviço externo no modo ao vivo** (Gemini). Aceitável aqui porque são todos fictícios ([T8](docs/threats.md)). A demo não chama o serviço.
 
-**Demo pública, quando estiver no ar** ([ADR-0014](docs/adr/0014-deploy.md))
-- Dorme após 15 minutos sem acesso e leva cerca de 1 minuto para acordar.
+**Demo pública** ([ADR-0014](docs/adr/0014-deploy.md))
+- Dorme após 15 minutos sem acesso e leva cerca de 1 minuto para acordar (valor da documentação do Render; o tempo de despertar ainda não foi medido).
 - Todo reinício volta ao lote original: o que você mudou se perde.
-- O servidor gratuito tem 0,1 CPU: com 3 visitas simultâneas, a página levou de 16,9 a 27,4 s em três runs do CI. O tempo no Render ainda não foi medido.
-- São 5 envios por sessão. Escaneado sem resposta gravada vai para a fila, para preenchimento à mão.
+- O servidor gratuito tem 0,1 CPU: com 3 visitas simultâneas, a página levou de 16,9 a 27,4 s em três runs do CI. Com a demo acordada, o smoke (`uv run --locked python -m helix.demo.smoke https://helix-demo-ulbp.onrender.com`, 2026-12-11) mediu página em 0,6 s, primeira página da fila em 1,1 s e 95 exceções na fila.
+- O servidor aceita 20 envios por hora no total, somando todos os visitantes ([T13](docs/threats.md)). Escaneado sem resposta gravada vai para a fila, para preenchimento à mão.
 
 **Limitações conhecidas**
 - NF-e ou boleto enviado como imagem (PNG ou JPEG) pela API é aceito, mas não há leitor: vira exceção ([#98](https://github.com/centurioncassio/helix/issues/98)). Escaneado em PDF funciona.
@@ -192,7 +192,7 @@ Interface React (precisa de Node 24+): em `web/`, `npm ci`, depois `npm run dev`
 O projeto foi construído com agentes de IA sob regras escritas ([AGENTS.md](AGENTS.md)): uma issue por PR, evidência medida e revisão por outro agente. As decisões de arquitetura e escopo são do responsável técnico.
 
 ## Dados e licença
-- **Dados:** `data/demo` e `data/llm_recordings` derivam do [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), de Olist, sob [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (conferida no Kaggle em 2026-12-07), e seguem a mesma licença: crédito, uso não comercial e compartilhamento igual.
+- **Dados:** `data/demo`, `data/llm_recordings`, os trechos do lote em `tests/adapters/test_danfe.py` e a captura `docs/img/fila.png` derivam do [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), de Olist, sob [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (conferida no Kaggle em 2026-12-07), e seguem a mesma licença: crédito, uso não comercial e compartilhamento igual.
 - **O que mudou em relação à base:** uma amostra dos pedidos virou NF-e, DANFE e boletos, com CNPJs, razões sociais, endereços e bancos fictícios e erros injetados. A Olist não endossa este projeto.
 - A base original não está no repositório: `uv run python -m helix.generator` a baixa, com checagem SHA-256, e recria o lote.
-- **Código:** [MIT](LICENSE). Não vale para `data/demo` e `data/llm_recordings`, que seguem a licença dos dados acima.
+- **Código:** [MIT](LICENSE). Não vale para `data/demo`, `data/llm_recordings`, os trechos do lote em `tests/adapters/test_danfe.py` e `docs/img/fila.png`, que seguem a licença dos dados acima.

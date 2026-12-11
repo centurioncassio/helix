@@ -1,6 +1,6 @@
 # Checklist de publicação
 
-Passos do responsável, em ordem. Os itens **BLOQUEIO** precisam de decisão antes de tornar o repositório público. Nada aqui foi executado pelos agentes, salvo a varredura do passo 1.
+Passos do responsável, em ordem. Os itens **BLOQUEIO** precisam de decisão antes de tornar o repositório público. Os agentes executaram só a varredura do passo 1, o deploy (#24, #115) e o smoke; o resto é do responsável.
 
 ## 1. Histórico do git
 Varredura de 2026-12-07, na `main` em `80aa07e`, com todas as branches e os heads dos PRs do GitHub:
@@ -62,9 +62,9 @@ Licença conferida em 2026-12-07 na API pública do Kaggle: **CC BY-NC-SA 4.0**,
 | Base original fora do git | Baixada por script, `data/raw/` ignorado |
 
 ## 2. Deploy
-- [ ] CI da `main` verde no dia do deploy: o Render só publica com o CI verde.
-- [ ] Siga [deploy.md](deploy.md) e registre a URL e a saída do smoke na #24.
-- [ ] Troque o aviso "Demo pública: pendente" do README pela URL e informe o tempo medido no Render.
+- [x] Demo no ar em https://helix-demo-ulbp.onrender.com, com a interface React (#115). Smoke em 2026-12-11: `{"up_seconds": 0.6, "first_page_seconds": 1.1, "queue_documents": 95}`.
+- [x] URL no README.
+- [ ] Opcional: medir o tempo de despertar (20 min sem visita e sem merge na `main`, depois o smoke) e pôr no README.
 
 ## 3. Tornar público
 Os bloqueios 1 e 2 foram decididos em 2026-12-07.
