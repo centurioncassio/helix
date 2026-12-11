@@ -14,6 +14,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, Request, Response, Upl
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
@@ -479,11 +480,24 @@ IdempotencyKey = Annotated[
 ]
 
 
+class SinglePageFiles(StaticFiles):
+    """The built web interface: an unknown path opens `index.html` (client-side routes)."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or scope["path"].startswith(f"{PREFIX}/"):
+                raise
+            return await super().get_response("index.html", scope)
+
+
 def create_app(
     engine: Engine,
     storage_dir: Path,
     limit_provider: Callable[[], Decimal] = approval_limit,
     clock: Callable[[], float] = time.monotonic,
+    web_dir: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Helix API",
@@ -774,5 +788,8 @@ def create_app(
     def erp_received() -> list[PayableOut]:
         """What the simulated ERP holds: each payable at most once."""
         return [_payable_out(p) for p in list_payables(engine, PayableState.EXPORTED)]
+
+    if web_dir is not None:  # last: the API routes above win over the catch-all mount
+        app.mount("/", SinglePageFiles(directory=web_dir, html=True), name="web")
 
     return app

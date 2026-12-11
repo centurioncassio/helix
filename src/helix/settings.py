@@ -10,6 +10,15 @@ def storage_dir() -> Path:
     return Path(os.environ.get("HELIX_STORAGE_DIR") or DEFAULT_STORAGE_DIR)
 
 
+WEB_DIR_ENV = "HELIX_WEB_DIR"
+
+
+def web_dir() -> Path | None:
+    """Built web interface (`web/dist`) to serve next to the API; unset means API only."""
+    raw = os.environ.get(WEB_DIR_ENV, "").strip()
+    return Path(raw) if raw else None
+
+
 UPLOAD_LIMIT_ENV = "HELIX_API_MAX_UPLOADS"
 UPLOAD_WINDOW_ENV = "HELIX_API_UPLOAD_WINDOW_SECONDS"
 DEFAULT_UPLOAD_LIMIT = 20

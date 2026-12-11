@@ -40,7 +40,7 @@ flowchart LR
     K --> J
 ```
 
-São três processos: a API (FastAPI), o worker, que processa os documentos, e a interface (Streamlit), que só fala com a API. O banco é SQLite. As regras de negócio ficam num módulo puro, sem acesso a rede ou disco.
+São dois processos: a API (FastAPI), que também serve a interface React, e o worker, que processa os documentos. A interface só fala com a API. O banco é SQLite. As regras de negócio ficam num módulo puro, sem acesso a rede ou disco.
 
 | Para ver | Onde |
 |---|---|
@@ -50,7 +50,9 @@ São três processos: a API (FastAPI), o worker, que processa os documentos, e a
 | Contrato da API | [docs/api/openapi.json](docs/api/openapi.json) |
 
 ## Rodar com um comando
-Você precisa de [Git](https://git-scm.com/) e [uv](https://docs.astral.sh/uv/getting-started/installation/). O uv baixa o Python 3.14 e as dependências. Não precisa de chave de IA, Docker nem banco.
+Você precisa de [Git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/getting-started/installation/) e [Node 24+](https://nodejs.org/). O uv baixa o Python 3.14 e as dependências; o Node constrói a interface na primeira execução (`npm ci` e `npm run build` em `web/`, automático). Não precisa de chave de IA, Docker nem banco.
+
+Sem Node? Rode a imagem da demo, que constrói a interface por dentro: `docker build -t helix-demo . && docker run -p 10000:10000 helix-demo`, e abra `http://127.0.0.1:10000`.
 
 ```
 git clone https://github.com/centurioncassio/helix.git
@@ -58,12 +60,12 @@ cd helix
 uv run --locked python -m helix.demo
 ```
 
-Quando aparecer `Abrindo em http://127.0.0.1:8501`, abra esse endereço. Ctrl+C encerra.
+Quando aparecer `Abrindo em http://127.0.0.1:8000`, abra esse endereço. Ctrl+C encerra.
 
 - O comando processa 343 documentos pelo caminho real e abre com 95 exceções e 5 títulos à espera do gestor.
 - Tempo medido em 2026-12-07, num clone novo (commit `af6b924`), Windows 11, com o uv instalado e o cache vazio: **85 s** do comando até a página responder, incluindo baixar o Python e as dependências. Com tudo instalado, cerca de 14 s. Linux e macOS não foram medidos.
 - Tudo fica numa pasta temporária, apagada ao sair com Ctrl+C. `data/helix.db` e `.env` não são usados.
-- Só aceita conexões da própria máquina. Porta ocupada? O comando avisa e não inicia: use `--port` (página, 8501) ou `--api-port` (API, 8000).
+- Só aceita conexões da própria máquina. Porta ocupada? O comando avisa e não inicia: use `--port` (interface e API, 8000).
 
 **O que experimentar:** troque o usuário na barra lateral. Ana e Bruno são analistas e Gil é gestor. Na demo a alçada é **R$ 150,00**: em Aprovações, Ana não consegue aprovar um título acima disso e Gil consegue.
 
@@ -76,10 +78,9 @@ Copie `.env.example` para `.env`. `HELIX_APPROVAL_LIMIT` é obrigatória (o exem
 uv run alembic upgrade head
 uv run --env-file .env uvicorn --factory helix.adapters.api.serve:create_default_app
 uv run --env-file .env python -m helix.worker
-uv run --env-file .env streamlit run src/helix/adapters/ui/app.py
 ```
 
-Use um terminal para cada um dos três últimos. Os gates de qualidade estão em [AGENTS.md](AGENTS.md), seção 11.
+A interface, em desenvolvimento, roda à parte (veja `web/` abaixo). Para a API servir a interface construída, defina `HELIX_WEB_DIR=web/dist`. Use um terminal para cada um dos dois últimos. Os gates de qualidade estão em [AGENTS.md](AGENTS.md), seção 11.
 </details>
 
 ## Métricas
@@ -174,19 +175,19 @@ O modelo de ameaças está em [docs/threats.md](docs/threats.md). Em resumo:
 ```
 src/helix/domain        regras de negócio, sem rede nem disco
 src/helix/application   casos de uso: processar, conciliar, aprovar, exportar
-src/helix/adapters      API, banco, leitores, IA, exportação e interface
+src/helix/adapters      API (serve também a interface construída), banco, leitores, IA e exportação
 src/helix/worker        processo que consome os documentos
 src/helix/generator     gera os documentos de demonstração e o gabarito
 src/helix/eval          mede leitura, detecção e automação
 src/helix/demo          comando único, lote e supervisor do container
 data/demo               documentos gerados, com gabarito
 data/llm_recordings     respostas gravadas da IA
-web                     interface React + TypeScript + Vite (em transição do Streamlit, #115)
+web                     interface React + TypeScript + Vite
 docs                    visão, domínio, ADRs, ameaças, mapa e deploy
 tests                   testes por camada
 ```
 
-Interface React (precisa de Node 24+; a demo ainda usa o Streamlit até a #115): em `web/`, `npm ci`, depois `npm run dev` com a API em `127.0.0.1:8000` (ou `HELIX_API_URL`). Gates: `npm run lint`, `npm run build`, `npm test`, `npm run e2e` (sobe a API real com o lote da demo; antes, uma vez, `npx playwright install chromium`). Tipos do OpenAPI: `npm run gen:api`.
+Interface React (precisa de Node 24+): em `web/`, `npm ci`, depois `npm run dev` com a API em `127.0.0.1:8000` (ou `HELIX_API_URL`). Gates: `npm run lint`, `npm run build`, `npm test`, `npm run e2e` (constrói a interface e a serve pela API real, com o lote da demo, na mesma origem; antes, uma vez, `npx playwright install chromium`). Tipos do OpenAPI: `npm run gen:api`.
 
 O projeto foi construído com agentes de IA sob regras escritas ([AGENTS.md](AGENTS.md)): uma issue por PR, evidência medida e revisão por outro agente. As decisões de arquitetura e escopo são do responsável técnico.
 

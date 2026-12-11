@@ -488,12 +488,12 @@ window.PROJECT_MAP = {
         {
           "id": "fila",
           "title": "Fila de exceções",
-          "tech": "React + TypeScript + Vite (Streamlit até a #115)",
-          "status": "doing",
+          "tech": "React + TypeScript + Vite",
+          "status": "done",
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24). Protótipo navegável da nova interface React (identidade Esmeralda/Teal da família Vertex Store, tema escuro e claro, layout 100vh, split view na fila, guia visual e contraste WCAG 2.2 AA medido) em docs/prototype/, aprovado pelo responsável (#112). Interface React pronta em web/ (#114): as cinco telas do protótipo (visão geral, fila com visualizador do original, aprovações, agenda, envio), tipos gerados do OpenAPI, cache no navegador (troca de página sem esperar o servidor), atalhos de teclado, tema claro/escuro, login simulado com 2 analistas e 1 gestor; só cliente da API, sem regra de negócio; texto do documento sempre como texto. Testes: vitest (texto como texto, #103) e Playwright contra a API real (corrigir, rejeitar, preencher à mão, confirmar DANFE, aprovar, recusar, enviar ao ERP, envio com limite 429, PDF embutido, acessibilidade axe nos dois temas). Ainda não é servida pela API nem pela demo: isso é a #115.",
+          "how": "Interface só cliente HTTP da API (X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py). DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Envio (XML e PDF até 10 MB) com o limite do servidor (T13) (#24, #113). Protótipo navegável da nova interface React (identidade Esmeralda/Teal da família Vertex Store, tema escuro e claro, layout 100vh, split view na fila, guia visual e contraste WCAG 2.2 AA medido) em docs/prototype/, aprovado pelo responsável (#112). Interface React pronta em web/ (#114): as cinco telas do protótipo (visão geral, fila com visualizador do original, aprovações, agenda, envio), tipos gerados do OpenAPI, cache no navegador (troca de página sem esperar o servidor), atalhos de teclado, tema claro/escuro, login simulado com 2 analistas e 1 gestor; só cliente da API, sem regra de negócio; texto do documento sempre como texto. Testes: vitest (texto como texto, #103) e Playwright contra a API real (corrigir, rejeitar, preencher à mão, confirmar DANFE, aprovar, recusar, enviar ao ERP, envio com limite 429, PDF embutido, acessibilidade axe nos dois temas). Na #115 a API passou a servir a interface construída (HELIX_WEB_DIR) na mesma origem, a demo e o `python -m helix.demo` usam só ela, o Playwright roda contra essa forma e o Streamlit, com o código da tela antiga e a dependência, foi removido (fecha também a #103, que só existia na tela antiga).",
           "adrs": [
             "0010",
             "0016"
@@ -512,14 +512,12 @@ window.PROJECT_MAP = {
             "docs/prototype/",
             "web/src/",
             "web/e2e/",
-            "src/helix/adapters/ui/app.py",
-            "src/helix/adapters/ui/client.py",
             "src/helix/adapters/api/reasons.py",
-            "tests/ui/test_ui.py"
+            "tests/api/test_web.py"
           ],
           "blocks": [
             {
-              "title": "Interface atual em Streamlit",
+              "title": "Interface em Streamlit (removida na #115)",
               "status": "done",
               "issue": 16
             },
@@ -535,7 +533,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Troca na demo, sem Streamlit",
-              "status": "todo",
+              "status": "done",
               "issue": 115
             }
           ]
@@ -597,7 +595,7 @@ window.PROJECT_MAP = {
             "src/helix/adapters/db/payables.py",
             "src/helix/application/approval.py",
             "migrations/versions/0004_titulos.py",
-            "src/helix/adapters/ui/app.py"
+            "web/src/components/Sidebar.tsx"
           ]
         },
         {
@@ -927,9 +925,9 @@ window.PROJECT_MAP = {
         "tech": "Render free · Docker",
         "status": "doing",
         "summary": "Qualquer avaliador usa o Helix pelo navegador",
-        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. No ar em https://helix-demo-ulbp.onrender.com; falta trocar para a interface nova.",
+        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. No ar em https://helix-demo-ulbp.onrender.com (ainda com a interface antiga); a imagem com a interface nova está pronta e falta publicá-la e rodar o smoke na URL.",
         "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
-        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; Streamlit em $PORT, API e worker em localhost; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova fila, API fechada e memória. Publicado no Render em 2026-12-08, com smoke na URL (#24). O mesmo lote e supervisor rodam localmente com `python -m helix.demo` (#25).",
+        "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; a API serve a interface React e a API em $PORT (mesma origem) e o worker é interno; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova interface e API na mesma origem, fila e memória (imagem com Node só no estágio de build). Publicado no Render em 2026-12-08, com smoke na URL (#24). O mesmo lote e supervisor rodam localmente com `python -m helix.demo` (#25).",
         "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
         "adrs": [
           "0014",
@@ -1268,7 +1266,7 @@ window.PROJECT_MAP = {
     "0010": {
       "file": "0010-interface.md",
       "title": "Interface",
-      "decision": "Streamlit como cliente fino da API; nenhuma regra na UI.",
+      "decision": "Streamlit como cliente fino da API; nenhuma regra na UI. Substituído pelo 0016.",
       "why": "Mais rápido no prazo; com as regras na API, a UI não afeta a correção."
     },
     "0011": {

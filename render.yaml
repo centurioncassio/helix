@@ -1,4 +1,4 @@
-# Render Blueprint (ADR-0014). No secrets: the demo needs no API key. Steps: docs/deploy.md
+# Render Blueprint (ADR-0014, ADR-0016). No secrets: the demo needs no API key. Steps: docs/deploy.md
 services:
   - type: web
     name: helix-demo
@@ -7,7 +7,7 @@ services:
     region: virginia # cannot be changed after creation
     branch: main
     autoDeployTrigger: checksPass # only a main with green CI is deployed
-    healthCheckPath: /_stcore/health
+    healthCheckPath: /
     envVars:
       - key: HELIX_LLM_MODE
         value: offline
@@ -15,5 +15,3 @@ services:
         value: "20"
       - key: HELIX_API_UPLOAD_WINDOW_SECONDS
         value: "3600"
-      - key: HELIX_UI_MAX_UPLOADS_PER_SESSION
-        value: "5"

@@ -47,3 +47,12 @@ O Helix tem três processos (API, worker, Streamlit); o Streamlit Community Clou
 | Inatividade | dorme após 15 min; ~1 min para acordar; disco perdido | [free](https://render.com/docs/free) |
 
 - O job `image` do CI roda o container com esses limites de CPU e memória; os números medidos ficam no log e no PR da #24. A CPU do runner não é a do Render: o tempo real só se conhece depois do deploy.
+
+## Adendo (2026-12-11) — interface React na demo (#115, ADR-0016)
+- **A API serve a interface e a API na porta pública (`$PORT`)**, na mesma origem; o worker segue interno, sem porta. Sai o Streamlit e o processo dele: o supervisor cuida de dois processos essenciais (API e worker), e a API sobe na porta pública, não mais em `localhost`.
+- A API passa a ficar pública: a proteção vem do #113 (limite global de envios, cabeçalhos, CSP do arquivo) e de [threats.md](../threats.md).
+- **Build:** o `Dockerfile` ganha um estágio `node:24.19-slim` (fixado por digest, `npm ci --ignore-scripts`, `npm run build`); só `web/dist` entra na imagem final, sem Node em execução. `HELIX_WEB_DIR=/app/web/dist` diz à API onde está.
+- **Health check do Render: `/`.** Responde pelo próprio processo da API (arquivo estático, sem banco), o que cabe nos 5 s com 0,1 CPU; se a API morrer o supervisor derruba o container. O smoke prova o caminho completo (página, script e fila no banco).
+- **Sem Node para quem avalia:** `python -m helix.demo` constrói `web/dist` na primeira execução se o Node 24+ existir; sem Node, orienta a rodar a imagem Docker (que constrói por dentro). Descartado versionar `web/dist` (diff de build a cada mudança) e baixar um build pronto (nova superfície de cadeia de suprimentos).
+- O `python -m helix.demo` passou a ter uma só porta (`--port`, padrão 8000); a página "Enviar documento" e o limite por sessão do Streamlit saíram, ficando o limite do servidor (T13).
+

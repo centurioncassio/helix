@@ -113,7 +113,7 @@ async def run(url: str, command: list[str]) -> Report:
     async def query() -> bool:
         curl = ["curl", "-s", "-m", str(QUERY_TIMEOUT), "-w", "\n%{http_code}"]
         done = await asyncio.to_thread(
-            subprocess.run, [*curl, f"{url}/_stcore/health"], capture_output=True, text=True
+            subprocess.run, [*curl, f"{url}/"], capture_output=True, text=True
         )
         return done.returncode == 0 and done.stdout.endswith("\n200")
 
