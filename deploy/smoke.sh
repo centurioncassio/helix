@@ -96,7 +96,7 @@ echo "$page" | grep -qi '^x-content-type-options: nosniff' || fail "/ sem nosnif
 curl -fsS -m 20 -o /dev/null -w '/queue (rota do cliente) -> %{http_code} %{content_type}
 ' "$base/queue"
 curl -fsS -m 20 "$base/queue" | grep -q '<div id="root">' || fail "rota do cliente não abriu a interface"
-curl -fsS -m 20 -H 'Accept: application/json' "$base/api/v1/summary" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("summary:", d["documents_total"], "documentos"); assert d["documents_total"] == 343'
+curl -fsS -m 20 -H 'Accept: application/json' "$base/api/v1/summary" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("summary:", d["documents_total"], "documentos (343 do lote + 1 enviado acima)"); assert d["documents_total"] == 344'
 api_miss=$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$base/api/v1/nao-existe")
 echo "/api/v1/nao-existe -> $api_miss"
 [ "${api_miss%% *}" = 404 ] && [[ "$api_miss" != *text/html* ]] || fail "rota desconhecida da API devolveu a interface"
