@@ -21,7 +21,7 @@ dependencies = [
     "python-stdnum>=2.2",
     "sqlalchemy>=2",
     "tzdata>=2026.6",
-    "uvicorn>=0.55.0",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
