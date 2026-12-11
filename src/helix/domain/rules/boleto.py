@@ -19,22 +19,31 @@ def validate_boleto(fields: BoletoFields) -> tuple[Finding, ...]:
     findings = []
     if not is_valid_cnpj(data.beneficiary_cnpj):
         findings.append(
-            Finding("R01", ERROR, f"beneficiary CNPJ {data.beneficiary_cnpj!r} is invalid")
+            Finding("R01", ERROR, f"CNPJ do beneficiário {data.beneficiary_cnpj!r} é inválido")
         )
     if not is_valid_digitable_line(fields.digitable_line):
-        return (*findings, Finding("R04", ERROR, "digitable line has invalid check digits"))
+        return (
+            *findings,
+            Finding("R04", ERROR, "linha digitável com dígitos verificadores inválidos"),
+        )
     # The due-date factor repeats every 9000 days: the stated due date picks the cycle.
     line = decode_digitable_line(fields.digitable_line, data.due_date)
     if line.amount != data.amount:
         findings.append(
-            Finding("R05", ERROR, f"amount {data.amount} differs from the line's {line.amount}")
+            Finding(
+                "R05",
+                ERROR,
+                f"valor {data.amount} difere do valor da linha digitável, {line.amount}",
+            )
         )
     if line.due_date is None:
-        findings.append(Finding("R08", ERROR, "digitable line carries no due date"))
+        findings.append(Finding("R08", ERROR, "linha digitável sem vencimento"))
     elif line.due_date != data.due_date:
         findings.append(
             Finding(
-                "R05", ERROR, f"due date {data.due_date} differs from the line's {line.due_date}"
+                "R05",
+                ERROR,
+                f"vencimento {data.due_date} difere do da linha digitável, {line.due_date}",
             )
         )
     return tuple(findings)

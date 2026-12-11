@@ -54,7 +54,7 @@ ACCEPTED_FORMATS: dict[DocumentKind, frozenset[DocumentFormat]] = {
     DocumentKind.BOLETO: frozenset({DocumentFormat.PDF, DocumentFormat.IMAGE}),
 }
 
-UNMATCHED_BOLETO_REASON = "no payable matches this boleto"
+UNMATCHED_BOLETO_REASON = "nenhum título corresponde a este boleto"
 EXTRACTION_FAILED = "EXTRACTION_FAILED"
 PROCESSING_FAILED = "PROCESSING_FAILED"
 CONFIRMATION_REQUIRED = "CONFIRMATION_REQUIRED"

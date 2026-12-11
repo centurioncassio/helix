@@ -150,7 +150,7 @@ def to_invoice(fields: NfeFields) -> tuple[InvoiceFields | None, tuple[Finding, 
                 Installment(dup.number, date.fromisoformat(dup.due_date), dup.amount)
             )
         except (ValueError, InvariantViolationError) as exc:
-            findings.append(Finding("R08", ERROR, f"duplicata {dup.number!r} malformed: {exc}"))
+            findings.append(Finding("R08", ERROR, f"duplicata {dup.number!r} malformada: {exc}"))
     if findings:
         return None, tuple(findings)
     return (

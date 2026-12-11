@@ -118,10 +118,15 @@ def _printed_matches_line(raw: RawBoleto, data: BoletoData) -> tuple[Finding, ..
     """R05: printed amount and due date equal the ones encoded in the digitable line."""
     findings = []
     if raw.printed_amount is None or raw.printed_amount != data.amount:
-        findings.append(_finding("R05", f"printed amount differs from the line's {data.amount}"))
+        findings.append(
+            _finding("R05", f"valor impresso difere do valor da linha digitável, {data.amount}")
+        )
     if raw.printed_due is None or raw.printed_due != data.due_date:
         findings.append(
-            _finding("R05", f"printed due date differs from the line's {data.due_date}")
+            _finding(
+                "R05",
+                f"vencimento impresso difere do vencimento da linha digitável, {data.due_date}",
+            )
         )
     return tuple(findings)
 
@@ -130,25 +135,30 @@ def check_boleto(raw: RawBoleto) -> tuple[BoletoFields | None, tuple[Finding, ..
     """Check read fields by code (ADR-0009), whatever the extractor; any failure is a finding."""
     findings: list[Finding] = []
     if len(raw.lines) != 1:
-        findings.append(_finding("R08", f"expected one digitable line, found {len(raw.lines)}"))
+        findings.append(
+            _finding("R08", f"esperada uma linha digitável, encontradas {len(raw.lines)}")
+        )
     elif not is_valid_digitable_line(next(iter(raw.lines))):
-        findings.append(_finding("R04", "digitable line has invalid check digits"))
+        findings.append(_finding("R04", "linha digitável com dígitos verificadores inválidos"))
     cleaned_cnpj = re.sub(r"[./-]", "", raw.cnpj) if raw.cnpj else ""
     if not raw.cnpj:
-        findings.append(_finding("R08", "beneficiary CNPJ missing"))
+        findings.append(_finding("R08", "CNPJ do beneficiário ausente"))
     elif not is_valid_cnpj(cleaned_cnpj):
-        findings.append(_finding("R01", f"beneficiary CNPJ {cleaned_cnpj!r} is invalid"))
-    for name, value in (("document date", raw.document_date), ("document number", raw.installment)):
+        findings.append(_finding("R01", f"CNPJ do beneficiário {cleaned_cnpj!r} é inválido"))
+    for name, value in (
+        ("data do documento", raw.document_date),
+        ("número do documento", raw.installment),
+    ):
         if value is None:
-            findings.append(_finding("R08", f"{name} missing"))
+            findings.append(_finding("R08", f"{name} ausente"))
     if raw.order_id is None:
-        findings.append(_finding("R08", "order reference missing"))
+        findings.append(_finding("R08", "referência do pedido ausente"))
     if findings or raw.document_date is None or raw.installment is None or raw.order_id is None:
         return None, tuple(findings)
     line = next(iter(raw.lines))
     decoded = decode_digitable_line(line, raw.document_date)
     if decoded.due_date is None:
-        return None, (_finding("R08", "digitable line carries no due date"),)
+        return None, (_finding("R08", "linha digitável sem vencimento"),)
     data_ = BoletoData(cleaned_cnpj, decoded.amount, decoded.due_date)
     printed = _printed_matches_line(raw, data_)
     if printed:

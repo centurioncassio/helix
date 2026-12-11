@@ -14,9 +14,9 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 from streamlit.testing.v1 import AppTest
 
+from helix.adapters.api.reasons import REASONS, business_reason
 from helix.adapters.db.models import ActionRow, DocumentRow, ExtractionRow, PayableRow
 from helix.adapters.extraction.readers import default_readers
-from helix.adapters.ui.reasons import REASONS, business_reason
 from helix.application.verify_trail import verify_trail
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -420,7 +420,7 @@ def test_installment_number_typed_twice_is_refused_then_fixed_on_the_same_form(
     typed |= {f"dup-1-{n}": typed[f"dup-0-{n}"] for n in ("number", "due_date")}
     typed |= {f"dup-{n}-amount": amount for n, amount in enumerate(amounts)}
     at = _fill(_app(client), doc_id, typed)
-    assert "installment number '001' repeated" in at.error[0].value.replace(chr(92), "")
+    assert "número de duplicata '001' repetido" in at.error[0].value.replace(chr(92), "")
     _nothing_recorded(engine, doc_id)
     assert _work(engine, tmp_path) is None
 

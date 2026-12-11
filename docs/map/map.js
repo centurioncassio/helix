@@ -512,7 +512,7 @@ window.PROJECT_MAP = {
             "docs/prototype/",
             "src/helix/adapters/ui/app.py",
             "src/helix/adapters/ui/client.py",
-            "src/helix/adapters/ui/reasons.py",
+            "src/helix/adapters/api/reasons.py",
             "tests/ui/test_ui.py"
           ],
           "blocks": [
@@ -695,7 +695,7 @@ window.PROJECT_MAP = {
         "summary": "Única porta para as regras do sistema",
         "what": "Recebe documentos, expõe exceções e títulos e aplica as ações humanas.",
         "why": "Regras num só lugar: a interface e qualquer integrador passam por ela.",
-        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Exportação em CSV e ERP simulado (#22). Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88). A correção também preenche documento sem extração: exige todos os campos obrigatórios e diz quais faltam (#97).",
+        "how": "FastAPI code-first em /api/v1: upload (corte em 10 MB no recebimento), documento, fila de exceções, correção (nova versão da extração, antes/depois na trilha, volta às regras) e rejeição, agenda de títulos, aprovação e recusa; erros RFC 9457 sem traceback; Idempotency-Key nas ações, por usuário (tabela idempotency_keys); spec em docs/api/openapi.json com diff no CI e teste de contrato schemathesis. Exportação em CSV e ERP simulado (#22). Documento traz `extracted_fields`, só leitura: a extração mais recente ou nulo (#88). A correção também preenche documento sem extração: exige todos os campos obrigatórios e diz quais faltam (#97). Pronta para o navegador (#113): GET /documents/{id}/file devolve o original com tipo pelos magic bytes (XML como text/plain), GET /summary traz os números do painel, achados trazem `motive` (texto de negócio) e `reason` (detalhe) em português; limite global de envios por janela no servidor (HELIX_API_MAX_UPLOADS, HELIX_API_UPLOAD_WINDOW_SECONDS; 429 com Retry-After), corpo de toda rota de escrita limitado (413), cabeçalhos de segurança e CSP nas rotas /api/v1; /docs e /openapi.json públicos (T13, T16, T17 em docs/threats.md).",
         "adrs": [
           "0011",
           "0015",
@@ -745,7 +745,7 @@ window.PROJECT_MAP = {
           },
           {
             "title": "Pronta para o navegador e protegida",
-            "status": "todo",
+            "status": "done",
             "issue": 113
           }
         ]

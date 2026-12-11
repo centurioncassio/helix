@@ -38,7 +38,7 @@ def test_nfe_validation_failure_records_one_action_at_the_given_time() -> None:
 
 
 def test_nfe_without_invoice_goes_to_exception_with_extraction_findings() -> None:
-    finding = Finding("R08", "error", "number missing or malformed")
+    finding = Finding("R08", "error", "número ausente ou em formato inválido")
     outcome = reconcile_nfe(_doc(b"x", "n1"), None, (finding,), order_lookup([]), set(), AT)
     assert outcome.document.findings == (finding,)
     assert _states(outcome.actions) == ["exception"]
@@ -142,9 +142,7 @@ def test_boleto_c03_duplicate_line_reason_and_action_time() -> None:
         set(),
         AT,
     )
-    assert outcome.document.findings == (
-        Finding("C03", "error", "digitable line already registered"),
-    )
+    assert outcome.document.findings == (Finding("C03", "error", "linha digitável já registrada"),)
     assert _states(outcome.actions) == ["validated", "exception"]
     assert {a.at for a in outcome.actions} == {AT}
 
@@ -156,7 +154,7 @@ def test_boleto_two_candidate_payables_is_c02_i6() -> None:
         _boleto_doc(b"b", "b1"), fields, (), [payable, twin], frozenset(), set(), AT
     )
     assert outcome.document.findings == (
-        Finding("C02", "error", "more than one payable for this boleto (I6)"),
+        Finding("C02", "error", "mais de um título para este boleto (I6)"),
     )
 
 
@@ -165,7 +163,7 @@ def test_boleto_payable_that_already_has_a_boleto_is_c02_i6() -> None:
     busy = replace(payable, state=PayableState.READY)
     outcome = reconcile_boleto(_boleto_doc(b"b", "b1"), fields, (), [busy], frozenset(), set(), AT)
     assert outcome.document.findings == (
-        Finding("C02", "error", f"payable {busy.id} already has a boleto (I6)"),
+        Finding("C02", "error", f"o título {busy.id} já tem boleto (I6)"),
     )
 
 
@@ -184,8 +182,8 @@ def test_boleto_divergence_reason_names_both_sides_c02_i5() -> None:
         Finding(
             "C02",
             "error",
-            f"boleto {data.amount} due {data.due_date} differs from installment "
-            f"{inst.amount} due {inst.due_date} (I5)",
+            f"boleto de {data.amount} com vencimento em {data.due_date} "
+            f"difere da duplicata de {inst.amount} com vencimento em {inst.due_date} (I5)",
         ),
     )
     assert _states(outcome.actions) == ["validated", "exception"]

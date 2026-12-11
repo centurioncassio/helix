@@ -11,5 +11,9 @@ services:
     envVars:
       - key: HELIX_LLM_MODE
         value: offline
+      - key: HELIX_API_MAX_UPLOADS
+        value: "20"
+      - key: HELIX_API_UPLOAD_WINDOW_SECONDS
+        value: "3600"
       - key: HELIX_UI_MAX_UPLOADS_PER_SESSION
         value: "5"
