@@ -161,7 +161,7 @@ O modelo de ameaças está em [docs/threats.md](docs/threats.md). Em resumo:
 **Demo pública** ([ADR-0014](docs/adr/0014-deploy.md))
 - Dorme após 15 minutos sem acesso e leva cerca de 1 minuto para acordar (valor da documentação do Render; o tempo de despertar ainda não foi medido).
 - Todo reinício volta ao lote original: o que você mudou se perde.
-- O servidor gratuito tem 0,1 CPU: com 3 visitas simultâneas, a página levou de 16,9 a 27,4 s em três runs do CI. Com a demo acordada, o smoke (`uv run --locked python -m helix.demo.smoke https://helix-demo-ulbp.onrender.com`, 2026-12-11) mediu página em 0,6 s, primeira página da fila em 1,1 s e 95 exceções na fila.
+- O servidor gratuito tem 0,1 CPU: com 3 visitas simultâneas, a página levou de 16,9 a 27,4 s em três runs do CI. Com a demo acordada, o smoke (`uv run --locked python -m helix.demo.smoke https://helix-demo-ulbp.onrender.com`, 2026-12-11) mediu o servidor respondendo em 0,6 s, a página com a fila carregada em 1,1 s e 95 exceções na fila.
 - O servidor aceita 20 envios por hora no total, somando todos os visitantes ([T13](docs/threats.md)). Escaneado sem resposta gravada vai para a fila, para preenchimento à mão.
 
 **Limitações conhecidas**

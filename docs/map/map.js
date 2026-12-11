@@ -925,7 +925,7 @@ window.PROJECT_MAP = {
         "tech": "Render free · Docker",
         "status": "done",
         "summary": "Qualquer avaliador usa o Helix pelo navegador",
-        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. No ar em https://helix-demo-ulbp.onrender.com, com a interface React. Smoke em 2026-12-11: página em 0,6 s, primeira página da fila em 1,1 s, 95 exceções na fila.",
+        "what": "Um container com interface, API e worker, que sobe com o lote de demonstração já processado. No ar em https://helix-demo-ulbp.onrender.com, com a interface React. Smoke em 2026-12-11: servidor respondeu em 0,6 s, página com a fila em 1,1 s, 95 exceções na fila.",
         "why": "Mostrar o sistema funcionando, sem instalar nada e sem depender da cota da IA.",
         "how": "Dockerfile com supervisor próprio em Python: processo essencial morto derruba o container; a API serve a interface React e a API em $PORT (mesma origem) e o worker é interno; lote processado no build e copiado no boot; LLM offline. O job image do CI sobe a imagem com 0,1 CPU e 512 MB e prova interface e API na mesma origem, fila e memória (imagem com Node só no estágio de build). Publicado no Render em 2026-12-08 e atualizado com a interface React (#115); smoke na URL em 2026-12-11: up 0,6 s, primeira página 1,1 s, queue_documents 95 (#24, #25). O mesmo lote e supervisor rodam localmente com `python -m helix.demo` (#25).",
         "question": "Dorme após 15 min sem acesso e leva ~1 min para acordar.",
