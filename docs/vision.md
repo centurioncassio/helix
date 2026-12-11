@@ -73,7 +73,7 @@ Metas são requisitos a provar, não resultados: cada uma vira teste, eval ou me
 ## Restrições
 - Prazo: Helix apresentável (M3) em ~1 semana a partir de 2026-12-05.
 - Custo zero: LLM em free tier; o vídeo e a demo nunca dependem da API (modo offline).
-- Base Olist (licença a confirmar no Kaggle e citada); dado bruto fora do git.
+- Base Olist (CC BY-NC-SA 4.0, conferida no Kaggle em 2026-12-07 e citada); dado bruto fora do git.
 
 ## Marcos
 | Marco | Entrega |
