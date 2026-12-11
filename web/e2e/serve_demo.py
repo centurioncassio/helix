@@ -1,4 +1,4 @@
-"""Real API for the browser tests: the processed demo batch behind the API.
+"""Real API for the browser tests: the built interface and the processed demo batch, one origin.
 
 Same batch as the demo (ADR-0014), in a temporary directory deleted at exit. No worker, so a
 corrected document stays out of the queue and the counts the tests read do not move back. The
@@ -17,9 +17,9 @@ from pathlib import Path
 
 from helix.application.approval import LIMIT_ENV
 from helix.demo.batch import build, inbox
-from helix.demo.supervisor import API_HOST, listening
+from helix.demo.supervisor import LOCAL_HOST, listening
 from helix.eval.pipeline import ROOT
-from helix.settings import UPLOAD_LIMIT_ENV
+from helix.settings import UPLOAD_LIMIT_ENV, WEB_DIR_ENV
 
 UPLOADS_BEFORE_429 = 3
 
@@ -33,6 +33,7 @@ def main() -> int:
     os.environ["HELIX_LLM_RECORDINGS_DIR"] = str(ROOT / "data" / "llm_recordings")
     os.environ[LIMIT_ENV] = "150.00"
     os.environ[UPLOAD_LIMIT_ENV] = str(UPLOADS_BEFORE_429)
+    os.environ[WEB_DIR_ENV] = str(ROOT / "web" / "dist")
     stop = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
@@ -47,13 +48,13 @@ def main() -> int:
             [
                 *(sys.executable, "-m", "uvicorn", "--factory"),
                 "helix.adapters.api.serve:create_default_app",
-                *("--host", API_HOST, "--port", str(args.port)),
+                *("--host", LOCAL_HOST, "--port", str(args.port)),
             ]
         )
         try:
             while not stop.is_set() and api.poll() is None:
                 if listening(args.port):
-                    print(f"ready on {API_HOST}:{args.port}", flush=True)
+                    print(f"ready on {LOCAL_HOST}:{args.port}", flush=True)
                     break
                 time.sleep(0.2)
             while not stop.is_set() and api.poll() is None:

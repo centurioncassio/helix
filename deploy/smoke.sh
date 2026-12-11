@@ -29,7 +29,7 @@ probe_start() {
   : >"$health"
   (while true; do
     start=$(date +%s.%N)
-    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:$port/_stcore/health") || code=000
+    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:$port/") || code=000
     echo "$start $(date +%s.%N) $code" >>"$health"
     sleep 1
   done) &
@@ -65,13 +65,13 @@ import httpx
 db = sqlite3.connect("file:/var/lib/helix/state/helix.db?mode=ro", uri=True)
 states = Counter(s for (s,) in db.execute("SELECT state FROM documents"))
 print("lote:", dict(states))
-manager = httpx.Client(base_url="http://127.0.0.1:8000/api/v1", headers={"X-Helix-User": "u-manager"})
+manager = httpx.Client(base_url="http://127.0.0.1:10000/api/v1", headers={"X-Helix-User": "u-manager"})
 waiting = manager.get("/payables", params={"state": "awaiting_approval"}).json()
 print("aprovações: títulos aguardando o gestor:", len(waiting))
 assert waiting, "a página Aprovações abriria vazia"
 assert set(states) == {"reconciled", "exception"} and sum(states.values()) == 343
 scan = sorted(Path("/tmp/scans").glob("danfe_escaneado_*.pdf"))[-1]
-api = httpx.Client(base_url="http://127.0.0.1:8000/api/v1", timeout=60)
+api = httpx.Client(base_url="http://127.0.0.1:10000/api/v1", timeout=60)
 worst = 0.0
 sent = time.monotonic()
 r = api.post("/documents", files={"file": (scan.name, scan.read_bytes())}, data={"kind": "nfe"})
@@ -87,14 +87,19 @@ while True:
 print(f"upload: {scan.name} -> {doc['state']} em {time.monotonic() - sent:.1f} s; API, pior resposta {worst:.2f} s")
 PY
 
-echo "== (c) API inacessível de fora, também pelo IP do container"
-ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name")
+echo "== (c) uma só porta e uma só origem: interface, API e rota do cliente"
 [ "$(docker port "$name" | wc -l)" -eq 1 ] || fail "mais de uma porta publicada"
-curl -fsS -m 20 -o /dev/null "http://$ip:$inner/_stcore/health" || fail "IP do container inalcançável: prova sem valor"
-code=0
-curl -s -m 20 -o /dev/null "http://$ip:8000/api/v1/exceptions" || code=$?
-[ "$code" -eq 7 ] || fail "esperava conexão recusada (7) em $ip:8000, curl saiu com $code"
-echo "$ip:$inner responde; $ip:8000 recusa a conexão"
+base="http://127.0.0.1:$port"
+page=$(curl -fsS -m 20 -D - -o /dev/null "$base/")
+echo "$page" | grep -qi '^content-type: text/html' || fail "/ não devolveu HTML"
+echo "$page" | grep -qi '^x-content-type-options: nosniff' || fail "/ sem nosniff"
+curl -fsS -m 20 -o /dev/null -w '/queue (rota do cliente) -> %{http_code} %{content_type}
+' "$base/queue"
+curl -fsS -m 20 "$base/queue" | grep -q '<div id="root">' || fail "rota do cliente não abriu a interface"
+curl -fsS -m 20 -H 'Accept: application/json' "$base/api/v1/summary" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("summary:", d["documents_total"], "documentos (343 do lote + 1 enviado acima)"); assert d["documents_total"] == 344'
+api_miss=$(curl -s -m 20 -o /dev/null -w '%{http_code} %{content_type}' "$base/api/v1/nao-existe")
+echo "/api/v1/nao-existe -> $api_miss"
+[ "${api_miss%% *}" = 404 ] && [[ "$api_miss" != *text/html* ]] || fail "rota desconhecida da API devolveu a interface"
 
 echo "== (d) sem chave do Gemini, sem root"
 docker exec "$name" python -c '

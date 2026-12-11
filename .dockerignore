@@ -9,5 +9,10 @@
 !src
 !data/demo
 !data/llm_recordings
+!web
 **/__pycache__
+web/node_modules
+web/dist
+web/test-results
+web/*.tsbuildinfo
 **/.env*

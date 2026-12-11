@@ -9,9 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from helix.adapters.ingestion.upload import MAX_BYTES
-from helix.demo import supervisor
-from helix.demo.supervisor import api_command, dependent_commands, reset_state, supervise
+from helix.demo.supervisor import api_command, reset_state, supervise, worker_commands
 
 _SLEEP = (sys.executable, "-c", "import time; time.sleep(60)")
 _DIE = (sys.executable, "-c", "pass")  # even a clean exit is a death here
@@ -30,11 +28,11 @@ def started(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[bytes]]:
     return processes
 
 
-@pytest.mark.parametrize("dead", ["api", "worker", "ui"])
+@pytest.mark.parametrize("dead", ["api", "worker"])
 def test_any_dead_process_stops_the_others_and_fails(
     started: list[subprocess.Popen[bytes]], dead: str
 ) -> None:
-    commands = {n: _DIE if n == dead else _SLEEP for n in ("api", "worker", "ui")}
+    commands = {n: _DIE if n == dead else _SLEEP for n in ("api", "worker")}
     api = commands.pop("api")
     assert supervise(api, commands, lambda: True, threading.Event()) == 1
     assert started and all(p.poll() is not None for p in started)
@@ -45,7 +43,7 @@ def test_nothing_public_starts_before_the_api_answers(
 ) -> None:
     stop = threading.Event()
     threading.Timer(1.0, stop.set).start()
-    assert supervise(_SLEEP, {"ui": _SLEEP}, lambda: False, stop) == 0
+    assert supervise(_SLEEP, {"worker": _SLEEP}, lambda: False, stop) == 0
     assert len(started) == 1 and started[0].poll() is not None
 
 
@@ -72,11 +70,11 @@ def test_boot_drops_what_the_last_visitor_changed(tmp_path: Path) -> None:
         (target / "storage" / "visitor").write_text("x")
 
 
-def test_only_the_ui_is_public_and_its_file_limit_is_the_api_one() -> None:
-    api = list(api_command())
-    assert api[api.index("--host") + 1] == "127.0.0.1"
-    ui = dependent_commands(1234)["ui"]
-    assert {"--server.address=0.0.0.0", "--server.port=1234", "--server.maxUploadSize=10"} <= set(
-        ui
-    )
-    assert supervisor.MAX_UPLOAD_MB * 1024 * 1024 == MAX_BYTES
+def test_the_api_is_the_only_public_process_and_the_worker_has_no_port() -> None:
+    public = list(api_command(1234))
+    assert public[public.index("--host") + 1] == "0.0.0.0"  # noqa: S104  # public on purpose
+    assert public[public.index("--port") + 1] == "1234"
+    local = list(api_command(1234, "127.0.0.1"))
+    assert local[local.index("--host") + 1] == "127.0.0.1"
+    assert list(worker_commands()) == ["worker"]
+    assert not {"--host", "--port"} & set(worker_commands()["worker"])

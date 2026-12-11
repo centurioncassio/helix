@@ -1,9 +1,9 @@
-"""`python -m helix.demo.supervisor`: PID 1 of the demo container (ADR-0014).
+"""`python -m helix.demo.supervisor`: PID 1 of the demo container (ADR-0014, ADR-0016).
 
-Recreates the state from the processed batch, then starts API -> worker + Streamlit. The public
-port opens only after the API answers. All three are essential: if one ends, the others are
-stopped and the container exits with 1, so the platform restarts it instead of serving a page
-with no API or worker behind it.
+Recreates the state from the processed batch, then starts the API, which serves the web
+interface and the API on the public port, and the worker once the API answers. Both are
+essential: if one ends, the other is stopped and the container exits with 1, so the platform
+restarts it instead of serving a page with no worker behind it.
 """
 
 import logging
@@ -23,46 +23,31 @@ from helix.logging import configure_logging, log_event
 
 logger = logging.getLogger("helix.supervisor")
 
-API_HOST = "127.0.0.1"
-API_PORT = 8000
+LOCAL_HOST = "127.0.0.1"
 PUBLIC_HOST = "0.0.0.0"  # noqa: S104  # the container has to be reachable from the platform
 DEFAULT_PORT = 10000  # Render's default for $PORT
-MAX_UPLOAD_MB = 10  # same as ingestion.MAX_BYTES; Streamlit's own default (200) would fit in no RAM
 GRACE_SECONDS = 8.0  # below the 10 s of `docker stop` and the 30 s of Render
 POLL_SECONDS = 0.2
 
 Command = Sequence[str]
 
 
-def api_command(port: int = API_PORT) -> Command:
+def api_command(port: int, host: str = PUBLIC_HOST) -> Command:
     return (
         *(sys.executable, "-m", "uvicorn", "--factory"),
         "helix.adapters.api.serve:create_default_app",
-        *("--host", API_HOST, "--port", str(port)),
+        *("--host", host, "--port", str(port)),
     )
 
 
-def dependent_commands(port: int, host: str = PUBLIC_HOST) -> dict[str, Command]:
-    ui = Path(__file__).resolve().parents[1] / "adapters" / "ui" / "app.py"
-    return {
-        "worker": (sys.executable, "-m", "helix.worker"),
-        "ui": (
-            *(sys.executable, "-m", "streamlit", "run", str(ui)),
-            f"--server.address={host}",
-            f"--server.port={port}",
-            "--server.headless=true",
-            "--server.fileWatcherType=none",
-            f"--server.maxUploadSize={MAX_UPLOAD_MB}",
-            "--browser.gatherUsageStats=false",
-            "--client.showErrorDetails=none",
-        ),
-    }
+def worker_commands() -> dict[str, Command]:
+    return {"worker": (sys.executable, "-m", "helix.worker")}
 
 
 def listening(port: int) -> bool:
     """Whether some process accepts connections on this local port."""
     try:
-        with socket.create_connection((API_HOST, port), timeout=1):
+        with socket.create_connection((LOCAL_HOST, port), timeout=1):
             return True
     except OSError:
         return False
@@ -121,8 +106,8 @@ def _terminate(running: Mapping[str, subprocess.Popen[bytes]], grace: float) -> 
             log_event(logger, "process_killed", process=name)
 
 
-def serve(state: Path, port: int, host: str = PUBLIC_HOST, api_port: int = API_PORT) -> int:
-    """Run the three processes over the database and files in `state` until asked to stop."""
+def serve(state: Path, port: int, host: str = PUBLIC_HOST) -> int:
+    """Run API (with the web interface) and worker over `state` until asked to stop."""
     stop = threading.Event()
 
     def request_stop(signum: int, _frame: FrameType | None) -> None:
@@ -133,10 +118,7 @@ def serve(state: Path, port: int, host: str = PUBLIC_HOST, api_port: int = API_P
 
     os.environ["HELIX_DATABASE_URL"] = f"sqlite:///{state / 'helix.db'}"
     os.environ["HELIX_STORAGE_DIR"] = str(state / "storage")
-    os.environ["HELIX_API_URL"] = f"http://{API_HOST}:{api_port}"
-    code = supervise(
-        api_command(api_port), dependent_commands(port, host), lambda: listening(api_port), stop
-    )
+    code = supervise(api_command(port, host), worker_commands(), lambda: listening(port), stop)
     log_event(logger, "supervisor_stopped", code=code)
     return code
 

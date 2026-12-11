@@ -1,6 +1,6 @@
 # ADR-0010 — Interface: Streamlit como cliente fino da API
 
-- **Status:** Aceito; será substituído pelo [ADR-0016](0016-interface-react.md) na #115
+- **Status:** Substituído pelo [ADR-0016](0016-interface-react.md) (#115)
 - **Data:** 2026-12-05
 - **Decisor:** Responsável técnico
 - **Issue:** — (decidido no planejamento, passo 4)

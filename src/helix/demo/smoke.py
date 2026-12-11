@@ -1,20 +1,20 @@
 """`python -m helix.demo.smoke URL`: open the public page as a browser does and check the queue.
 
-Speaks Streamlit's own websocket protocol, so it proves page -> session -> API -> database from
-the public port only. Works on the container in CI and on the deployed URL.
+Loads the page and its script, then asks the API the same question the queue screen asks, all
+from the public origin only: proves page -> API -> database. Works on the container in CI and on
+the deployed URL.
 """
 
 import argparse
 import json
+import re
 import sys
 import time
 
 import httpx
-from streamlit.proto.BackMsg_pb2 import BackMsg
-from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
-from websockets.sync.client import connect
 
-QUEUE_TITLE = "Fila de exceções"
+SCRIPT = re.compile(r'<script[^>]+src="(/assets/[^"]+\.js)"')
+ROOT_ELEMENT = '<div id="root">'
 
 
 class QueueNotShownError(Exception):
@@ -22,12 +22,11 @@ class QueueNotShownError(Exception):
 
 
 def wait_until_up(url: str, timeout: float) -> float:
-    """Seconds until the health endpoint and the page answer 200."""
+    """Seconds until the page answers 200."""
     started = time.monotonic()
     while True:
         try:
-            pages = [httpx.get(f"{url}{p}", timeout=90) for p in ("/_stcore/health", "/")]
-            if all(r.status_code == 200 for r in pages):
+            if httpx.get(f"{url}/", timeout=90).status_code == 200:
                 return time.monotonic() - started
         except httpx.TransportError:
             pass
@@ -36,46 +35,37 @@ def wait_until_up(url: str, timeout: float) -> float:
         time.sleep(0.5)
 
 
-def open_queue(url: str, timeout: float) -> tuple[list[str], list[str]]:
-    """Run the first page in a new session; returns (headings, alert texts) on the screen."""
-    headings: list[str] = []
-    alerts: list[str] = []
-    stream = f"{url.replace('http', 'ws', 1)}/_stcore/stream"
-    deadline = time.monotonic() + timeout
-    with connect(stream, subprotocols=None, max_size=None, open_timeout=timeout) as ws:
-        hello = BackMsg()
-        hello.rerun_script.query_string = ""
-        ws.send(hello.SerializeToString())
-        while True:
-            data = ws.recv(timeout=max(0.0, deadline - time.monotonic()))
-            msg = ForwardMsg.FromString(data if isinstance(data, bytes) else data.encode())
-            kind = msg.WhichOneof("type")
-            if kind == "script_finished":
-                return headings, alerts
-            if kind == "delta" and msg.delta.WhichOneof("type") == "new_element":
-                element = msg.delta.new_element
-                match element.WhichOneof("type"):
-                    case "heading":
-                        headings.append(element.heading.body)
-                    case "alert":
-                        alerts.append(element.alert.body)
-                    case "exception":
-                        alerts.append(element.exception.message)
+def open_queue(url: str, timeout: float) -> int:
+    """Load the page, its script and the queue; returns how many documents the queue lists."""
+    with httpx.Client(base_url=url, timeout=timeout) as client:
+        page = client.get("/")
+        script = SCRIPT.search(page.text)
+        if page.status_code != 200 or ROOT_ELEMENT not in page.text or script is None:
+            raise QueueNotShownError("the page is not the web interface")
+        asset = client.get(script.group(1))
+        if asset.status_code != 200:
+            raise QueueNotShownError(f"the page script answered {asset.status_code}")
+        queue = client.get("/api/v1/exceptions")
+        if queue.status_code != 200:
+            raise QueueNotShownError(f"the queue answered {queue.status_code}")
+        documents = queue.json()
+        if not isinstance(documents, list):
+            raise QueueNotShownError("the queue is not a list")
+        return len(documents)
 
 
 def visit_queue(url: str, timeout: float) -> None:
     """One visit: wait for the page, open the queue and print the timings."""
     boot = wait_until_up(url, timeout)
     started = time.monotonic()
-    headings, alerts = open_queue(url, timeout)
+    documents = open_queue(url, timeout)
     result = {
         "up_seconds": round(boot, 1),
         "first_page_seconds": round(time.monotonic() - started, 1),
-        "queue_documents": len(headings) - 1,
-        "alerts": alerts,
+        "queue_documents": documents,
     }
     print(json.dumps(result, ensure_ascii=False), flush=True)
-    if QUEUE_TITLE not in headings or len(headings) < 2 or alerts:
+    if documents == 0:
         raise QueueNotShownError("the page did not show the processed queue")
 
 

@@ -112,7 +112,8 @@ Feche com uma pergunta fechada: "A (recomendado) / B / C?". Decidido: vira ADR e
 
 ## 11. Padrões de código
 - **Stack** (ADR-0003): Python 3.14, `uv` (`uv.lock` versionado), ruff, mypy --strict (plugin Pydantic), pytest, pre-commit com os mesmos gates.
-- **Layout** (ADR-0004): `src/helix/domain` (puro, sem I/O) → `src/helix/application` (casos de uso) → `src/helix/adapters/{api,db,ingestion,extraction,export,ui}`; gerador em `src/helix/generator`; eval em `src/helix/eval`; testes em `tests/`.
+- **Interface** (ADR-0016): `web/`, React + TypeScript + Vite, Node 24+, `npm ci` (lockfile frozen), eslint, vitest, Playwright; tipos gerados do OpenAPI. Construída em arquivos estáticos e servida pela API (`HELIX_WEB_DIR`), na mesma origem.
+- **Layout** (ADR-0004): `src/helix/domain` (puro, sem I/O) → `src/helix/application` (casos de uso) → `src/helix/adapters/{api,db,ingestion,extraction,export}`; gerador em `src/helix/generator`; eval em `src/helix/eval`; testes em `tests/`; interface em `web/`.
 - **Gates** (local e CI, ADR-0013):
   | Gate | Comando |
   |---|---|
@@ -124,6 +125,8 @@ Feche com uma pergunta fechada: "A (recomendado) / B / C?". Decidido: vira ADR e
   | Mapa | `uv run python docs/map/check_map.py` |
   | Contrato | OpenAPI regenerado sem diff contra `docs/api/openapi.json` |
   | Segredos | `gitleaks` (pre-commit e CI) |
+  | Front (em `web/`) | `npm run gen:api` sem diff em `src/api/schema.d.ts`, `npm run lint`, `npm run build`, `npm test`, `npm run e2e` |
+  | Imagem | `docker build` e `deploy/smoke.sh` (job `image` do CI) |
 - **Dinheiro** sempre `Decimal`, nunca `float` (docs/domain.md).
 - **Ameaças**: mitigações de [docs/threats.md](docs/threats.md) são critério de aceite das issues dos componentes donos.
 - **Idioma:** nomes, docstrings e comentários em inglês; docs, issues, PRs e commits em pt-BR.
