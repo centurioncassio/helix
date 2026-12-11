@@ -1,7 +1,7 @@
 window.PROJECT_MAP = {
   "project": "Helix",
   "tagline": "Documentos de fornecedores viram títulos a pagar conferidos; só as exceções chegam ao financeiro",
-  "updated": "2026-12-08",
+  "updated": "2026-12-11",
   "repo": "https://github.com/centurioncassio/helix",
   "milestones": [
     {
@@ -488,12 +488,12 @@ window.PROJECT_MAP = {
         {
           "id": "fila",
           "title": "Fila de exceções",
-          "tech": "Streamlit",
+          "tech": "React + TypeScript + Vite (Streamlit até a #115)",
           "status": "doing",
           "summary": "Mostra só o que precisa de humano, com o motivo",
           "what": "Lista exceções com o motivo; o analista corrige, rejeita com motivo ou aprova.",
           "why": "O humano gasta tempo só onde a máquina não pode decidir.",
-          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24). Protótipo navegável da nova interface React (identidade Esmeralda/Teal da família Vertex Store, tema escuro e claro, layout 100vh, split view na fila, guia visual e contraste WCAG 2.2 AA medido) em docs/prototype/, aprovado pelo responsável (#112).",
+          "how": "Streamlit só cliente HTTP da API (httpx, X-Helix-User): páginas fila (corrigir por campo, rejeitar), aprovações e agenda; motivo da regra em texto de negócio (reasons.py); testada com AppTest contra a API em processo. DANFE escaneado: formulário com os campos lidos pela IA preenchidos e as duplicatas editáveis; o analista confirma ou corrige (#88). Boleto em PDF usa o mesmo tipo de formulário, aberto só quando pedido, para a fila seguir leve. Leitura recusada (sem campos): o formulário vem em branco, o analista preenche tudo e o documento volta às regras; no lote, 23 escaneados recusados ganharam saída: 16 conciliam e 7 boletos com erro real param no C02 (#97). Texto vindo do documento nunca é renderizado como Markdown no detalhe e no formulário. Página de envio (XML e PDF até 10 MB) com limite por sessão (T13, HELIX_UI_MAX_UPLOADS_PER_SESSION, padrão 5) (#24). Protótipo navegável da nova interface React (identidade Esmeralda/Teal da família Vertex Store, tema escuro e claro, layout 100vh, split view na fila, guia visual e contraste WCAG 2.2 AA medido) em docs/prototype/, aprovado pelo responsável (#112). Interface React pronta em web/ (#114): as cinco telas do protótipo (visão geral, fila com visualizador do original, aprovações, agenda, envio), tipos gerados do OpenAPI, cache no navegador (troca de página sem esperar o servidor), atalhos de teclado, tema claro/escuro, login simulado com 2 analistas e 1 gestor; só cliente da API, sem regra de negócio; texto do documento sempre como texto. Testes: vitest (texto como texto, #103) e Playwright contra a API real (corrigir, rejeitar, preencher à mão, confirmar DANFE, aprovar, recusar, enviar ao ERP, envio com limite 429, PDF embutido, acessibilidade axe nos dois temas). Ainda não é servida pela API nem pela demo: isso é a #115.",
           "adrs": [
             "0010",
             "0016"
@@ -510,6 +510,8 @@ window.PROJECT_MAP = {
           ],
           "files": [
             "docs/prototype/",
+            "web/src/",
+            "web/e2e/",
             "src/helix/adapters/ui/app.py",
             "src/helix/adapters/ui/client.py",
             "src/helix/adapters/api/reasons.py",
@@ -528,7 +530,7 @@ window.PROJECT_MAP = {
             },
             {
               "title": "Interface React",
-              "status": "todo",
+              "status": "done",
               "issue": 114
             },
             {

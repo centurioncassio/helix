@@ -181,9 +181,12 @@ src/helix/eval          mede leitura, detecção e automação
 src/helix/demo          comando único, lote e supervisor do container
 data/demo               documentos gerados, com gabarito
 data/llm_recordings     respostas gravadas da IA
+web                     interface React + TypeScript + Vite (em transição do Streamlit, #115)
 docs                    visão, domínio, ADRs, ameaças, mapa e deploy
 tests                   testes por camada
 ```
+
+Interface React (precisa de Node 24+; a demo ainda usa o Streamlit até a #115): em `web/`, `npm ci`, depois `npm run dev` com a API em `127.0.0.1:8000` (ou `HELIX_API_URL`). Gates: `npm run lint`, `npm run build`, `npm test`, `npm run e2e` (sobe a API real com o lote da demo; antes, uma vez, `npx playwright install chromium`). Tipos do OpenAPI: `npm run gen:api`.
 
 O projeto foi construído com agentes de IA sob regras escritas ([AGENTS.md](AGENTS.md)): uma issue por PR, evidência medida e revisão por outro agente. As decisões de arquitetura e escopo são do responsável técnico.
 

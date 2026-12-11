@@ -56,6 +56,43 @@ jobs:
       - name: check_map
         run: uv run --locked python docs/map/check_map.py
 
+  web:
+    # Interface React (ADR-0016): lockfile frozen (`npm ci`), real API from uv.lock (T15).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: uv sync --locked
+      - run: npm ci
+        working-directory: web
+      - name: tipos gerados do OpenAPI sem diff
+        working-directory: web
+        run: npm run gen:api && git diff --exit-code -- src/api/schema.d.ts
+      - name: eslint
+        run: npm run lint
+        working-directory: web
+      - name: tsc + build
+        run: npm run build
+        working-directory: web
+      - name: vitest
+        run: npm test
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: e2e (API real, acessibilidade, PDF embutido)
+        run: npm run e2e
+        working-directory: web
+
   image:
     # Demo image (ADR-0014): the proof of the deploy, since the local machine has no Docker.
     runs-on: ubuntu-latest
