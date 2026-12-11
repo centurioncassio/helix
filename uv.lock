@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -531,7 +531,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "lxml", specifier = ">=6.2.1" },
-    { name = "nfelib", specifier = ">=3.3.2" },
+    { name = "nfelib", specifier = ">=3.4.0" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "pydantic", specifier = ">=2" },
@@ -1178,15 +1178,15 @@ wheels = [
 
 [[package]]
 name = "nfelib"
-version = "3.3.2"
+version = "3.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "lxml" },
     { name = "xsdata" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/f0/77d1601e8a7a868007cfa9406ba8a82da3f05af1bff94bc440e7aa4d86d0/nfelib-3.3.2.tar.gz", hash = "sha256:69b8d8c623e3a8c258f998b85aaeba9cba260e4a190bb3ccdef3e992915818c8", size = 881539, upload-time = "2026-12-02T02:50:35.773Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ac/3c/f435b5b9f13e179a4884770e47d56e54a787d53db58a93e68929b462f958/nfelib-3.4.0.tar.gz", hash = "sha256:567f07275b912d186aee15963b926e78d2efbb3198d57c0009db21247d37563e", size = 1160158, upload-time = "2026-12-06T05:27:45.669Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c8/d4/9c581cc06fc530a1dba69901d11416dafc70c54186aae72d1dfd885f7f0b/nfelib-3.3.2-py3-none-any.whl", hash = "sha256:8cc76569bbe6f9836e368c97092576ff25004d49958553f087c50237a4a9237c", size = 1271299, upload-time = "2026-12-02T02:50:34.248Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/a6/2d11aac911e099c5be21584c452e448f055aede245b1241103e481fcf9a0/nfelib-3.4.0-py3-none-any.whl", hash = "sha256:aee197d181bd9969875ec79d72de4f568229c9734610c5cd0caca1b26926a12a", size = 1663669, upload-time = "2026-12-06T05:27:44.101Z" },
 ]
 
 [[package]]
