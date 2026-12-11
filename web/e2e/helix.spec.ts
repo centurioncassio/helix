@@ -115,7 +115,9 @@ test("troca de página com dados carregados não espera o servidor (API com 1,5 
   }
   console.log(`primeira carga (API +${String(DELAY)} ms): ${String(firstLoad)} ms; trocas: ${waits.join(", ")} ms; requisições nas trocas: ${String(requests)}`);
   expect(firstLoad).toBeGreaterThanOrEqual(DELAY);
-  for (const wait of waits) expect(wait).toBeLessThan(400);
+  // Any hop that waited for the server would take at least DELAY; the bound is tied to it, not to
+  // the speed of the runner (the CI runner took 410 ms to render the queue with no request).
+  for (const wait of waits) expect(wait).toBeLessThan(DELAY / 2);
   expect(requests).toBe(0);
 });
 
