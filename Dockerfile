@@ -9,7 +9,7 @@ ENV PYTHONUNBUFFERED=1 \
     HELIX_APPROVAL_LIMIT=150.00
 WORKDIR /app
 
-FROM node:24.19-slim@sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df AS web
+FROM node:26.14-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts
