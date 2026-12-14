@@ -107,7 +107,7 @@ def engineering_card() -> str:
     """Behind-the-screen slide built from live repo data: PRs, ADRs and quality gates."""
 
     def sh(*args: str) -> str:
-        return subprocess.run(  # noqa: S603
+        return subprocess.run(  # noqa: S603 - fixed local gh/uv/git commands, no shell
             args, check=True, capture_output=True, text=True, encoding="utf-8"
         ).stdout
 
@@ -236,23 +236,23 @@ def main() -> None:
             glide_to(page, loc)
             hold(page, END["gancho"] + step * (i + 1) - (time.monotonic() - start))
 
-        # 3. Fila de exceções (24-36s): clica em Abrir fila, mostra motivo + documento ao lado
+        # 3. Exception queue (24-36s): click Open queue, show reason + source doc side by side
         glide_click(page, page.get_by_role("button", name="Abrir fila"))
         page.wait_for_selector(".queue-list, .doc-viewer, .finding", timeout=30_000)
         hold(page, 2.5)
-        glide(page, 1420, 460)  # aponta para o documento original ao lado
+        glide(page, 1420, 460)  # point to the source document on the right
         hold(page, 2.5)
-        glide(page, 820, 380)  # aponta para o motivo / formulário de correção
+        glide(page, 820, 380)  # point to the reason / correction form
         until("fila")
 
-        # 4. Aprovações + Agenda (36-51s): Ana bloqueada -> troca para Gil -> aprova -> Agenda
+        # 4. Approvals + Schedule (36-51s): Ana blocked -> switch to Gil -> approve -> Schedule
         glide_click(page, page.locator("nav.nav button", has_text="Aprovações"))
         page.wait_for_selector(".approval-card", timeout=30_000)
         hold(page, 1.2)
         first_card = page.locator(".approval-card").first
         glide_click(page, first_card.get_by_role("button", name="Aprovar"))
         page.wait_for_selector(".guard-note", timeout=15_000)
-        hold(page, 2.6)  # deixa o espectador ler o bloqueio de alçada no servidor
+        hold(page, 2.6)  # let the viewer read the server-side approval limit block
         glide_click(page, first_card.get_by_role("button", name="Trocar para Gil"))
         hold(page, 1.1)
         glide_click(page, first_card.get_by_role("button", name="Aprovar"))
@@ -262,11 +262,11 @@ def main() -> None:
         glide(page, 1080, 420)
         until("aprovacao")
 
-        # 5. Por trás da tela (51-63s)
+        # 5. Behind the scenes (51-63s)
         page.set_content(engineering)
         until("engenharia")
 
-        # 6. Cartão final (63-75s)
+        # 6. End card (63-75s)
         page.set_content(END_CARD)
         until("fechamento")
 

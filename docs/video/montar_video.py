@@ -29,7 +29,9 @@ LEAD_S = 0.3  # each line starts just after its segment cut
 
 
 def run(*args: str) -> str:
-    return subprocess.run(args, check=True, capture_output=True, text=True).stdout  # noqa: S603
+    return subprocess.run(  # noqa: S603 - fixed local ffprobe/ffmpeg commands, no shell
+        args, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def duration(path: Path) -> float:
