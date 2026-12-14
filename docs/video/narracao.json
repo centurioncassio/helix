@@ -1,0 +1,40 @@
+{
+  "segments": [
+    {
+      "id": "gancho",
+      "end": 10,
+      "screen": "Visão geral (Overview) aberta com o lote demo de 343 documentos",
+      "text": "Conferir nota fiscal, boleto e pedido na mão é lento e deixa passar valor errado, nota repetida e fornecedor trocado. O Helix automatiza essa conferência e só envia para o financeiro o que não bate."
+    },
+    {
+      "id": "extracao",
+      "end": 24,
+      "screen": "Visão geral: cursor passa pelos KPIs e pelas barras de destino em três vias",
+      "text": "Aqui a IA só entra onde realmente precisa. XML e PDF com texto são lidos por código: cem por cento de acerto em milissegundos, sem custo. A IA lê só PDFs escaneados — e nunca decide: quem valida e concilia pedido, nota e boleto são as regras em código, com tolerância zero."
+    },
+    {
+      "id": "fila",
+      "end": 36,
+      "screen": "Fila de exceções: motivo do bloqueio e documento original lado a lado",
+      "text": "O que falha cai na fila de exceções com o motivo exato e o documento original ao lado. Se o analista corrige um campo, o sistema gera uma nova versão sem apagar o que a máquina leu — tudo na trilha de auditoria."
+    },
+    {
+      "id": "aprovacao",
+      "end": 51,
+      "screen": "Aprovações: Ana é bloqueada pela alçada no servidor, troca para Gil, aprova e abre a Agenda",
+      "text": "Na hora de liberar dinheiro, alçada e segregação de funções rodam no servidor. Acima do limite, a analista Ana é bloqueada na hora — só o gestor Gil aprova e libera para a agenda de pagamentos. E quem corrigiu um documento nunca aprova o próprio título."
+    },
+    {
+      "id": "engenharia",
+      "end": 63,
+      "screen": "Por trás da tela: PRs com CI, 16 ADRs e gates de qualidade (dados reais do repositório)",
+      "text": "Por trás da interface React e da API em FastAPI, rotina de time de produto: dezesseis ADRs, modelo de ameaças, revisão independente em todo PR, tipagem estrita e eval offline de IA como gate no CI."
+    },
+    {
+      "id": "fechamento",
+      "end": 75,
+      "screen": "Cartão final com 3 resultados medidos, CTA e crédito Gemini TTS",
+      "text": "Nos testes: zero documentos com erro foram conciliados, cem por cento dos erros injetados no lote por código foram pegos e doze de doze ataques de prompt injection falharam. O código e a demo pública estão no link dos comentários."
+    }
+  ]
+}
