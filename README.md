@@ -4,6 +4,8 @@ Notas fiscais e boletos de fornecedores viram títulos a pagar já conferidos. S
 
 > **Demo pública: https://helix-demo-ulbp.onrender.com** (servidor gratuito: se estiver dormindo, a primeira visita leva cerca de 1 minuto; a alçada é R$ 150,00 e tudo volta ao lote original a cada reinício). Prefere rodar na sua máquina? [Um comando](#rodar-com-um-comando).
 
+**Vídeo de demonstração:** [post no LinkedIn](https://www.linkedin.com/posts/cassiocenturion_engenhariadesoftware-ia-automaaexaeto-ugcPost-7538083428970295296-8Gec/), com o roteiro em [docs/video/](docs/video/roteiro.md).
+
 ![Fila de exceções: uma NF-e barrada porque o total não confere com o pedido](docs/img/fila.png)
 
 *Tela real da aplicação (interface React) com o lote de demonstração.*
